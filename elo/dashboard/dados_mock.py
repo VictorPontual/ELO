@@ -39,6 +39,23 @@ class ProjetoMock:
     parecer_cep: str | None = None
     coordenacao: str = ''
     vinculos: list = field(default_factory=list)
+    # Campos que ainda não existem no cadastro (só no mock).
+    hospital: str = ''
+    niveis_academicos: list = field(default_factory=list)
+    tcle: str = ''  # ind.TCLE_SIM, ind.TCLE_DISPENSA ou ind.TCLE_NAO_SE_APLICA
+    trl: int | None = None
+    propriedade_intelectual: bool = False
+    centros: int = 0  # multicêntrico: total de centros
+    centros_tcle_vigente: int = 0
+    dias_anuencia_cep: int | None = None  # dias úteis do parecer do CEP à anuência dos centros
+    produtos_esperados: list = field(default_factory=list)
+    produtos_gerados: list = field(default_factory=list)
+    extensoes_prazo: int = 0
+    dias_pedido_base: int | None = None  # dias úteis para liberar a base de dados
+    dias_acessos: int | None = None  # dias úteis para crachá e acessos
+    membros_equipe: int = 0
+    membros_com_curso: int = 0  # concluíram o curso de integração
+    membros_apos_inicio: int = 0  # incluídos depois do início autorizado
 
 
 @dataclass
@@ -119,6 +136,18 @@ MOTIVO_POR_ETAPA = {
     8: 'Termo ou acesso faltante',
 }
 CHANCE_INATIVACAO = 0.12  # entre as devoluções
+HOSPITAIS = {
+    'HUB-UnB': 31, 'HC-UFMG': 20, 'HC-UFPE': 16, 'HUAC-UFCG': 12, 'HU-UFSCar': 10,
+    'HU-UFJF': 6, 'HC-UFG': 5,
+}
+NIVEIS = {
+    'PIC': 30, 'PIT': 7, 'TCC': 18, 'Residência ou especialização': 15,
+    'Mestrado': 22, 'Doutorado': 14, 'Pós-doutorado': 3,
+}
+PRODUTOS = {
+    'Artigo científico': 40, 'Resumo em congresso': 30, 'Tese ou dissertação': 10,
+    'Relatório técnico': 10, 'Material educacional': 7, 'Software ou aplicativo': 6, 'Patente': 4,
+}
 
 
 def _escolher(rng, pesos):
@@ -176,6 +205,58 @@ def _tramitacao(rng, pid, envio, hoje):
         concluidas[num] = conclusao
         data = conclusao
     return eventos, concluidas
+
+
+def _tcle(rng, tipo):
+    if tipo == 'Dados secundários':
+        return ind.TCLE_DISPENSA if rng.random() < .7 else ind.TCLE_NAO_SE_APLICA
+    if tipo in ('Desenvolvimento tecnológico', 'Ensino, serviço e gestão') and rng.random() < .45:
+        return ind.TCLE_NAO_SE_APLICA
+    return ind.TCLE_DISPENSA if rng.random() < .12 else ind.TCLE_SIM
+
+
+def _complementar(projeto):
+    """Preenche os campos que ainda não existem no cadastro.
+
+    Usa um gerador próprio por projeto para não mudar a sequência do gerador
+    principal (e, com ela, os números que já existiam).
+    """
+    rng = random.Random(f'{SEMENTE}-{projeto.sig_id_projeto}')
+    projeto.hospital = _escolher(rng, HOSPITAIS)
+    projeto.tcle = _tcle(rng, projeto.tipo_pesq)
+
+    if 'Acadêmica' in projeto.classificacoes:
+        niveis = {_escolher(rng, NIVEIS) for _ in range(rng.choice([1, 1, 2, 3]))}
+        projeto.niveis_academicos = sorted(niveis, key=list(NIVEIS).index)
+
+    if projeto.desenvolvimento_tecnologico == 'sim':
+        projeto.trl = min(9, max(1, round(rng.triangular(1, 9, 4))))
+        projeto.propriedade_intelectual = rng.random() < .3
+
+    if projeto.multicentrico:
+        projeto.centros = rng.randint(2, 5)
+        projeto.centros_tcle_vigente = projeto.centros - (1 if rng.random() < .35 else 0)
+        if projeto.parecer_cep == 'sim':
+            projeto.dias_anuencia_cep = round(rng.triangular(8, 60, 22))
+
+    esperados = {_escolher(rng, PRODUTOS) for _ in range(rng.randint(1, 3))}
+    if rng.random() < .55:
+        esperados.add('Artigo científico')
+    if {'Mestrado', 'Doutorado'} & set(projeto.niveis_academicos) and rng.random() < .7:
+        esperados.add('Tese ou dissertação')
+    if projeto.trl:
+        esperados.add('Software ou aplicativo' if rng.random() < .6 else 'Patente')
+    projeto.produtos_esperados = sorted(esperados, key=list(PRODUTOS).index)
+
+    if projeto.inicio_coleta:
+        projeto.produtos_gerados = [p for p in projeto.produtos_esperados if rng.random() < .35]
+        projeto.extensoes_prazo = 1 if rng.random() < .15 else 0
+        if projeto.tipo_pesq in ('Observacional', 'Dados secundários'):
+            projeto.dias_pedido_base = max(1, round(rng.lognormvariate(1.6, .5)))
+        projeto.dias_acessos = rng.randint(2, 14)
+        projeto.membros_equipe = len(projeto.vinculos) + rng.randint(0, 4)
+        projeto.membros_com_curso = projeto.membros_equipe - (1 if rng.random() < .4 else 0)
+        projeto.membros_apos_inicio = rng.choice([0, 0, 0, 1, 1, 2])
 
 
 def _orcamento(rng, projeto):
@@ -290,6 +371,7 @@ def _gerar(hoje):
             coordenacao=rng.choice(COORDENACAO),
             vinculos=rng.sample(list(VINCULOS), rng.randint(2, 4)),
         )
+        _complementar(projeto)
         projetos.append(projeto)
         if rng.random() < .75:
             itens.extend(_orcamento(rng, projeto))

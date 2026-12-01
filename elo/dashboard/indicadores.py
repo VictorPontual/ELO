@@ -75,6 +75,21 @@ META_ANALISE_RELATORIO = 5  # dias úteis
 JANELA_VENCIMENTO_RELATORIO = 10  # dias úteis
 
 NAO_INFORMADO = 'Não informado'
+OUTROS = 'Outros'
+
+# TCLE/TALE.
+TCLE_SIM = 'sim'
+TCLE_DISPENSA = 'dispensa'
+TCLE_NAO_SE_APLICA = 'na'
+
+# Inovação: níveis de maturidade tecnológica.
+TRLS = range(1, 10)
+
+# Acesso e dados.
+PRAZO_PEDIDO_BASE = 7  # dias úteis
+
+# Barras com muitas categorias mostram as primeiras e somam o resto em "Outros".
+LIMITE_HOSPITAIS = 5
 
 
 # ---------------------------------------------------------------------------
@@ -118,6 +133,25 @@ def serie(contagem, limite=None):
     return {
         'labels': [str(rotulo) for rotulo, _ in itens],
         'values': [float(v) if isinstance(v, Decimal) else v for _, v in itens],
+    }
+
+
+def serie_com_outros(contagem, limite):
+    """Como `serie`, mas soma as categorias além do limite em "Outros" (no fim)."""
+    itens = contagem.most_common()
+    resto = sum(v for _, v in itens[limite:])
+    serie_ = serie(Counter(dict(itens[:limite])))
+    if resto:
+        serie_['labels'].append(OUTROS)
+        serie_['values'].append(float(resto) if isinstance(resto, Decimal) else resto)
+    return serie_
+
+
+def serie_ordenada(contagem, ordem):
+    """Série na ordem dada (inclui categorias zeradas), ex.: TRL 1 a 9."""
+    return {
+        'labels': [str(rotulo) for rotulo in ordem],
+        'values': [contagem[rotulo] for rotulo in ordem],
     }
 
 
@@ -251,6 +285,10 @@ def painel(projetos, eventos, ano, hoje):
             'linhas': contar(aprovados_ano, lambda p: parse_linhas_pesquisa(p.linhas_pesq), limite=12),
             'classificacao': contar(aprovados_ano, lambda p: p.classificacoes),
             'situacao': situacao_estudos(projetos, eventos, hoje),
+            'hospital': serie_com_outros(
+                Counter(p.hospital or NAO_INFORMADO for p in projetos), LIMITE_HOSPITAIS
+            ),
+            'niveis': contar(projetos, lambda p: p.niveis_academicos),
         },
         'pares': [
             {'titulo': 'Desenvolvimento tecnológico', **par_sim_nao(
@@ -425,6 +463,12 @@ def mais_indicadores(projetos, eventos, relatorios, hoje):
     com_relatorio_entregue = {r.projeto_id for r in relatorios if r.entregue_em}
     coleta_vencida = [p for p in projetos if p.fim_coleta and p.fim_coleta < hoje]
 
+    multicentricos = [p for p in projetos if p.centros]
+    tecnologicos = [p for p in projetos if p.trl]
+    iniciados = [p for p in projetos if p.inicio_coleta]
+    pedidos_base = [p.dias_pedido_base for p in iniciados if p.dias_pedido_base is not None]
+    membros = sum(p.membros_equipe for p in iniciados)
+
     return {
         'kpis': {
             'pct_primeira_passagem': percentual(sem_devolucao, len(aprovados_fluxo)),
@@ -445,7 +489,29 @@ def mais_indicadores(projetos, eventos, relatorios, hoje):
             'cep_prazo': cep['prazo'],
             'com_parecer': sum(1 for p in projetos if p.parecer_cep == 'sim'),
             'parecer_na': sum(1 for p in projetos if p.parecer_cep == 'na'),
+            'dispensas_tcle': sum(1 for p in projetos if p.tcle == TCLE_DISPENSA),
+            'multicentricos': len(multicentricos),
+            'centros': sum(p.centros for p in multicentricos),
+            'centros_tcle_vigente': sum(p.centros_tcle_vigente for p in multicentricos),
+            'anuencia_mediana': mediana(
+                p.dias_anuencia_cep for p in multicentricos if p.dias_anuencia_cep is not None
+            ),
         },
+        'inovacao': {
+            'tecnologicos': len(tecnologicos),
+            'com_propriedade_intelectual': sum(1 for p in tecnologicos if p.propriedade_intelectual),
+        },
+        'trl': serie_ordenada(Counter(f'TRL {p.trl}' for p in tecnologicos), [f'TRL {n}' for n in TRLS]),
+        'acesso': {
+            'pct_pedido_base_prazo': percentual(
+                sum(1 for d in pedidos_base if d <= PRAZO_PEDIDO_BASE), len(pedidos_base)
+            ),
+            'prazo_pedido_base': PRAZO_PEDIDO_BASE,
+            'mediana_acessos': mediana(p.dias_acessos for p in iniciados if p.dias_acessos is not None),
+            'membros_apos_inicio': sum(p.membros_apos_inicio for p in iniciados),
+            'pct_curso_integracao': percentual(sum(p.membros_com_curso for p in iniciados), membros),
+        },
+        'produtos_esperados': contar(projetos, lambda p: p.produtos_esperados),
         'execucao': {
             **relatorios_resumo(relatorios),
             'coleta_vencida': len(coleta_vencida),
@@ -455,6 +521,8 @@ def mais_indicadores(projetos, eventos, relatorios, hoje):
             'pct_conclusao': percentual(
                 sum(1 for p in coleta_vencida if p.sig_id_projeto in finais_aceitos), len(coleta_vencida)
             ),
+            'extensoes_prazo': sum(p.extensoes_prazo for p in projetos),
+            'produtos_gerados': sum(len(p.produtos_gerados) for p in projetos),
         },
         'vinculos': contar(projetos, lambda p: p.vinculos),
         'especialidades': contar(projetos, lambda p: [p.especialidade_proponente], limite=10),
@@ -480,11 +548,14 @@ def financeiro(projetos, itens_orcamento):
     custo_hu = _soma(i for i in itens if i.fonte == FONTE_HU)
     ressarcimento = _soma(i for i in itens if i.rubrica == RUBRICA_RESSARCIMENTO)
 
-    por_fonte, por_rubrica, por_tipo = Counter(), Counter(), Counter()
+    por_fonte, por_rubrica, por_tipo, custo_por_hospital = Counter(), Counter(), Counter(), Counter()
     for item in itens:
+        projeto = projeto_por_id[item.projeto_id]
         por_fonte[item.fonte] += item.valor
         por_rubrica[item.rubrica] += item.valor
-        por_tipo[projeto_por_id[item.projeto_id].tipo_pesq or NAO_INFORMADO] += item.valor
+        por_tipo[projeto.tipo_pesq or NAO_INFORMADO] += item.valor
+        if item.fonte == FONTE_HU:
+            custo_por_hospital[projeto.hospital or NAO_INFORMADO] += item.valor
 
     maiores = []
     for pid, lista in por_projeto.items():
@@ -514,6 +585,7 @@ def financeiro(projetos, itens_orcamento):
             'fonte': serie(por_fonte),
             'rubrica': serie(por_rubrica),
             'tipo': serie(por_tipo),
+            'custo_hospital': serie_com_outros(custo_por_hospital, LIMITE_HOSPITAIS),
         },
         'maiores': maiores[:8],
     }

@@ -3,7 +3,7 @@
 
 {% block aba_titulo %}Mais indicadores{% endblock %}
 {% block hero_titulo %}Mais indicadores{% endblock %}
-{% block hero_subtitulo %}Devoluções, ética, execução e equipe, a partir dos eventos de tramitação, relatórios e cadastro dos projetos.{% endblock %}
+{% block hero_subtitulo %}Devoluções, ética e rede, inovação, execução, acesso e equipe, a partir dos eventos de tramitação, relatórios e cadastro dos projetos.{% endblock %}
 
 {% block corpo %}
 <section class="kpi-grid">
@@ -48,15 +48,27 @@
 
 <section class="card-grid">
     <article class="chart-card">
-        <h3>Ética</h3>
+        <h3>Ética e rede</h3>
         <dl class="kv">
             <div><dt>CEP responsável, mediana</dt><dd>{{ etica.cep_mediana|dias }} úteis (prazo {{ etica.cep_prazo }})</dd></div>
             <div><dt>CEP, P90</dt><dd>{{ etica.cep_p90|dias }} úteis</dd></div>
             <div><dt>CEP dentro do prazo</dt><dd>{{ etica.cep_pct_prazo|pct }}</dd></div>
             <div><dt>Projetos com parecer do CEP</dt><dd>{{ etica.com_parecer }}</dd></div>
             <div><dt>Parecer do CEP não se aplica</dt><dd>{{ etica.parecer_na }}</dd></div>
+            <div><dt>Dispensas de TCLE</dt><dd>{{ etica.dispensas_tcle }} estudos</dd></div>
+            <div><dt>TCLE na versão vigente (multicêntricos)</dt><dd>{{ etica.centros_tcle_vigente }} de {{ etica.centros }} centros</dd></div>
+            <div><dt>Anuência ao parecer do CEP, mediana</dt><dd>{{ etica.anuencia_mediana|dias }} úteis</dd></div>
         </dl>
     </article>
+    <article class="chart-card">
+        <h3>Inovação: projetos por TRL</h3>
+        <p>Projetos de desenvolvimento tecnológico ({{ inovacao.tecnologicos }})</p>
+        <div class="grafico"><canvas data-serie="trl"></canvas></div>
+        <p class="rodape">Com pedido de propriedade intelectual: <strong>{{ inovacao.com_propriedade_intelectual }}</strong> de {{ inovacao.tecnologicos }}.</p>
+    </article>
+</section>
+
+<section class="card-grid">
     <article class="chart-card">
         <h3>Execução e devolução científica</h3>
         <dl class="kv">
@@ -64,12 +76,29 @@
             <div><dt>Tempo mediano de análise de relatório</dt><dd>{{ execucao.mediana_analise|dias }} úteis</dd></div>
             <div><dt>Coleta encerrada</dt><dd>{{ execucao.coleta_vencida }} estudos</dd></div>
             <div><dt>Coleta encerrada sem relatório entregue</dt><dd>{{ execucao.coleta_vencida_sem_relatorio }} estudos</dd></div>
+            <div><dt>Extensões de prazo</dt><dd>{{ execucao.extensoes_prazo }}</dd></div>
+            <div><dt>Produtos gerados</dt><dd>{{ execucao.produtos_gerados }}</dd></div>
             <div><dt>Taxa de conclusão (relatório final aceito)</dt><dd>{{ execucao.pct_conclusao|pct }}</dd></div>
+        </dl>
+    </article>
+    <article class="chart-card">
+        <h3>Acesso e dados</h3>
+        <p>Estudos com início autorizado</p>
+        <dl class="kv">
+            <div><dt>Pedidos de base em até {{ acesso.prazo_pedido_base }} d úteis</dt><dd>{{ acesso.pct_pedido_base_prazo|pct }}</dd></div>
+            <div><dt>Crachá e acessos, mediana</dt><dd>{{ acesso.mediana_acessos|dias }} úteis</dd></div>
+            <div><dt>Membros incluídos após o início</dt><dd>{{ acesso.membros_apos_inicio }}</dd></div>
+            <div><dt>Curso de integração concluído</dt><dd>{{ acesso.pct_curso_integracao|pct }}</dd></div>
         </dl>
     </article>
 </section>
 
-<section class="card-grid">
+<section class="card-grid card-grid-3">
+    <article class="chart-card">
+        <h3>Produtos esperados</h3>
+        <p>Todos os marcados no cadastro</p>
+        <div class="grafico"><canvas data-serie="produtos_esperados"></canvas></div>
+    </article>
     <article class="chart-card">
         <h3>Equipe por tipo de vínculo</h3>
         <p>Participações em todos os projetos</p>
@@ -80,6 +109,4 @@
         <div class="grafico"><canvas data-serie="especialidades"></canvas></div>
     </article>
 </section>
-
-<p class="nota">Ainda sem campo no cadastro, por isso fora deste painel: dispensa de TCLE, TRL, propriedade intelectual, extensões de prazo, produtos esperados e gerados, níveis acadêmicos e indicadores de acesso e dados.</p>
 {% endblock %}

@@ -62,6 +62,8 @@ def mais_indicadores(request):
             'motivos': mais['motivos'],
             'vinculos': mais['vinculos'],
             'especialidades': mais['especialidades'],
+            'trl': mais['trl'],
+            'produtos_esperados': mais['produtos_esperados'],
         },
     }
     return render(request, 'dashboard/mais.html', context)
