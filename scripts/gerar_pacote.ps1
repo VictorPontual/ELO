@@ -51,9 +51,10 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 
 # VERSAO entra como arquivo extra dentro de elo/; ATUALIZAR.txt também vai
 # para a raiz do zip, para a infra ver as instruções assim que abrir.
-git archive --format=zip --prefix=elo/ `
-    --add-file="$(Join-Path $tmp 'VERSAO')" `
+# Atenção: o último --prefix também vale para a árvore, por isso elo/ vem depois.
+git archive --format=zip `
     --prefix= --add-file="deploy/ATUALIZAR.txt" `
+    --prefix=elo/ --add-file="$(Join-Path $tmp 'VERSAO')" `
     -o $saida $local
 if ($LASTEXITCODE -ne 0) { Parar 'git archive falhou.' }
 Remove-Item -Recurse -Force $tmp
