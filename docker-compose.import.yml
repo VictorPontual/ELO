@@ -1,0 +1,35 @@
+# Ambiente LOCAL de importação da planilha (clone do schema via migrations).
+# Não é usado em produção. Uso:
+#   docker compose -f docker-compose.import.yml up -d db
+#   docker compose -f docker-compose.import.yml run --rm web python manage.py migrate
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: elo_import
+      POSTGRES_USER: elo
+      POSTGRES_PASSWORD: elo_import_local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - elo_import_pgdata:/var/lib/postgresql/data
+      - ./importacao:/importacao
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elo -d elo_import"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: .
+    working_dir: /app/elo
+    env_file:
+      - .env.import
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: python manage.py migrate --noinput
+
+volumes:
+  elo_import_pgdata:

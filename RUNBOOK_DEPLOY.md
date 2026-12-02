@@ -112,7 +112,30 @@ Esperado: `HTTP/… 302` ou `200`, com o cadeado válido no navegador.
 
 ---
 
-## F) Comandos úteis
+## F) Carga da planilha de projetos (opcional, uma vez)
+
+Arquivo: `importacao/carga_planilha.sql` (gerado em casa por `importacao/limpar_csvs.py` +
+`importacao/gerar_sql.py`; contém dados pessoais — levar no pendrive, não versionar).
+O script é idempotente: não altera nem apaga nada que já exista, ignora projetos cujo SIG já
+está cadastrado e pode ser reexecutado sem duplicar.
+
+1. **Backup antes** (obrigatório):
+   ```bash
+   pg_dump -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -Fc -f elo_antes_carga.dump
+   ```
+2. Garantir que as migrações já rodaram (o `web` faz isso ao subir).
+3. Aplicar:
+   ```bash
+   psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 -f carga_planilha.sql
+   ```
+   Saída esperada no fim: `NOTICE: Projetos novos: N (de 636 na planilha) ...` e `COMMIT`.
+   Qualquer erro desfaz a carga inteira (nada fica pela metade).
+4. Conferir: abrir a lista de projetos no ELO.
+5. Se precisar desfazer: `pg_restore -h <DB_HOST> -U <DB_USER> -d <DB_NAME> --clean elo_antes_carga.dump`.
+
+---
+
+## G) Comandos úteis
 ```bash
 docker compose logs -f nginx        # logs do proxy TLS
 docker compose logs -f web          # logs do app

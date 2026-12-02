@@ -211,3 +211,10 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Importação da planilha (dados pessoais / ambiente local)
+.env.import
+importacao/brutos/
+importacao/limpos/
+importacao/relatorio*.csv
+importacao/*.sql

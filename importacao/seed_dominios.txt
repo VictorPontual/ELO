@@ -1,0 +1,194 @@
+tipo|Graduação (IC, PIT, TC)
+tipo|Pós Graduação latu senso (especialização e residência)
+tipo|Pós Graduação strictu senso (mestrado, doutorado e pós doc)
+tipo|Iniciativa de colaboradores
+tipo|Iniciativa de docentes
+tipo|pesquisa clínica patrocinada
+tipo|outros
+linha|Doenças cardiovasculares
+linha|Doenças do sistema nervoso
+linha|Doenças em nefrologia
+linha|Doenças em oncologia e onco-hematologia
+linha|Doenças infecciosas e parasitárias
+linha|Doenças inflamatórias e imunomediadas
+linha|Doenças respiratórias
+linha|Ensino em saúde
+linha|Estudos em endocrinologia e transtornos do metabolismo
+linha|Geriatria, gerontologia, envelhecimento e longevidade
+linha|Saúde Bucal
+linha|Saúde da mulher
+linha|Saúde mental
+linha|Transplante de órgãos, células e tecidos
+linha|Outras
+classif|Pesquisa com seres humanos SEM intervenção
+classif|Pesquisa com seres humanos COM intervenção
+classif|Pesquisa QUE NÃO ENVOLVE seres humanos
+esp|Anestesiologia
+esp|Arquivologia
+esp|Biblioteconomia
+esp|Cardiologia
+esp|Ciências biológicas
+esp|Cirurgia do aparelho digestivo
+esp|Cirurgia geral
+esp|Cirurgia oncológica
+esp|Cirurgia pediátrica
+esp|Cirurgia vascular
+esp|Cirurgia videolaparoscópica
+esp|Clínica médica
+esp|Coloproctologia
+esp|Dermatologia
+esp|Doenças infecto parasitárias
+esp|Endocrinologia
+esp|Endocrinologia pediátrica
+esp|Enfermagem
+esp|Engenharia de energia ciência de dados
+esp|Epidemiologia-saúde coletiva
+esp|Farmácia
+esp|Fisioterapia
+esp|Gastroenterologia
+esp|Geriatria
+esp|Ginecologia
+esp|Hepatologia
+esp|Infectologia
+esp|Mastologia
+esp|Medicina
+esp|Medicina intensiva
+esp|Medicina Tropical
+esp|Microbiologia
+esp|Nefrologia
+esp|Neurologia
+esp|Nutrição
+esp|Obstetrícia
+esp|Odontologia
+esp|Oftalmologia
+esp|Onco-hematologia
+esp|Oncologia clínica
+esp|Otorrinolaringologia
+esp|Patologia
+esp|Pedagogia
+esp|Pediatria
+esp|Pneumologia
+esp|Processamento de dados
+esp|Psicologia
+esp|Psiquiatria
+esp|Radiologia
+esp|Radioterapia
+esp|Reumatologia
+esp|Saúde coletiva
+esp|Serviço social
+esp|Terapia ocupacional
+esp|Transplante
+esp|Urologia
+esp|outros
+inst|HUB/EBSERH
+inst|UNB/Faculdade de Agronomia e Medicina Veterinária
+inst|UNB/Faculdade de Arquitetura e Urbanismo
+inst|UNB/Faculdade de Ciência da Informação
+inst|UNB/Faculdade de Ciências da Saúde
+inst|UNB/Faculdade de Comunicação
+inst|UNB/Faculdade de Direito
+inst|UNB/Faculdade de Economia, Administração, Contabilidade e Gestão de Políticas Públicas
+inst|UNB/Faculdade de Educação
+inst|UNB/Faculdade de Educação Física
+inst|UNB/Faculdade de Medicina
+inst|UNB/Faculdade de Tecnologia
+inst|UNB/Faculdade UnB Ceilândia
+inst|UNB/Faculdade UnB Gama
+inst|UNB/Faculdade UnB Planaltina
+inst|UNB/Instituto de Artes
+inst|UNB/Instituto de Ciência Política
+inst|UNB/Instituto de Ciências Biológicas
+inst|UNB/Instituto de Ciências Exatas
+inst|UNB/Instituto de Ciências Humanas
+inst|UNB/Instituto de Ciências Sociais
+inst|UNB/Instituto de Física
+inst|UNB/Instituto de Geociências
+inst|UNB/Instituto de Letras
+inst|UNB/Instituto de Psicologia
+inst|UNB/Instituto de Química
+inst|UNB/Instituto de Relações Internacionais
+prov|CNPq
+prov|CAPES
+prov|FAP-DF
+prov|FINEP
+prov|Ministério da Saúde
+prov|Fundação de apoio
+prov|Indústria / Patrocinador
+prov|Recursos próprios
+prov|Outro
+vinc|Não informado
+unid|GERÊNCIA DE ATENÇÃO À SAÚDE
+unid|Unidade Multiprofissional
+unid|Unidade do Sistema Urinário
+unid|Unidade do Sistema Cardiovascular
+unid|Unidade de Vigilância em Saúde
+unid|Unidade de Urgência e Emergência
+unid|Unidade de Transplantes
+unid|Unidade de Terapia Intensiva Neonatal
+unid|Unidade de Terapia Intensiva Adulto
+unid|Unidade de Sistemas de Informação e Inteligência de Dados
+unid|Unidade de Serviços Gerais
+unid|Unidade de Saúde Ocupacional e Segurança do Trabalho
+unid|Unidade de Saúde Mental
+unid|Unidade de Saúde da Mulher
+unid|Unidade de Saúde Bucal
+unid|Unidade de Regulação Assistencial
+unid|Unidade de Planejamento, Gestão de Riscos e Controles Internos
+unid|Unidade de Planejamento e Gestão Orçamentária
+unid|Unidade de Planejamento e Dimensionamento de Estoques
+unid|Unidade de Patrimônio
+unid|Unidade de Oncologia
+unid|Unidade de Laboratório de Análises Clínicas
+unid|Unidade de Infraestrutura, Suporte e Segurança de Tecnologia da Informação
+unid|Unidade de Hematologia e Hemoterapia
+unid|Unidade de Gestão e Processamento da Informação Assistencial
+unid|Unidade de Gestão de Pós-Graduação
+unid|Unidade de Gestão de Graduação, Ensino Técnico e Extensão
+unid|Unidade de Gestão da Qualidade e Segurança do Paciente
+unid|Unidade de Gestão da Pesquisa
+unid|Unidade de Gestão da Inovação Tecnológica em Saúde
+unid|Unidade de Fiscalização Administrativa de Contratos
+unid|Unidade de Execução Orçamentária e Financeira
+unid|Unidade de Especialidades Clínicas
+unid|Unidade de e-Saúde
+unid|Unidade de Diagnósticos Especializados
+unid|Unidade de Diagnóstico por Imagem
+unid|Unidade de Desenvolvimento de Pessoal
+unid|Unidade de Contratualização
+unid|Unidade de Contratos
+unid|Unidade de Comunicação Social
+unid|Unidade de Compras e Licitações
+unid|Unidade de Clínica Cirúrgica
+unid|Unidade de Bloco Cirúrgico e Processamento de Materiais Esterilizados
+unid|Unidade de Anatomia Patológica
+unid|Unidade de Ambulatório
+unid|Unidade de Almoxarifado e Controle de Estoques
+unid|Unidade de Administração de Pessoal
+unid|Unidade da Criança e do Adolescente
+unid|SUPERINTENDÊNCIA
+unid|Setor de Tecnologia da Informação e Saúde Digital
+unid|Setor de Paciente Crítico
+unid|Setor de Infraestrutura Física
+unid|Setor de Hotelaria Hospitalar
+unid|Setor de Governança e Estratégia
+unid|Setor de Gestão Orçamentária e Financeira
+unid|Setor de Gestão do Ensino
+unid|Setor de Gestão da Qualidade
+unid|Setor de Gestão da Pesquisa e da Inovação Tecnológica em Saúde
+unid|Setor de Farmácia Hospitalar
+unid|Setor de Engenharia Clínica
+unid|Setor de Contratualização e Regulação
+unid|Setor de Contabilidade
+unid|Setor de Apoio Diagnóstico e Terapêutico
+unid|Setor de Administração
+unid|Setor de Abastecimento Farmacêutico e Suprimentos
+unid|GERÊNCIA DE ENSINO E PESQUISA
+unid|GERÊNCIA ADMINISTRATIVA
+unid|Divisão Médica
+unid|Divisão de Logística e Infraestrutura
+unid|Divisão de Gestão do Cuidado
+unid|Divisão de Gestão de Pessoas
+unid|Divisão de Enfermagem
+unid|Divisão de Apoio Diagnóstico e Terapêutico
+unid|Divisão de Administração e Finanças
+unid|OUTRO
