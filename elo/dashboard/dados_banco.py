@@ -12,6 +12,25 @@ from . import indicadores as ind
 from .dados_mock import DadosDashboard, ItemOrcamentoMock, ProjetoMock
 
 
+# O tipo de pesquisa da planilha já diz o nível acadêmico, agrupado e um só por
+# projeto. O nível exato (PIC, mestrado...) ainda não vem na carga.
+NIVEIS_POR_TIPO = [
+    ('strictu', 'Stricto sensu'),
+    ('stricto', 'Stricto sensu'),
+    ('latu', 'Lato sensu'),
+    ('lato', 'Lato sensu'),
+    ('gradua', 'Graduação'),
+]
+
+
+def _niveis(tipo_pesq):
+    tipo = (tipo_pesq or '').lower()
+    for trecho, nivel in NIVEIS_POR_TIPO:
+        if trecho in tipo:
+            return [nivel]
+    return []
+
+
 def _projeto(projeto):
     return ProjetoMock(
         sig_id_projeto=projeto.sig_id_projeto,
@@ -29,6 +48,7 @@ def _projeto(projeto):
         inicio_coleta=projeto.inicio_coleta,
         fim_coleta=projeto.fim_coleta,
         parecer_cep=projeto.parecer_cep,
+        niveis_academicos=_niveis(projeto.tipo_pesq),
     )
 
 

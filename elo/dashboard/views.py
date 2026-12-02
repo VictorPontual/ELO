@@ -52,9 +52,8 @@ def dashboard(request):
         'charts': {
             'periodo': painel['periodo'],
             **painel['barras'],
-            # Ainda sem campo no cadastro.
+            # Ainda sem dado no cadastro (a planilha é só do HUB).
             'hospital': painel_exemplo['barras']['hospital'],
-            'niveis': painel_exemplo['barras']['niveis'],
         },
     }
     return render(request, 'dashboard/dashboard.html', context)
