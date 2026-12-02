@@ -157,6 +157,8 @@ if DATABASE_URL:
     DATABASES['default'] = dj_database_url.parse(
         DATABASE_URL, conn_max_age=0, ssl_require=True,
     )
+    # O pooler em modo transaction não mantém cursores entre transações.
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 
 
 # Password validation
