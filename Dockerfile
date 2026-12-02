@@ -13,7 +13,7 @@ RUN apt-get update \
         gcc libldap2-dev libsasl2-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt ./
-RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-ldap.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-ldap.txt
 
 COPY . ./

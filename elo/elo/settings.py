@@ -146,6 +146,18 @@ DATABASES = {
     }
 }
 
+# Alternativa usada só na demo (Vercel + Supabase): DATABASE_URL apontando
+# para o Connection Pooler do Supabase (porta 6543, modo transaction).
+# CONN_MAX_AGE=0 é obrigatório em serverless: cada request abre e fecha a
+# conexão. No HUB essa variável fica vazia e vale o bloco DB_* acima.
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES['default'] = dj_database_url.parse(
+        DATABASE_URL, conn_max_age=0, ssl_require=True,
+    )
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators

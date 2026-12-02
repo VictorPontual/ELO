@@ -1,0 +1,13 @@
+ATUALIZAÇÃO DO ELO — instruções para a infra
+============================================
+
+O zip NÃO contém .env nem certificados: a configuração do servidor é mantida.
+
+1. Copie o zip para o servidor, FORA da pasta do ELO (ex.: /tmp).
+2. Extraia:                cd /tmp && unzip elo-AAAAMMDD-xxxxxxx.zip
+3. Rode (troque /opt/elo pela pasta onde o ELO está instalado):
+                           sudo bash elo/deploy/atualizar.sh /opt/elo
+4. A mensagem final deve ser "OK: ELO atualizado para ...".
+
+Se der erro, o próprio script mostra os 3 comandos para voltar à versão
+anterior, que fica guardada em /opt/elo.anterior-<data>.

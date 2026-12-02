@@ -135,7 +135,35 @@ está cadastrado e pode ser reexecutado sem duplicar.
 
 ---
 
-## G) Comandos úteis
+## G) Atualizar a versão (depois da instalação)
+
+Fluxo de branches: `dev` (desenvolvimento) → `main` (o que roda no HUB). A demo
+(Vercel) fica na branch `demo` e nunca vem para a main.
+
+1. Em casa, publicar o que vai para produção:
+   ```bash
+   git switch main && git merge dev && git push
+   ```
+2. Gerar o pacote (Windows, na raiz do repo):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\gerar_pacote.ps1
+   ```
+   Sai `dist\elo-AAAAMMDD-<hash>.zip`. O script só aceita a `main` limpa e igual
+   ao GitHub. O zip não leva `.env`, `certs/`, `importacao/` nem os arquivos da demo.
+3. Mandar o zip para a infra. Dentro dele, `ATUALIZAR.txt` traz as instruções, e
+   o essencial é:
+   ```bash
+   unzip elo-AAAAMMDD-xxxxxxx.zip && sudo bash elo/deploy/atualizar.sh /opt/elo
+   ```
+   O script mantém `.env`, `certs/` e os overrides do compose. Também aceita uma
+   lista extra em `/opt/elo/.preservar`. A versão anterior fica guardada em
+   `/opt/elo.anterior-<data>`, e o script sobe os containers e confere o `web`.
+   Se algo falhar, ele imprime os comandos de rollback.
+4. Para saber qual versão está no ar: `cat /opt/elo/VERSAO`.
+
+---
+
+## H) Comandos úteis
 ```bash
 docker compose logs -f nginx        # logs do proxy TLS
 docker compose logs -f web          # logs do app

@@ -1,0 +1,4 @@
+# Dependências que só funcionam onde há libldap (imagem Docker do HUB).
+# Separadas do requirements.txt para que a demo no Vercel instale sem compilar python-ldap.
+-r requirements.txt
+django-auth-ldap==5.1.0

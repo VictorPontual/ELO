@@ -218,3 +218,6 @@ importacao/brutos/
 importacao/limpos/
 importacao/relatorio*.csv
 importacao/*.sql
+
+# Pacotes de atualização gerados por scripts/gerar_pacote.ps1
+dist/
