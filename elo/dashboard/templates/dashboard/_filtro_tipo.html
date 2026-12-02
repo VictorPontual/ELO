@@ -1,4 +1,5 @@
 <form method="get" class="dashboard-filter">
+    {% if retrato_qs %}<input type="hidden" name="retrato" value="{{ retrato.pk }}">{% endif %}
     <label for="tipo">Tipo de estudo</label>
     <select name="tipo" id="tipo" onchange="this.form.submit()">
         <option value="">Todos</option>

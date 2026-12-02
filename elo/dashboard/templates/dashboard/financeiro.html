@@ -3,7 +3,7 @@
 
 {% block aba_titulo %}Financeiro{% endblock %}
 {% block hero_titulo %}Financeiro{% endblock %}
-{% block hero_subtitulo %}Calculado a partir do valor de orçamento informado em cada estudo. Soma apenas estudos com orçamento informado ({{ kpis.com_orcamento }} de {{ kpis.total_estudos }}).{% endblock %}
+{% block hero_subtitulo %}Calculado a partir do valor de orçamento informado em cada estudo. Soma apenas estudos com orçamento informado ({{ kpis.com_orcamento }} de {{ kpis.total_estudos }}){% if cadastro.primeiro_ano_orcamento %}, que só existe para projetos que entraram a partir de {{ cadastro.primeiro_ano_orcamento }}{% endif %}.{% endblock %}
 
 {% block filtros %}{% include "dashboard/_filtro_tipo.html" %}{% endblock %}
 
@@ -22,17 +22,17 @@
     <article class="kpi-card accent-orange">
         <p class="kpi-label">Custo para o HU</p>
         <h3>{{ kpis.custo_hu|brl }}</h3>
-        <p class="kpi-footnote">contrapartida {% include "dashboard/_exemplo.html" %}</p>
+        <p class="kpi-footnote">contrapartida{% if exemplo.orcamento_detalhado %} {% include "dashboard/_exemplo.html" %}{% endif %}</p>
     </article>
     <article class="kpi-card accent-slate">
         <p class="kpi-label">Ressarcimento ao HU</p>
         <h3>{{ kpis.ressarcimento|brl }}</h3>
-        <p class="kpi-footnote">previsto {% include "dashboard/_exemplo.html" %}</p>
+        <p class="kpi-footnote">previsto{% if exemplo.orcamento_detalhado %} {% include "dashboard/_exemplo.html" %}{% endif %}</p>
     </article>
     <article class="kpi-card accent-slate">
         <p class="kpi-label">Saldo do HU</p>
         <h3{% if kpis.saldo_hu < 0 %} class="ruim"{% endif %}>{{ kpis.saldo_hu|brl }}</h3>
-        <p class="kpi-footnote">ressarcimento menos custo {% include "dashboard/_exemplo.html" %}</p>
+        <p class="kpi-footnote">ressarcimento menos custo{% if exemplo.orcamento_detalhado %} {% include "dashboard/_exemplo.html" %}{% endif %}</p>
     </article>
     <article class="kpi-card accent-cyan">
         <p class="kpi-label">Mediana por estudo</p>
@@ -49,7 +49,7 @@
         </div>
         <div class="seg-toggle" role="group" aria-label="Agrupar por">
             <button type="button" class="seg-btn" data-agrupamento="fonte" data-titulo="fonte" aria-pressed="true">Fonte</button>
-            <button type="button" class="seg-btn" data-agrupamento="rubrica" data-titulo="rubrica (dados de exemplo)" aria-pressed="false">Rubrica</button>
+            <button type="button" class="seg-btn" data-agrupamento="rubrica" data-titulo="rubrica{% if exemplo.orcamento_detalhado %} (dados de exemplo){% endif %}" aria-pressed="false">Rubrica</button>
             <button type="button" class="seg-btn" data-agrupamento="tipo" data-titulo="tipo de estudo" aria-pressed="false">Tipo de estudo</button>
         </div>
     </header>
@@ -58,10 +58,41 @@
 </article>
 
 <article class="chart-card">
-    <h3>Custo para o HU por hospital {% include "dashboard/_exemplo.html" %}</h3>
+    <h3>Custo para o HU por hospital{% if exemplo.hospital or exemplo.orcamento_detalhado %} {% include "dashboard/_exemplo.html" %}{% endif %}</h3>
     <p>Itens de orçamento custeados pelo HU (contrapartida)</p>
     <div class="grafico"><canvas data-serie="custo_hospital" data-formato="brl"></canvas></div>
 </article>
+
+<section class="card-grid">
+    <article class="table-card">
+        <header>
+            <h3>Orçamento por faixa de valor</h3>
+            <p>Estudos por valor total do orçamento. Poucos estudos grandes concentram quase todo o valor.</p>
+        </header>
+        <div class="table-wrapper">
+            <table class="tabela-auto">
+                <thead>
+                    <tr><th>Faixa</th><th class="n">Estudos</th><th class="n">Soma</th><th class="n">% do total</th></tr>
+                </thead>
+                <tbody>
+                    {% for f in cadastro.faixas %}
+                    <tr>
+                        <td>{{ f.faixa }}</td>
+                        <td class="n">{{ f.estudos }}</td>
+                        <td class="n">{{ f.soma|brl }}</td>
+                        <td class="n">{{ f.pct_soma|pct }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+    <article class="chart-card">
+        <h3>Provedor de fomento</h3>
+        <p>Quando informado no cadastro</p>
+        <div class="grafico"><canvas data-serie="provedores"></canvas></div>
+    </article>
+</section>
 
 <article class="table-card">
     <header><h3>Estudos com maior orçamento</h3></header>

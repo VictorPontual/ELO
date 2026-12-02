@@ -17,7 +17,11 @@ document.addEventListener('DOMContentLoaded', function () {
         num: function (v) { return Number(v).toLocaleString('pt-BR'); },
         pct: function (v) { return v + '%'; },
         brl: function (v) { return 'R$ ' + Math.round(v).toLocaleString('pt-BR'); },
+        dias: function (v) { return Number(v).toLocaleString('pt-BR') + ' d'; },
     };
+
+    // Cores das séries quando um gráfico tem mais de uma (ex.: fluxo por ano).
+    const coresSeries = [palette.cyan, palette.orange, '#4f647d'];
 
     // Rótulos curtos para o eixo (o tooltip mantém o valor completo).
     const formatosEixo = {
@@ -91,6 +95,50 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const formato = canvas.dataset.formato;
         barrasHorizontais(canvas, serie, formatos[formato] || formatos.num, formatosEixo[formato]);
+    });
+
+    // --- Colunas verticais por ano: <canvas data-colunas="chave" data-formato="num|dias"> ---
+    // Aceita uma série ({labels, values}) ou várias ({labels, series: [{label, values}]}).
+    document.querySelectorAll('canvas[data-colunas]').forEach(function (canvas) {
+        const dados = chartsData[canvas.dataset.colunas];
+        if (!dados || !dados.labels.length) {
+            mostrarVazio(canvas);
+            return;
+        }
+        const fmt = formatos[canvas.dataset.formato] || formatos.num;
+        const series = dados.series || [{ label: '', values: dados.values }];
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: dados.labels,
+                datasets: series.map(function (s, i) {
+                    return {
+                        label: s.label,
+                        data: s.values,
+                        backgroundColor: coresSeries[i % coresSeries.length],
+                        borderRadius: 6,
+                        maxBarThickness: 40,
+                    };
+                }),
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: series.length > 1, position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                return (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + fmt(ctx.parsed.y);
+                            },
+                        },
+                    },
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0, callback: fmt }, grid: { color: palette.grid } },
+                    x: { grid: { display: false } },
+                },
+            },
+        });
     });
 
     // --- Card com um gráfico e botões que trocam o agrupamento (ex.: Financeiro) ---

@@ -19,12 +19,32 @@
     </section>
 
     <nav class="dash-tabs" aria-label="Dashboards">
-        <a href="{% url 'dashboard' %}"{% if aba == 'painel' %} aria-current="page"{% endif %}>Painel</a>
-        <a href="{% url 'dashboard_mais' %}"{% if aba == 'mais' %} aria-current="page"{% endif %}>Mais indicadores</a>
-        <a href="{% url 'dashboard_tempo' %}"{% if aba == 'tempo' %} aria-current="page"{% endif %}>Tempo por etapa</a>
-        <a href="{% url 'dashboard_financeiro' %}"{% if aba == 'financeiro' %} aria-current="page"{% endif %}>Financeiro</a>
-        <a href="{% url 'dashboard_relatorios' %}"{% if aba == 'relatorios' %} aria-current="page"{% endif %}>Relatórios</a>
+        {% with q=retrato_qs %}
+        <a href="{% url 'dashboard' %}{% if q %}?{{ q }}{% endif %}"{% if aba == 'painel' %} aria-current="page"{% endif %}>Painel</a>
+        <a href="{% url 'dashboard_mais' %}{% if q %}?{{ q }}{% endif %}"{% if aba == 'mais' %} aria-current="page"{% endif %}>Mais indicadores</a>
+        <a href="{% url 'dashboard_tempo' %}{% if q %}?{{ q }}{% endif %}"{% if aba == 'tempo' %} aria-current="page"{% endif %}>Tempo por etapa</a>
+        <a href="{% url 'dashboard_financeiro' %}{% if q %}?{{ q }}{% endif %}"{% if aba == 'financeiro' %} aria-current="page"{% endif %}>Financeiro</a>
+        <a href="{% url 'dashboard_relatorios' %}{% if q %}?{{ q }}{% endif %}"{% if aba == 'relatorios' %} aria-current="page"{% endif %}>Relatórios</a>
+        {% endwith %}
     </nav>
+
+    {% if retrato %}
+    <form method="get" class="retrato-barra">
+        <label for="retrato">Dados de</label>
+        <select name="retrato" id="retrato" onchange="this.form.submit()">
+            {% for r in retratos %}
+            <option value="{{ r.pk }}"{% if r.pk == retrato.pk %} selected{% endif %}>
+                {{ r.criado_em_brasilia|date:"d/m/Y H:i" }} · {{ r.get_origem_display }} · {{ r.projetos }} projetos{% if forloop.first %} (atual){% endif %}
+            </option>
+            {% endfor %}
+        </select>
+        {% if retrato.descricao %}<span class="mute">{{ retrato.descricao }}</span>{% endif %}
+        {% if not retrato_atual %}
+        <span class="tag aviso">retrato antigo</span>
+        <a href="?">Voltar aos dados atuais</a>
+        {% endif %}
+    </form>
+    {% endif %}
 
     {% block nota %}
     <p class="nota">Dados do banco (carga da planilha). O que está marcado com {% include "dashboard/_exemplo.html" %} ainda não existe no sistema e usa números de exemplo.</p>

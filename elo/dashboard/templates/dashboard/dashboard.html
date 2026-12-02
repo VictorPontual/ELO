@@ -6,6 +6,7 @@
 
 {% block filtros %}
 <form method="get" class="dashboard-filter">
+    {% if retrato_qs %}<input type="hidden" name="retrato" value="{{ retrato.pk }}">{% endif %}
     <label for="ano">Ano</label>
     <select name="ano" id="ano" onchange="this.form.submit()">
         {% for ano in anos_disponiveis %}
@@ -59,6 +60,12 @@
     </header>
     <div class="grafico grafico-alto"><canvas id="chartPeriodo" data-ano="{{ ano_selecionado }}" aria-label="Aprovações por período"></canvas></div>
     <p class="rodape">Total em {{ ano_selecionado }}: <strong id="periodo-total">—</strong></p>
+</article>
+
+<article class="chart-card">
+    <h3>Fluxo por ano</h3>
+    <p>Quantos projetos entraram no SIG, foram aprovados e começaram a coleta em cada ano</p>
+    <div class="grafico grafico-alto"><canvas data-colunas="fluxo"></canvas></div>
 </article>
 
 <section class="card-grid card-grid-3">
@@ -116,7 +123,7 @@
 
 <section class="card-grid">
     <article class="chart-card">
-        <h3>Estudos por hospital {% include "dashboard/_exemplo.html" %}</h3>
+        <h3>Estudos por hospital{% if exemplo.hospital %} {% include "dashboard/_exemplo.html" %}{% endif %}</h3>
         <p>Todos os projetos cadastrados</p>
         <div class="grafico"><canvas data-serie="hospital"></canvas></div>
     </article>
@@ -124,6 +131,19 @@
         <h3>Níveis acadêmicos</h3>
         <p>Projetos acadêmicos, pelo tipo de pesquisa (um nível por projeto). Stricto sensu: mestrado, doutorado e pós-doc. Lato sensu: especialização e residência. Graduação: IC, PIT e TCC.</p>
         <div class="grafico"><canvas data-serie="niveis"></canvas></div>
+    </article>
+</section>
+
+<section class="card-grid">
+    <article class="chart-card">
+        <h3>Unidades do hospital envolvidas</h3>
+        <p>As {{ charts.unidades.labels|length }} que mais aparecem, de {{ total_unidades }} unidades · todos os projetos</p>
+        <div class="grafico"><canvas data-serie="unidades"></canvas></div>
+    </article>
+    <article class="chart-card">
+        <h3>Instituição proponente</h3>
+        <p>Quem propôs o estudo · todos os projetos</p>
+        <div class="grafico"><canvas data-serie="instituicoes"></canvas></div>
     </article>
 </section>
 {% endblock %}

@@ -5,6 +5,8 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from projetos.models import Projeto
+
 from . import dados_mock, indicadores as ind
 from .dados_mock import EventoEtapaMock as Ev, ItemOrcamentoMock, ProjetoMock, RelatorioMock
 from .templatetags.dashboard_extras import brl, dias
@@ -213,6 +215,8 @@ class ViewsTests(TestCase):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
 
     def test_filtros_por_querystring(self):
+        # O filtro de tipo lista os tipos dos projetos do banco.
+        Projeto.objects.create(sig_id_projeto='T-1', titulo='Projeto de teste', tipo_pesq='Observacional')
         self.assertEqual(self.client.get(reverse('dashboard'), {'ano': 'abc'}).status_code, 200)
         resposta = self.client.get(reverse('dashboard_tempo'), {'tipo': 'Observacional'})
         self.assertEqual(resposta.context['tipo_selecionado'], 'Observacional')

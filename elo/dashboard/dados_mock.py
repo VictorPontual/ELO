@@ -39,6 +39,15 @@ class ProjetoMock:
     parecer_cep: str | None = None
     coordenacao: str = ''
     vinculos: list = field(default_factory=list)
+    # Campos do cadastro usados só pelos gráficos derivados (o mock não preenche).
+    data_ent_sig: date | None = None  # entrada no SIG
+    data_lib_analise: date | None = None  # liberação para análise
+    data_parecer_cep: date | None = None
+    instituicao_proponente: str = ''
+    hub_proponente: bool = False
+    provedor_fomento: str = ''
+    unidades: list = field(default_factory=list)  # unidades do hospital envolvidas
+    participantes: list = field(default_factory=list)  # ids das pessoas da equipe
     # Campos que ainda não existem no cadastro (só no mock).
     hospital: str = ''
     niveis_academicos: list = field(default_factory=list)
@@ -50,7 +59,7 @@ class ProjetoMock:
     dias_anuencia_cep: int | None = None  # dias úteis do parecer do CEP à anuência dos centros
     produtos_esperados: list = field(default_factory=list)
     produtos_gerados: list = field(default_factory=list)
-    extensoes_prazo: int = 0
+    extensoes_prazo: int | None = None  # None: sem dado
     dias_pedido_base: int | None = None  # dias úteis para liberar a base de dados
     dias_acessos: int | None = None  # dias úteis para crachá e acessos
     membros_equipe: int = 0

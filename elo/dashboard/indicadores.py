@@ -13,6 +13,7 @@ Tempos são em dias úteis (segunda a sexta; feriados não são descontados).
 
 import math
 from collections import Counter, defaultdict
+from datetime import timedelta
 from decimal import Decimal
 from statistics import median
 
@@ -95,6 +96,22 @@ PRAZO_PEDIDO_BASE = 7  # dias úteis
 
 # Barras com muitas categorias mostram as primeiras e somam o resto em "Outros".
 LIMITE_HOSPITAIS = 5
+LIMITE_UNIDADES = 10
+LIMITE_INSTITUICOES = 8
+
+# Gráficos derivados das datas e campos do cadastro.
+MESES_SEM_PARECER_CEP = 6  # igual ao padrão do alerta do app de projetos
+JANELAS_FIM_COLETA = (30, 90, 180)  # dias corridos
+FAIXAS_DURACAO_COLETA = [  # (rótulo, meses até)
+    ('Até 6 meses', 6), ('6 a 12 meses', 12), ('12 a 24 meses', 24), ('24 meses ou mais', None),
+]
+FAIXAS_ORCAMENTO = [  # (rótulo, valor até)
+    ('Até R$ 1 mil', 1_000), ('R$ 1 mil a 10 mil', 10_000), ('R$ 10 mil a 100 mil', 100_000),
+    ('R$ 100 mil a 1 mi', 1_000_000), ('Acima de R$ 1 mi', None),
+]
+FAIXAS_PROJETOS_POR_PESSOA = [  # (rótulo, projetos até)
+    ('1 projeto', 1), ('2 projetos', 2), ('3 projetos', 3), ('4 a 5', 5), ('6 a 10', 10), ('Mais de 10', None),
+]
 
 
 # ---------------------------------------------------------------------------
@@ -313,6 +330,8 @@ def painel(projetos, eventos, ano, hoje):
                 aprovados_ano, lambda p: p.com_outro_hu, 'Com outro HU', 'Somente o HU')},
             {'titulo': 'Integração HU–IES', **par_sim_nao(
                 aprovados_ano, lambda p: p.parceria_HUB_UNB, 'Com integração', 'Sem integração')},
+            {'titulo': 'HU proponente', **par_sim_nao(
+                aprovados_ano, lambda p: p.hub_proponente, 'Proposto pelo HU', 'Por outra instituição')},
             {'titulo': 'Metodologia', **par_sim_nao(
                 aprovados_ano, _eh_intervencao, 'Intervenção', 'Observacional')},
         ],
@@ -534,7 +553,7 @@ def mais_indicadores(projetos, eventos, relatorios, hoje):
             'pct_conclusao': percentual(
                 sum(1 for p in coleta_vencida if p.sig_id_projeto in finais_aceitos), len(coleta_vencida)
             ),
-            'extensoes_prazo': sum(p.extensoes_prazo for p in projetos),
+            'extensoes_prazo': sum(p.extensoes_prazo or 0 for p in projetos),
             'produtos_gerados': sum(len(p.produtos_gerados) for p in projetos),
         },
         'vinculos': contar(projetos, lambda p: p.vinculos),
@@ -684,4 +703,202 @@ def relatorios(projetos, relatorios_andamento, hoje, filtro='todos'):
         'filtros': [(chave, rotulo) for chave, (rotulo, _) in FILTROS_RELATORIO.items()],
         'filtro': filtro,
         'linhas': linhas,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Gráficos derivados dos dados do cadastro (datas e campos que já existem)
+# ---------------------------------------------------------------------------
+
+def _faixa(valor, faixas, inclusivo=False):
+    """Rótulo da primeira faixa cujo limite é maior que o valor (ou igual, se
+    `inclusivo`); a última faixa não tem limite."""
+    for rotulo, ate in faixas:
+        if ate is None or valor < ate or (inclusivo and valor == ate):
+            return rotulo
+    return faixas[-1][0]
+
+
+def _meses_antes(data, meses):
+    total = data.month - 1 - meses
+    ano, mes = data.year + total // 12, total % 12 + 1
+    return data.replace(year=ano, month=mes, day=min(data.day, 28))
+
+
+def fluxo_por_ano(projetos, hoje):
+    """Entradas no SIG, aprovações institucionais e coletas iniciadas em cada ano."""
+    contagens = {
+        'Entradas no SIG': Counter(p.data_ent_sig.year for p in projetos if p.data_ent_sig),
+        'Aprovações': Counter(p.data_aprovacao_inst.year for p in projetos if p.data_aprovacao_inst),
+        'Coletas iniciadas': Counter(
+            p.inicio_coleta.year for p in projetos if p.inicio_coleta and p.inicio_coleta <= hoje
+        ),
+    }
+    anos_com_dado = set().union(*contagens.values())
+    if not anos_com_dado:
+        return {'labels': [], 'series': []}
+    anos = list(range(min(anos_com_dado), max(max(anos_com_dado), hoje.year) + 1))
+    return {
+        'labels': [str(a) for a in anos],
+        'series': [{'label': rotulo, 'values': [c[a] for a in anos]} for rotulo, c in contagens.items()],
+    }
+
+
+def _instituicao(nome):
+    """Agrupa as variações de nome: HUB/Ebserh e as unidades da UnB."""
+    if not nome:
+        return NAO_INFORMADO
+    if nome.upper().startswith('HUB'):
+        return 'HUB/Ebserh'
+    if nome.upper().startswith('UNB/'):
+        return 'UnB – ' + nome[4:].strip()
+    return nome
+
+
+def perfil_cadastro(projetos):
+    """Unidades do hospital envolvidas e instituições proponentes (todos os projetos)."""
+    return {
+        'unidades': contar(projetos, lambda p: p.unidades, limite=LIMITE_UNIDADES),
+        'total_unidades': len({u for p in projetos for u in p.unidades}),
+        'instituicoes': serie_com_outros(
+            Counter(_instituicao(p.instituicao_proponente) for p in projetos), LIMITE_INSTITUICOES
+        ),
+    }
+
+
+# Intervalos entre datas do cadastro: (nome, data inicial, data final).
+MARCOS = [
+    ('Entrada no SIG → liberação para análise', 'data_ent_sig', 'data_lib_analise'),
+    ('Liberação → aprovação institucional', 'data_lib_analise', 'data_aprovacao_inst'),
+    ('Entrada no SIG → aprovação institucional', 'data_ent_sig', 'data_aprovacao_inst'),
+    ('Aprovação institucional → parecer do CEP', 'data_aprovacao_inst', 'data_parecer_cep'),
+    ('Aprovação institucional → início da coleta', 'data_aprovacao_inst', 'inicio_coleta'),
+]
+
+
+def _intervalo(projetos, inicio, fim, hoje):
+    """Dias úteis entre duas datas, só quando estão em ordem e a final já passou.
+
+    Devolve (tempos, fora_de_ordem)."""
+    tempos, fora = [], 0
+    for p in projetos:
+        a, b = getattr(p, inicio), getattr(p, fim)
+        if not a or not b or b > hoje:
+            continue
+        if b < a:
+            fora += 1
+        else:
+            tempos.append(dias_uteis(a, b))
+    return tempos, fora
+
+
+def tempo_entre_marcos(projetos, hoje):
+    """Tempo entre as datas que o cadastro já tem, enquanto não há eventos de etapa."""
+    linhas = []
+    for nome, inicio, fim in MARCOS:
+        tempos, fora = _intervalo(projetos, inicio, fim, hoje)
+        linhas.append({
+            'nome': nome, 'n': len(tempos), 'fora_de_ordem': fora,
+            'mediana': mediana(tempos), 'p90': percentil(tempos, 90),
+        })
+    por_ano = defaultdict(list)
+    for p in projetos:
+        if p.data_ent_sig and p.data_aprovacao_inst and p.data_aprovacao_inst >= p.data_ent_sig:
+            por_ano[p.data_aprovacao_inst.year].append(dias_uteis(p.data_ent_sig, p.data_aprovacao_inst))
+    anos = sorted(por_ano)
+    return {
+        'marcos': linhas,
+        'kpis': {
+            'mediana_aprovacao': linhas[2]['mediana'],
+            'medidos_aprovacao': linhas[2]['n'],
+            'mediana_cep_pos': linhas[3]['mediana'],
+            'medidos_cep_pos': linhas[3]['n'],
+        },
+        'por_ano': {'labels': [str(a) for a in anos], 'values': [mediana(por_ano[a]) for a in anos]},
+    }
+
+
+def execucao_cadastro(projetos, hoje, meses_sem_parecer=MESES_SEM_PARECER_CEP):
+    """Indicadores de ética, execução, inovação e equipe que saem do cadastro."""
+    limite_cep = _meses_antes(hoje, meses_sem_parecer)
+    encerradas = Counter(p.fim_coleta.year for p in projetos if p.fim_coleta and p.fim_coleta < hoje)
+    duracoes = Counter(
+        _faixa((p.fim_coleta - p.inicio_coleta).days / 30.44, FAIXAS_DURACAO_COLETA)
+        for p in projetos if p.inicio_coleta and p.fim_coleta and p.fim_coleta >= p.inicio_coleta
+    )
+    projetos_por_pessoa = Counter(pessoa for p in projetos for pessoa in set(p.participantes))
+    pessoas = Counter(
+        _faixa(n, FAIXAS_PROJETOS_POR_PESSOA, inclusivo=True) for n in projetos_por_pessoa.values()
+    )
+    return {
+        'sem_parecer_cep': sum(
+            1 for p in projetos
+            if p.data_aprovacao_inst and p.data_aprovacao_inst <= limite_cep
+            and not p.parecer_cep and not p.data_parecer_cep
+        ),
+        'meses_sem_parecer': meses_sem_parecer,
+        'encerradas_por_ano': serie_ordenada(encerradas, sorted(encerradas)),
+        'duracao_coleta': serie_ordenada(duracoes, [r for r, _ in FAIXAS_DURACAO_COLETA]),
+        'tecnologico_por_especialidade': contar(
+            [p for p in projetos if p.desenvolvimento_tecnologico == 'sim'],
+            lambda p: [p.especialidade_proponente], limite=8,
+        ),
+        'pessoas_por_projetos': serie_ordenada(pessoas, [r for r, _ in FAIXAS_PROJETOS_POR_PESSOA]),
+        'pessoas': len(projetos_por_pessoa),
+        'maximo_projetos_pessoa': max(projetos_por_pessoa.values(), default=0),
+    }
+
+
+def coletas_terminando(projetos, hoje):
+    """Coletas que terminam em breve: os relatórios finais que vão vencer."""
+    com_fim = [p for p in projetos if p.fim_coleta]
+    janelas = [
+        {'dias': d, 'n': sum(1 for p in com_fim if hoje <= p.fim_coleta <= hoje + timedelta(days=d))}
+        for d in JANELAS_FIM_COLETA
+    ]
+    janela_lista = JANELAS_FIM_COLETA[1]
+    lista = sorted(
+        (p for p in com_fim if hoje <= p.fim_coleta <= hoje + timedelta(days=janela_lista)),
+        key=lambda p: p.fim_coleta,
+    )
+    return {
+        'janelas': janelas,
+        'encerradas_30': sum(1 for p in com_fim if hoje - timedelta(days=30) <= p.fim_coleta < hoje),
+        'janela_lista': janela_lista,
+        'lista': [
+            {
+                'codigo': p.sig_id_projeto, 'titulo': p.titulo,
+                'coordenacao': p.coordenacao or '—', 'tipo': p.tipo_pesq or NAO_INFORMADO,
+                'fim': p.fim_coleta, 'faltam': (p.fim_coleta - hoje).days,
+            }
+            for p in lista
+        ],
+    }
+
+
+def financeiro_cadastro(projetos, itens_orcamento):
+    """Orçamento por faixa de valor (por estudo) e provedores de fomento."""
+    total_por_projeto = defaultdict(Decimal)
+    for item in dos_projetos(itens_orcamento, projetos):
+        total_por_projeto[item.projeto_id] += item.valor
+    estudos, somas = Counter(), defaultdict(Decimal)
+    for valor in total_por_projeto.values():
+        faixa = _faixa(valor, FAIXAS_ORCAMENTO)
+        estudos[faixa] += 1
+        somas[faixa] += valor
+    total = sum(somas.values(), Decimal('0'))
+    com_orcamento = {p.sig_id_projeto for p in projetos} & set(total_por_projeto)
+    anos = sorted(
+        p.data_ent_sig.year for p in projetos if p.sig_id_projeto in com_orcamento and p.data_ent_sig
+    )
+    return {
+        'faixas': [
+            {
+                'faixa': rotulo, 'estudos': estudos[rotulo], 'soma': somas[rotulo],
+                'pct_soma': round(100 * somas[rotulo] / total) if total else None,
+            }
+            for rotulo, _ in FAIXAS_ORCAMENTO
+        ],
+        'provedores': contar(projetos, lambda p: [p.provedor_fomento]),
+        'primeiro_ano_orcamento': anos[0] if anos else None,
     }

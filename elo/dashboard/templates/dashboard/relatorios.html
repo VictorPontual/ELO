@@ -3,13 +3,64 @@
 
 {% block aba_titulo %}Relatórios{% endblock %}
 {% block hero_titulo %}Relatórios de andamento{% endblock %}
-{% block hero_subtitulo %}Acompanhamento depois do início autorizado. Cada linha é um relatório de um estudo.{% endblock %}
-
-{% block nota %}
-<p class="nota">Dados de exemplo: ainda não há relatórios de andamento no sistema, por isso esta aba inteira usa números de exemplo.</p>
-{% endblock %}
+{% block hero_subtitulo %}Acompanhamento depois do início autorizado: coletas que terminam em breve (relatório final) e a situação de cada relatório.{% endblock %}
 
 {% block corpo %}
+<section class="kpi-grid">
+    {% for janela in terminando.janelas %}
+    <article class="kpi-card {% if forloop.first %}accent-orange{% else %}accent-slate{% endif %}">
+        <p class="kpi-label">Coleta termina em até {{ janela.dias }} dias</p>
+        <h3>{{ janela.n }}</h3>
+        <p class="kpi-footnote">relatório final vence 30 dias depois</p>
+    </article>
+    {% endfor %}
+    <article class="kpi-card accent-cyan">
+        <p class="kpi-label">Coleta terminou há até 30 dias</p>
+        <h3>{{ terminando.encerradas_30 }}</h3>
+        <p class="kpi-footnote">relatório final dentro do prazo de entrega</p>
+    </article>
+</section>
+
+<article class="table-card">
+    <header>
+        <h3>Coletas que terminam nos próximos {{ terminando.janela_lista }} dias</h3>
+        <p>Pela data de fim da coleta informada no cadastro. Antes do fim, vale lembrar a coordenação do relatório final.</p>
+    </header>
+    <div class="table-wrapper">
+        <table class="tabela-auto">
+            <thead>
+                <tr>
+                    <th class="col-codigo">Código</th>
+                    <th>Título</th>
+                    <th class="col-media">Coordenação</th>
+                    <th class="col-media">Tipo</th>
+                    <th class="sem-quebra">Fim da coleta</th>
+                    <th class="n sem-quebra">Faltam</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for linha in terminando.lista %}
+                <tr>
+                    <td class="codigo">{{ linha.codigo }}</td>
+                    <td>{{ linha.titulo }}</td>
+                    <td>{{ linha.coordenacao }}</td>
+                    <td>{{ linha.tipo }}</td>
+                    <td class="sem-quebra">{{ linha.fim|date:"d/m/Y" }}</td>
+                    <td class="n sem-quebra">{{ linha.faltam }} d</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="mute">Nenhuma coleta termina nesse período.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</article>
+
+<h3 class="secao-titulo">Situação de cada relatório{% if exemplo.relatorios %} {% include "dashboard/_exemplo.html" %}{% endif %}</h3>
+{% if exemplo.relatorios %}
+<p class="nota">Ainda não há relatórios de andamento registrados no sistema (entrega e análise): daqui para baixo os números são de exemplo.</p>
+{% endif %}
+
 <section class="kpi-grid">
     <article class="kpi-card accent-cyan">
         <p class="kpi-label">A entregar</p>
@@ -45,7 +96,7 @@
 
 <nav class="chips" aria-label="Filtrar por situação">
     {% for chave, rotulo in filtros %}
-        <a href="?situacao={{ chave }}" class="chip"{% if chave == filtro %} aria-current="true"{% endif %}>{{ rotulo }}</a>
+        <a href="?{% if retrato_qs %}{{ retrato_qs }}&amp;{% endif %}situacao={{ chave }}" class="chip"{% if chave == filtro %} aria-current="true"{% endif %}>{{ rotulo }}</a>
     {% endfor %}
 </nav>
 

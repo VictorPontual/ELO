@@ -3,16 +3,60 @@
 
 {% block aba_titulo %}Tempo por etapa{% endblock %}
 {% block hero_titulo %}Tempo por etapa{% endblock %}
-{% block hero_subtitulo %}Dias úteis calculados a partir dos eventos de mudança de etapa. O tempo em devolução ao pesquisador é contado à parte e não entra no prazo da etapa.{% endblock %}
+{% block hero_subtitulo %}Dias úteis entre as datas do cadastro e, por etapa, a partir dos eventos de mudança de etapa. O tempo em devolução ao pesquisador é contado à parte.{% endblock %}
 
 {% block filtros %}{% include "dashboard/_filtro_tipo.html" %}{% endblock %}
 
-{% block nota %}
-<p class="nota">Dados de exemplo: ainda não há eventos de tramitação no sistema, por isso esta aba inteira usa números de exemplo.</p>
-{% endblock %}
-
 {% block corpo %}
-{% if not tem_eventos %}
+<section class="kpi-grid">
+    <article class="kpi-card accent-cyan">
+        <p class="kpi-label">Entrada até a aprovação</p>
+        <h3>{{ marcos.kpis.mediana_aprovacao|dias }}</h3>
+        <p class="kpi-footnote">mediana em dias úteis ({{ marcos.kpis.medidos_aprovacao }} estudos)</p>
+    </article>
+    <article class="kpi-card accent-slate">
+        <p class="kpi-label">Aprovação até o parecer do CEP</p>
+        <h3>{{ marcos.kpis.mediana_cep_pos|dias }}</h3>
+        <p class="kpi-footnote">mediana em dias úteis ({{ marcos.kpis.medidos_cep_pos }} estudos com o CEP depois da aprovação)</p>
+    </article>
+</section>
+
+<section class="card-grid">
+    <article class="chart-card">
+        <h3>Tempo até a aprovação, por ano</h3>
+        <p>Mediana em dias úteis da entrada no SIG até a aprovação institucional, pelo ano da aprovação</p>
+        <div class="grafico"><canvas data-colunas="tempo_por_ano" data-formato="dias"></canvas></div>
+    </article>
+    <article class="table-card">
+        <header>
+            <h3>Tempo entre as datas do cadastro</h3>
+            <p>Dias úteis. "Fora de ordem": a segunda data vem antes da primeira e o estudo não entra na conta.</p>
+        </header>
+        <div class="table-wrapper">
+            <table class="tabela-auto">
+                <thead>
+                    <tr><th>Intervalo</th><th class="n">Estudos</th><th class="n">Mediana</th><th class="n">P90</th><th class="n">Fora de ordem</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in marcos.marcos %}
+                    <tr>
+                        <td>{{ m.nome }}</td>
+                        <td class="n">{{ m.n }}</td>
+                        <td class="n">{{ m.mediana|dias }}</td>
+                        <td class="n">{{ m.p90|dias }}</td>
+                        <td class="n{% if m.fora_de_ordem > m.n %} ruim{% endif %}">{{ m.fora_de_ordem }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<h3 class="secao-titulo">Por etapa da tramitação{% if exemplo.eventos %} {% include "dashboard/_exemplo.html" %}{% endif %}</h3>
+{% if exemplo.eventos %}
+<p class="nota">Ainda não há eventos de tramitação no sistema: daqui para baixo os números são de exemplo e não seguem o filtro de tipo.</p>
+{% elif not tem_eventos %}
 <p class="nota">Nenhum evento de tramitação{% if tipo_selecionado %} para {{ tipo_selecionado }}{% endif %}.</p>
 {% endif %}
 
