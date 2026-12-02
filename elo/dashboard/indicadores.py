@@ -64,7 +64,12 @@ FONTES = [
     'Instituição de ensino ou pesquisa', 'Recurso próprio da equipe',
 ]
 FONTE_HU = 'HU (contrapartida)'
-FONTES_EXTERNAS = ('Fomento', 'Patrocinador')
+FONTES_EXTERNAS = (
+    'Fomento', 'Patrocinador',
+    # Tipos de fonte do cadastro (tudo menos "PRÓPRIO PESQUISADOR").
+    'EDITAL DE AGÊNCIAS DE FOMENTO', 'PÚBLICO NACIONAL', 'PÚBLICO INTERNACIONAL',
+    'PRIVADO NACIONAL', 'PRIVADO INTERNACIONAL',
+)
 
 # Relatórios de andamento.
 REL_PENDENTE = 'pendente'
@@ -202,9 +207,13 @@ def aprovados(projetos):
     return [p for p in projetos if p.data_aprovacao_inst]
 
 
+def _coleta_iniciada(projeto, hoje):
+    return bool(projeto.inicio_coleta) and projeto.inicio_coleta <= hoje
+
+
 def em_andamento(projetos, hoje):
-    """Coleta iniciada e sem encerramento (ou encerramento futuro)."""
-    return [p for p in projetos if p.inicio_coleta and (not p.fim_coleta or p.fim_coleta >= hoje)]
+    """Coleta já iniciada e sem encerramento (ou encerramento futuro)."""
+    return [p for p in projetos if _coleta_iniciada(p, hoje) and (not p.fim_coleta or p.fim_coleta >= hoje)]
 
 
 def anos_aprovacao(projetos):
@@ -232,7 +241,11 @@ def aprovacao_por_periodo(projetos, hoje):
 
 
 def _eh_intervencao(projeto):
-    """Metodologia derivada do tipo de pesquisa (não há campo próprio)."""
+    """Metodologia pela classificação ("com seres humanos COM/SEM intervenção");
+    sem ela, derivada do tipo de pesquisa."""
+    classificacoes = ' '.join(projeto.classificacoes).lower()
+    if 'interven' in classificacoes:
+        return 'com interven' in classificacoes
     tipo = (projeto.tipo_pesq or '').lower()
     return 'ensaio' in tipo or 'interven' in tipo
 
@@ -246,7 +259,7 @@ def situacao_estudos(projetos, eventos, hoje):
     for p in projetos:
         if p.fim_coleta and p.fim_coleta < hoje:
             contagem['Concluídos'] += 1
-        elif p.inicio_coleta:
+        elif _coleta_iniciada(p, hoje):
             contagem['Em andamento'] += 1
         elif p.data_aprovacao_inst:
             contagem['Aguardando início'] += 1

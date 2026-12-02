@@ -26,7 +26,9 @@
         <a href="{% url 'dashboard_relatorios' %}"{% if aba == 'relatorios' %} aria-current="page"{% endif %}>Relatórios</a>
     </nav>
 
-    <p class="nota">Dados de exemplo: os dashboards ainda não estão ligados ao banco.</p>
+    {% block nota %}
+    <p class="nota">Dados do banco (carga da planilha). O que está marcado com {% include "dashboard/_exemplo.html" %} ainda não existe no sistema e usa números de exemplo.</p>
+    {% endblock %}
 
     {% block corpo %}{% endblock %}
 </div>

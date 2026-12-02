@@ -10,38 +10,38 @@
     <article class="kpi-card accent-green">
         <p class="kpi-label">Primeira passagem</p>
         <h3>{{ kpis.pct_primeira_passagem|pct }}</h3>
-        <p class="kpi-footnote">aprovados sem devolução ({{ kpis.aprovados_fluxo }} aprovados no fluxo)</p>
+        <p class="kpi-footnote">aprovados sem devolução ({{ kpis.aprovados_fluxo }} aprovados no fluxo) {% include "dashboard/_exemplo.html" %}</p>
     </article>
     <article class="kpi-card accent-cyan">
         <p class="kpi-label">Reenvios no prazo</p>
         <h3>{{ kpis.pct_reenvio_prazo|pct }}</h3>
-        <p class="kpi-footnote">dentro da previsão de retorno</p>
+        <p class="kpi-footnote">dentro da previsão de retorno {% include "dashboard/_exemplo.html" %}</p>
     </article>
     <article class="kpi-card accent-slate">
         <p class="kpi-label">Mediana até o reenvio</p>
         <h3>{{ kpis.mediana_reenvio|dias }}</h3>
-        <p class="kpi-footnote">dias úteis do pesquisador após devolução</p>
+        <p class="kpi-footnote">dias úteis do pesquisador após devolução {% include "dashboard/_exemplo.html" %}</p>
     </article>
     <article class="kpi-card accent-orange">
         <p class="kpi-label">Inativados</p>
         <h3>{{ kpis.inativados }}</h3>
-        <p class="kpi-footnote">por falta de retorno</p>
+        <p class="kpi-footnote">por falta de retorno {% include "dashboard/_exemplo.html" %}</p>
     </article>
     <article class="kpi-card accent-orange">
         <p class="kpi-label">Devolvidos agora</p>
         <h3>{{ kpis.devolvidos_agora }}</h3>
-        <p class="kpi-footnote">aguardando reenvio do pesquisador</p>
+        <p class="kpi-footnote">aguardando reenvio do pesquisador {% include "dashboard/_exemplo.html" %}</p>
     </article>
 </section>
 
 <section class="card-grid">
     <article class="chart-card">
-        <h3>Taxa de devolução por etapa</h3>
+        <h3>Taxa de devolução por etapa {% include "dashboard/_exemplo.html" %}</h3>
         <p>% dos projetos que entraram na etapa e foram devolvidos ao menos uma vez</p>
         <div class="grafico"><canvas data-serie="taxa_devolucao" data-formato="pct"></canvas></div>
     </article>
     <article class="chart-card">
-        <h3>Motivos de devolução</h3>
+        <h3>Motivos de devolução {% include "dashboard/_exemplo.html" %}</h3>
         <div class="grafico"><canvas data-serie="motivos"></canvas></div>
     </article>
 </section>
@@ -50,18 +50,18 @@
     <article class="chart-card">
         <h3>Ética e rede</h3>
         <dl class="kv">
-            <div><dt>CEP responsável, mediana</dt><dd>{{ etica.cep_mediana|dias }} úteis (prazo {{ etica.cep_prazo }})</dd></div>
-            <div><dt>CEP, P90</dt><dd>{{ etica.cep_p90|dias }} úteis</dd></div>
-            <div><dt>CEP dentro do prazo</dt><dd>{{ etica.cep_pct_prazo|pct }}</dd></div>
+            <div><dt>CEP responsável, mediana {% include "dashboard/_exemplo.html" %}</dt><dd>{{ etica.cep_mediana|dias }} úteis (prazo {{ etica.cep_prazo }})</dd></div>
+            <div><dt>CEP, P90 {% include "dashboard/_exemplo.html" %}</dt><dd>{{ etica.cep_p90|dias }} úteis</dd></div>
+            <div><dt>CEP dentro do prazo {% include "dashboard/_exemplo.html" %}</dt><dd>{{ etica.cep_pct_prazo|pct }}</dd></div>
             <div><dt>Projetos com parecer do CEP</dt><dd>{{ etica.com_parecer }}</dd></div>
             <div><dt>Parecer do CEP não se aplica</dt><dd>{{ etica.parecer_na }}</dd></div>
-            <div><dt>Dispensas de TCLE</dt><dd>{{ etica.dispensas_tcle }} estudos</dd></div>
-            <div><dt>TCLE na versão vigente (multicêntricos)</dt><dd>{{ etica.centros_tcle_vigente }} de {{ etica.centros }} centros</dd></div>
-            <div><dt>Anuência ao parecer do CEP, mediana</dt><dd>{{ etica.anuencia_mediana|dias }} úteis</dd></div>
+            <div><dt>Dispensas de TCLE {% include "dashboard/_exemplo.html" %}</dt><dd>{{ etica.dispensas_tcle }} estudos</dd></div>
+            <div><dt>TCLE na versão vigente (multicêntricos) {% include "dashboard/_exemplo.html" %}</dt><dd>{{ etica.centros_tcle_vigente }} de {{ etica.centros }} centros</dd></div>
+            <div><dt>Anuência ao parecer do CEP, mediana {% include "dashboard/_exemplo.html" %}</dt><dd>{{ etica.anuencia_mediana|dias }} úteis</dd></div>
         </dl>
     </article>
     <article class="chart-card">
-        <h3>Inovação: projetos por TRL</h3>
+        <h3>Inovação: projetos por TRL {% include "dashboard/_exemplo.html" %}</h3>
         <p>Projetos de desenvolvimento tecnológico ({{ inovacao.tecnologicos }})</p>
         <div class="grafico"><canvas data-serie="trl"></canvas></div>
         <p class="rodape">Com pedido de propriedade intelectual: <strong>{{ inovacao.com_propriedade_intelectual }}</strong> de {{ inovacao.tecnologicos }}.</p>
@@ -72,17 +72,17 @@
     <article class="chart-card">
         <h3>Execução e devolução científica</h3>
         <dl class="kv">
-            <div><dt>Relatórios entregues no prazo</dt><dd>{{ execucao.pct_no_prazo|pct }}</dd></div>
-            <div><dt>Tempo mediano de análise de relatório</dt><dd>{{ execucao.mediana_analise|dias }} úteis</dd></div>
+            <div><dt>Relatórios entregues no prazo {% include "dashboard/_exemplo.html" %}</dt><dd>{{ execucao.pct_no_prazo|pct }}</dd></div>
+            <div><dt>Tempo mediano de análise de relatório {% include "dashboard/_exemplo.html" %}</dt><dd>{{ execucao.mediana_analise|dias }} úteis</dd></div>
             <div><dt>Coleta encerrada</dt><dd>{{ execucao.coleta_vencida }} estudos</dd></div>
-            <div><dt>Coleta encerrada sem relatório entregue</dt><dd>{{ execucao.coleta_vencida_sem_relatorio }} estudos</dd></div>
-            <div><dt>Extensões de prazo</dt><dd>{{ execucao.extensoes_prazo }}</dd></div>
-            <div><dt>Produtos gerados</dt><dd>{{ execucao.produtos_gerados }}</dd></div>
-            <div><dt>Taxa de conclusão (relatório final aceito)</dt><dd>{{ execucao.pct_conclusao|pct }}</dd></div>
+            <div><dt>Coleta encerrada sem relatório entregue {% include "dashboard/_exemplo.html" %}</dt><dd>{{ execucao.coleta_vencida_sem_relatorio }} estudos</dd></div>
+            <div><dt>Extensões de prazo {% include "dashboard/_exemplo.html" %}</dt><dd>{{ execucao.extensoes_prazo }}</dd></div>
+            <div><dt>Produtos gerados {% include "dashboard/_exemplo.html" %}</dt><dd>{{ execucao.produtos_gerados }}</dd></div>
+            <div><dt>Taxa de conclusão (relatório final aceito) {% include "dashboard/_exemplo.html" %}</dt><dd>{{ execucao.pct_conclusao|pct }}</dd></div>
         </dl>
     </article>
     <article class="chart-card">
-        <h3>Acesso e dados</h3>
+        <h3>Acesso e dados {% include "dashboard/_exemplo.html" %}</h3>
         <p>Estudos com início autorizado</p>
         <dl class="kv">
             <div><dt>Pedidos de base em até {{ acesso.prazo_pedido_base }} d úteis</dt><dd>{{ acesso.pct_pedido_base_prazo|pct }}</dd></div>
@@ -95,12 +95,12 @@
 
 <section class="card-grid card-grid-3">
     <article class="chart-card">
-        <h3>Produtos esperados</h3>
+        <h3>Produtos esperados {% include "dashboard/_exemplo.html" %}</h3>
         <p>Todos os marcados no cadastro</p>
         <div class="grafico"><canvas data-serie="produtos_esperados"></canvas></div>
     </article>
     <article class="chart-card">
-        <h3>Equipe por tipo de vínculo</h3>
+        <h3>Equipe por tipo de vínculo {% include "dashboard/_exemplo.html" %}</h3>
         <p>Participações em todos os projetos</p>
         <div class="grafico"><canvas data-serie="vinculos"></canvas></div>
     </article>

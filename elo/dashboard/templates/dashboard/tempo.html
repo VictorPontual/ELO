@@ -7,6 +7,10 @@
 
 {% block filtros %}{% include "dashboard/_filtro_tipo.html" %}{% endblock %}
 
+{% block nota %}
+<p class="nota">Dados de exemplo: ainda não há eventos de tramitação no sistema, por isso esta aba inteira usa números de exemplo.</p>
+{% endblock %}
+
 {% block corpo %}
 {% if not tem_eventos %}
 <p class="nota">Nenhum evento de tramitação{% if tipo_selecionado %} para {{ tipo_selecionado }}{% endif %}.</p>
