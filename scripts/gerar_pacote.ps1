@@ -1,4 +1,4 @@
-<#
+﻿<#
 Gera o pacote .zip de atualização do ELO para o servidor do HUB.
 
 Uso (na raiz do repositório):
