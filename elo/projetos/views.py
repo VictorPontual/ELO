@@ -455,7 +455,7 @@ class ProjetoForm(forms.ModelForm):
             'tipo_pesq', 'desenvolvimento_tecnologico', 'multicentrico',
             'especialidade_proponente', 'instituicao_proponente', 'tipo_fomento', 'formalizacao_instrumento', 'linhas_pesq', 'inicio_coleta',
             'fim_coleta', 'data_aprovacao_inst', 'parecer_cep',
-            'data_parecer_cep', 'papel_HUB_multi', 'parceria_HUB_UNB',
+            'data_parecer_cep', 'papel_HUB_multi', 'envolve_outro_hu', 'parceria_HUB_UNB',
             'HUB_proponente'
         ]
         widgets = {
@@ -478,6 +478,7 @@ class ProjetoForm(forms.ModelForm):
             'parecer_cep': forms.Select(attrs={'class': 'form-control'}),
             'data_parecer_cep': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'papel_HUB_multi': forms.Select(attrs={'class': 'form-control'}),
+            'envolve_outro_hu': forms.NullBooleanSelect(attrs={'class': 'form-control'}),
             'parceria_HUB_UNB': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'HUB_proponente': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
@@ -501,6 +502,7 @@ class ProjetoForm(forms.ModelForm):
             'parecer_cep': 'Parecer CEP',
             'data_parecer_cep': 'Data do Parecer CEP',
             'papel_HUB_multi': 'Papel do HUB',
+            'envolve_outro_hu': 'Envolve outro HU da Rede Ebserh',
             'parceria_HUB_UNB': 'Parceria HUB/UNB',
             'HUB_proponente': 'HUB Proponente',
         }
@@ -669,7 +671,7 @@ class ProjetoEditForm(forms.ModelForm):
             'tipo_pesq', 'desenvolvimento_tecnologico', 'multicentrico',
             'especialidade_proponente', 'instituicao_proponente', 'tipo_fomento', 'formalizacao_instrumento', 'linhas_pesq', 'inicio_coleta',
             'fim_coleta', 'data_aprovacao_inst', 'parecer_cep',
-            'data_parecer_cep', 'papel_HUB_multi', 'parceria_HUB_UNB',
+            'data_parecer_cep', 'papel_HUB_multi', 'envolve_outro_hu', 'parceria_HUB_UNB',
             'HUB_proponente'
         ]
         widgets = {
@@ -691,6 +693,7 @@ class ProjetoEditForm(forms.ModelForm):
             'parecer_cep': forms.Select(attrs={'class': 'form-control'}),
             'data_parecer_cep': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'papel_HUB_multi': forms.Select(attrs={'class': 'form-control'}),
+            'envolve_outro_hu': forms.NullBooleanSelect(attrs={'class': 'form-control'}),
             'parceria_HUB_UNB': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'HUB_proponente': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
@@ -713,6 +716,7 @@ class ProjetoEditForm(forms.ModelForm):
             'parecer_cep': 'Parecer CEP',
             'data_parecer_cep': 'Data do Parecer CEP',
             'papel_HUB_multi': 'Papel do HUB',
+            'envolve_outro_hu': 'Envolve outro HU da Rede Ebserh',
             'parceria_HUB_UNB': 'Parceria HUB/UNB',
             'HUB_proponente': 'HUB Proponente',
         }
@@ -956,7 +960,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'assunto_cep': 'Assunto do e-mail (CEP)',
             'mensagem_cep': 'Mensagem do alerta de CEP',
             'relatorio_ativo': 'Ativar alerta de relatório',
-            'prazo_relatorio_meses': 'Prazo do relatório (meses após parecer do CEP)',
+            'prazo_relatorio_meses': 'Ciclo dos relatórios (meses após a aprovação institucional)',
             'assunto_relatorio': 'Assunto do e-mail (relatório)',
             'mensagem_relatorio': 'Mensagem do alerta de relatório',
         }
@@ -1309,14 +1313,14 @@ def criar_funcao_ajax(request):
 def lista_projetos(request):
     # Se o usuário for admin/staff, mostra todos os projetos
     if request.user.is_staff or request.user.is_superuser:
-        projetos = Projeto.objects.prefetch_related('participacao_set__pesquisador__user').all()
+        projetos = Projeto.objects.prefetch_related('participacao_set__pesquisador__user', 'classificacoes').all()
     else:
         # Filtrar apenas projetos em que o usuário logado participa
         try:
             pesquisador = Pesquisador.objects.get(user=request.user)
             projetos = Projeto.objects.filter(
                 participacao__pesquisador=pesquisador
-            ).prefetch_related('participacao_set__pesquisador__user').distinct()
+            ).prefetch_related('participacao_set__pesquisador__user', 'classificacoes').distinct()
         except Pesquisador.DoesNotExist:
             # Se o usuário não é um pesquisador, não mostra nenhum projeto
             projetos = Projeto.objects.none()

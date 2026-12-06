@@ -97,6 +97,9 @@
             <li><b class="par-sim"></b>{{ par.rotulo_sim }}: <strong>{{ par.sim }}</strong> ({{ par.pct_sim }}%)</li>
             <li><b class="par-nao"></b>{{ par.rotulo_nao }}: <strong>{{ par.nao }}</strong></li>
         </ul>
+        {% if par.sem_info %}<p class="rodape">Sem informação: {{ par.sem_info }}</p>{% endif %}
+        {% elif par.sem_info %}
+        <p class="vazio">Sem informação nas {{ par.sem_info }} aprovadas em {{ ano_selecionado }}.</p>
         {% else %}
         <p class="vazio">Sem aprovações em {{ ano_selecionado }}.</p>
         {% endif %}
@@ -121,18 +124,31 @@
     </article>
 </section>
 
+{% if tem.niveis or tem.parceiros or tem.papel_hub %}
 <section class="card-grid">
-    <article class="chart-card">
-        <h3>Estudos por hospital{% if exemplo.hospital %} {% include "dashboard/_exemplo.html" %}{% endif %}</h3>
-        <p>Todos os projetos cadastrados</p>
-        <div class="grafico"><canvas data-serie="hospital"></canvas></div>
-    </article>
+    {% if tem.niveis %}
     <article class="chart-card">
         <h3>Níveis acadêmicos</h3>
-        <p>Projetos acadêmicos, pelo tipo de pesquisa (um nível por projeto). Stricto sensu: mestrado, doutorado e pós-doc. Lato sensu: especialização e residência. Graduação: IC, PIT e TCC.</p>
+        <p>Pelo subtipo de pesquisa, quando informado; sem ele, o grupo que o tipo de pesquisa indica ("sem detalhe"). Um nível por projeto · todos os projetos.</p>
         <div class="grafico"><canvas data-serie="niveis"></canvas></div>
     </article>
+    {% endif %}
+    {% if tem.parceiros %}
+    <article class="chart-card">
+        <h3>Hospitais parceiros</h3>
+        <p>Outros hospitais nos estudos multicêntricos · todos os projetos</p>
+        <div class="grafico"><canvas data-serie="parceiros"></canvas></div>
+    </article>
+    {% endif %}
+    {% if tem.papel_hub %}
+    <article class="chart-card">
+        <h3>Papel do HUB nos multicêntricos</h3>
+        <p>Coordenador, coparticipante ou participante · todos os projetos</p>
+        <div class="grafico"><canvas data-serie="papel_hub"></canvas></div>
+    </article>
+    {% endif %}
 </section>
+{% endif %}
 
 <section class="card-grid">
     <article class="chart-card">

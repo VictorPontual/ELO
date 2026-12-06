@@ -2,29 +2,39 @@
 {% load dashboard_extras %}
 
 {% block aba_titulo %}Relatórios{% endblock %}
-{% block hero_titulo %}Relatórios de andamento{% endblock %}
-{% block hero_subtitulo %}Acompanhamento depois do início autorizado: coletas que terminam em breve (relatório final) e a situação de cada relatório.{% endblock %}
+{% block hero_titulo %}Relatórios previstos{% endblock %}
+{% block hero_subtitulo %}Contados a partir da aprovação institucional: em cada ciclo de {{ ciclo_meses }} meses, um relatório parcial na metade e um anual no fim, enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.{% endblock %}
+
+{% block nota %}
+<p class="nota">Os vencimentos saem das datas do cadastro. O ELO ainda não registra a entrega dos relatórios, então esta tela mostra o que vence, não o que já foi entregue.</p>
+{% endblock %}
 
 {% block corpo %}
 <section class="kpi-grid">
-    {% for janela in terminando.janelas %}
+    {% for janela in janelas %}
     <article class="kpi-card {% if forloop.first %}accent-orange{% else %}accent-slate{% endif %}">
-        <p class="kpi-label">Coleta termina em até {{ janela.dias }} dias</p>
+        <p class="kpi-label">Vencem em até {{ janela.dias }} dias</p>
         <h3>{{ janela.n }}</h3>
-        <p class="kpi-footnote">relatório final vence 30 dias depois</p>
+        <p class="kpi-footnote">{{ janela.finais }} relatório{{ janela.finais|pluralize }} fina{{ janela.finais|pluralize:"l,is" }}</p>
     </article>
     {% endfor %}
     <article class="kpi-card accent-cyan">
-        <p class="kpi-label">Coleta terminou há até 30 dias</p>
-        <h3>{{ terminando.encerradas_30 }}</h3>
-        <p class="kpi-footnote">relatório final dentro do prazo de entrega</p>
+        <p class="kpi-label">Venceram há até {{ janela_vencidos }} dias</p>
+        <h3>{{ vencidos }}</h3>
+        <p class="kpi-footnote">período em que aparecem no alerta da tela de projetos</p>
     </article>
 </section>
 
+<article class="chart-card">
+    <h3>Próximos relatórios por tipo</h3>
+    <p>Vencimentos nos próximos {{ janela_maxima }} dias</p>
+    <div class="grafico"><canvas data-serie="por_tipo"></canvas></div>
+</article>
+
 <article class="table-card">
     <header>
-        <h3>Coletas que terminam nos próximos {{ terminando.janela_lista }} dias</h3>
-        <p>Pela data de fim da coleta informada no cadastro. Antes do fim, vale lembrar a coordenação do relatório final.</p>
+        <h3>Relatórios que vencem nos próximos {{ janela_lista }} dias ou venceram há até {{ janela_vencidos }}</h3>
+        <p>Por data de vencimento.</p>
     </header>
     <div class="table-wrapper">
         <table class="tabela-auto">
@@ -33,104 +43,29 @@
                     <th class="col-codigo">Código</th>
                     <th>Título</th>
                     <th class="col-media">Coordenação</th>
-                    <th class="col-media">Tipo</th>
-                    <th class="sem-quebra">Fim da coleta</th>
-                    <th class="n sem-quebra">Faltam</th>
+                    <th class="sem-quebra">Relatório</th>
+                    <th class="sem-quebra">Período</th>
+                    <th class="sem-quebra">Vencimento</th>
+                    <th class="n sem-quebra">Situação</th>
                 </tr>
             </thead>
             <tbody>
-                {% for linha in terminando.lista %}
+                {% for linha in lista %}
                 <tr>
                     <td class="codigo">{{ linha.codigo }}</td>
                     <td>{{ linha.titulo }}</td>
                     <td>{{ linha.coordenacao }}</td>
-                    <td>{{ linha.tipo }}</td>
-                    <td class="sem-quebra">{{ linha.fim|date:"d/m/Y" }}</td>
-                    <td class="n sem-quebra">{{ linha.faltam }} d</td>
+                    <td class="sem-quebra">{{ linha.tipo }}</td>
+                    <td class="sem-quebra">{{ linha.periodo }}</td>
+                    <td class="sem-quebra">{{ linha.prazo|date:"d/m/Y" }}</td>
+                    <td class="n sem-quebra">
+                        {% if linha.venceu_ha is not None %}<span class="tag ruim">venceu há {{ linha.venceu_ha }} d</span>
+                        {% elif linha.faltam == 0 %}<span class="tag aviso">vence hoje</span>
+                        {% else %}faltam {{ linha.faltam }} d{% endif %}
+                    </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="6" class="mute">Nenhuma coleta termina nesse período.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</article>
-
-<h3 class="secao-titulo">Situação de cada relatório{% if exemplo.relatorios %} {% include "dashboard/_exemplo.html" %}{% endif %}</h3>
-{% if exemplo.relatorios %}
-<p class="nota">Ainda não há relatórios de andamento registrados no sistema (entrega e análise): daqui para baixo os números são de exemplo.</p>
-{% endif %}
-
-<section class="kpi-grid">
-    <article class="kpi-card accent-cyan">
-        <p class="kpi-label">A entregar</p>
-        <h3>{{ kpis.a_entregar }}</h3>
-        <p class="kpi-footnote">pendentes ou devolvidos</p>
-    </article>
-    <article class="kpi-card accent-orange">
-        <p class="kpi-label">Em atraso</p>
-        <h3{% if kpis.em_atraso %} class="ruim"{% endif %}>{{ kpis.em_atraso }}</h3>
-        <p class="kpi-footnote">prazo vencido</p>
-    </article>
-    <article class="kpi-card accent-orange">
-        <p class="kpi-label">Vencem em breve</p>
-        <h3>{{ kpis.vencem_em_breve }}</h3>
-        <p class="kpi-footnote">em até {{ kpis.janela_vencimento }} dias úteis</p>
-    </article>
-    <article class="kpi-card accent-slate">
-        <p class="kpi-label">Aguardando análise</p>
-        <h3>{{ kpis.aguardando_analise }}</h3>
-        <p class="kpi-footnote">entregues, sem parecer da UGPesq</p>
-    </article>
-    <article class="kpi-card accent-green">
-        <p class="kpi-label">Entregues no prazo</p>
-        <h3>{{ kpis.pct_no_prazo|pct }}</h3>
-        <p class="kpi-footnote">entre os já entregues</p>
-    </article>
-    <article class="kpi-card accent-green">
-        <p class="kpi-label">Tempo de análise</p>
-        <h3>{{ kpis.mediana_analise|dias }}</h3>
-        <p class="kpi-footnote">mediana em dias úteis (meta {{ kpis.meta_analise }})</p>
-    </article>
-</section>
-
-<nav class="chips" aria-label="Filtrar por situação">
-    {% for chave, rotulo in filtros %}
-        <a href="?{% if retrato_qs %}{{ retrato_qs }}&amp;{% endif %}situacao={{ chave }}" class="chip"{% if chave == filtro %} aria-current="true"{% endif %}>{{ rotulo }}</a>
-    {% endfor %}
-</nav>
-
-<article class="table-card">
-    <header>
-        <h3>Relatórios por estudo</h3>
-        <p>Atrasados primeiro, depois por prazo.</p>
-    </header>
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th class="col-codigo">Código</th>
-                    <th>Título</th>
-                    <th>Coordenação</th>
-                    <th>Tipo</th>
-                    <th>Período</th>
-                    <th>Prazo</th>
-                    <th>Situação</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for linha in linhas %}
-                <tr>
-                    <td class="codigo">{{ linha.codigo }}</td>
-                    <td>{{ linha.titulo }}</td>
-                    <td>{{ linha.coordenacao }}</td>
-                    <td>{{ linha.tipo }}</td>
-                    <td>{{ linha.periodo }}</td>
-                    <td>{{ linha.prazo|date:"d/m/Y" }}</td>
-                    <td><span class="tag {{ linha.classe }}">{{ linha.situacao }}</span></td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="7" class="mute">Nenhum relatório neste filtro.</td></tr>
+                <tr><td colspan="7" class="mute">Nenhum relatório vence nesse período.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
