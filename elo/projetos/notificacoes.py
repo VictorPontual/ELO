@@ -12,6 +12,7 @@ WhatsApp basta reescrever `enviar_whatsapp`.
 """
 
 import logging
+from datetime import date
 from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -123,7 +124,10 @@ def _registrar(projeto, pesquisador, canal, destino, assunto, mensagem, sucesso,
 
 def renderizar_mensagem_alerta(template, pesquisador, projeto, config):
     """Renderiza a mensagem de um alerta (CEP/relatório) com suas variáveis."""
+    from .alertas import ultimo_relatorio_vencido
+
     nome = pesquisador.user.get_full_name() or pesquisador.user.username
+    relatorio = ultimo_relatorio_vencido(projeto, config.prazo_relatorio_meses, date.today())
     contexto = {
         'nome': nome,
         'titulo': projeto.titulo,
@@ -132,6 +136,8 @@ def renderizar_mensagem_alerta(template, pesquisador, projeto, config):
         'data_parecer_cep': projeto.data_parecer_cep.strftime('%d/%m/%Y') if projeto.data_parecer_cep else '-',
         'prazo_cep': config.prazo_cep_meses,
         'prazo_relatorio': config.prazo_relatorio_meses,
+        'tipo_relatorio': relatorio['tipo'].lower() if relatorio else '-',
+        'vencimento_relatorio': relatorio['prazo'].strftime('%d/%m/%Y') if relatorio else '-',
     }
 
     class _ComPadrao(dict):

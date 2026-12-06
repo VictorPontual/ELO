@@ -1,26 +1,36 @@
-"""Dados reais dos dashboards, lidos do banco (app `projetos`).
+"""Dados dos dashboards, lidos do banco (app `projetos`) no formato de `contrato.py`."""
 
-Entrega os mesmos objetos de `dados_mock.py` (é o contrato que `indicadores.py`
-usa). Cada fonte tem a sua função: quando um dado novo passar a existir no
-banco (eventos de tramitação, relatórios, orçamento detalhado, campos novos do
-projeto), basta preenchê-lo aqui no mesmo formato. As telas trocam sozinhas o
-exemplo pelo dado real assim que ele aparece (ver `views._sem_dado`).
-"""
+import unicodedata
 
 from projetos.models import Fomento, Projeto
 
 from . import indicadores as ind
-from .dados_mock import DadosDashboard, ItemOrcamentoMock, ProjetoMock
+from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
 
+# Nível acadêmico exato, pelo subtipo de pesquisa (ordem importa: "pós-doutorado"
+# antes de "doutorado"). Trecho do nome normalizado -> nível.
+NIVEIS_POR_SUBTIPO = [
+    ('inicia', 'Iniciação científica'),
+    ('tcc', 'TCC'),
+    ('extens', 'Extensão'),
+    ('resid', 'Residência'),
+    ('especializ', 'Especialização'),
+    ('pos-dout', 'Pós-doutorado'),
+    ('pos dout', 'Pós-doutorado'),
+    ('pos-doc', 'Pós-doutorado'),
+    ('pos doc', 'Pós-doutorado'),
+    ('posdoc', 'Pós-doutorado'),
+    ('mestrad', 'Mestrado'),
+    ('doutorad', 'Doutorado'),
+]
 
-# O tipo de pesquisa da planilha já diz o nível acadêmico, agrupado e um só por
-# projeto. O nível exato (PIC, mestrado...) ainda não vem na carga.
-NIVEIS_POR_TIPO = [
-    ('strictu', 'Stricto sensu'),
-    ('stricto', 'Stricto sensu'),
-    ('latu', 'Lato sensu'),
-    ('lato', 'Lato sensu'),
-    ('gradua', 'Graduação'),
+# Sem subtipo, o tipo de pesquisa da planilha dá só o grupo do nível.
+GRUPOS_POR_TIPO = [
+    ('strictu', 'Stricto sensu (sem detalhe)'),
+    ('stricto', 'Stricto sensu (sem detalhe)'),
+    ('latu', 'Lato sensu (sem detalhe)'),
+    ('lato', 'Lato sensu (sem detalhe)'),
+    ('gradua', 'Graduação (sem detalhe)'),
 ]
 
 # Funções da equipe que respondem pelo projeto, na ordem de preferência.
@@ -28,11 +38,22 @@ FUNCOES_COORDENACAO = ['Coordenador', 'Pesquisador principal']
 VINCULO_NAO_INFORMADO = 'Não informado'
 
 
-def _niveis(tipo_pesq):
-    tipo = (tipo_pesq or '').lower()
-    for trecho, nivel in NIVEIS_POR_TIPO:
+def _norm(texto):
+    texto = unicodedata.normalize('NFKD', texto or '').encode('ascii', 'ignore').decode()
+    return texto.lower()
+
+
+def niveis_academicos(tipo_pesq, sub_tipo_pesq):
+    """Nível exato pelo subtipo; sem ele, o grupo que o tipo de pesquisa indica."""
+    sub = _norm(sub_tipo_pesq)
+    if sub:
+        for trecho, nivel in NIVEIS_POR_SUBTIPO:
+            if trecho in sub:
+                return [nivel]
+    tipo = _norm(tipo_pesq)
+    for trecho, grupo in GRUPOS_POR_TIPO:
         if trecho in tipo:
-            return [nivel]
+            return [grupo]
     return []
 
 
@@ -47,36 +68,39 @@ def _coordenacao(participacoes):
 
 def _projeto(projeto):
     participacoes = list(projeto.participacao_set.all())
-    return ProjetoMock(
+    return DadosProjeto(
         sig_id_projeto=projeto.sig_id_projeto,
         titulo=projeto.titulo,
         tipo_pesq=projeto.tipo_pesq,
+        sub_tipo_pesq=projeto.sub_tipo_pesq or '',
         tipo_fomento=projeto.tipo_fomento,
         multicentrico=projeto.multicentrico,
         desenvolvimento_tecnologico=projeto.desenvolvimento_tecnologico,
         parceria_HUB_UNB=projeto.parceria_HUB_UNB,
-        com_outro_hu=bool(projeto.hospitais_parceiros.all()),
-        linhas_pesq=projeto.linhas_pesq,
+        envolve_outro_hu=projeto.envolve_outro_hu,
+        papel_hub=projeto.get_papel_HUB_multi_display() if projeto.papel_HUB_multi else '',
+        hospitais_parceiros=sorted(h.nome_hospital for h in projeto.hospitais_parceiros.all()),
+        linhas_pesq=projeto.linhas_pesq or '',
         especialidade_proponente=projeto.especialidade_proponente,
         classificacoes=[c.nome_classificacao for c in projeto.classificacoes.all()],
+        data_ent_sig=projeto.data_ent_sig,
+        data_lib_analise=projeto.data_lib_analise,
         data_aprovacao_inst=projeto.data_aprovacao_inst,
         inicio_coleta=projeto.inicio_coleta,
         fim_coleta=projeto.fim_coleta,
         parecer_cep=projeto.parecer_cep,
-        coordenacao=_coordenacao(participacoes),
-        vinculos=sorted({
-            pa.vinculo_id for pa in participacoes
-            if pa.vinculo_id and pa.vinculo_id != VINCULO_NAO_INFORMADO
-        }),
-        niveis_academicos=_niveis(projeto.tipo_pesq),
-        data_ent_sig=projeto.data_ent_sig,
-        data_lib_analise=projeto.data_lib_analise,
         data_parecer_cep=projeto.data_parecer_cep,
         instituicao_proponente=projeto.instituicao_proponente or '',
         hub_proponente=projeto.HUB_proponente,
         provedor_fomento=projeto.provedor_fomento or '',
+        coordenacao=_coordenacao(participacoes),
         unidades=[u.nome_unidade for u in projeto.unidades.all()],
         participantes=[pa.pesquisador_id for pa in participacoes],
+        vinculos=sorted({
+            pa.vinculo_id for pa in participacoes
+            if pa.vinculo_id and pa.vinculo_id != VINCULO_NAO_INFORMADO
+        }),
+        niveis_academicos=niveis_academicos(projeto.tipo_pesq, projeto.sub_tipo_pesq),
     )
 
 
@@ -89,28 +113,13 @@ def _projetos():
 
 
 def _itens_orcamento():
-    """Hoje: um valor por fomento, sem rubrica; a fonte é o tipo de fonte
-    (próprio pesquisador, público nacional...), que tem poucas categorias.
-    Quando houver orçamento detalhado, devolver um item por despesa com a
-    rubrica e quem custeia (ver `indicadores.RUBRICAS` e `FONTES`)."""
+    """Um valor por fomento; a fonte é o tipo de fonte (próprio pesquisador,
+    público nacional...)."""
     return [
-        ItemOrcamentoMock(f.projeto_id, '', f.tipo_fonte or ind.NAO_INFORMADO, f.valor)
+        ItemOrcamento(f.projeto_id, f.tipo_fonte or ind.NAO_INFORMADO, f.valor)
         for f in Fomento.objects.order_by('projeto_id', 'id')
     ]
 
 
-def _eventos():
-    """Eventos de tramitação (entrada, devolução, reenvio, conclusão, inativação
-    em cada etapa). Ainda não existe tabela: quando existir, ler aqui no formato
-    `EventoEtapaMock`."""
-    return []
-
-
-def _relatorios():
-    """Relatórios de andamento (prazo, entrega, análise). Ainda não existe
-    tabela: quando existir, ler aqui no formato `RelatorioMock`."""
-    return []
-
-
 def carregar():
-    return DadosDashboard(_projetos(), _eventos(), _itens_orcamento(), _relatorios())
+    return DadosDashboard(_projetos(), _itens_orcamento())

@@ -88,6 +88,20 @@ MAP_TIPO_PESQ = {
     'clinica - interesse colaborador': 'Iniciativa de colaboradores',
 }
 
+# Subtipo de pesquisa a partir do tipo detalhado das planilhas de 2022 e 2023
+# (de 2024 em diante a planilha só traz o grupo). Chave = tipo bruto normalizado.
+MAP_SUBTIPO = {
+    'academica - iniciacao cientifica': 'Iniciação científica',
+    'academica - extensao': 'Extensão',
+    'academica - residencia': 'Residência',
+    'academica - especializacao': 'Especialização',
+    'academica - mestrado': 'Mestrado',
+    'academica - doutorado': 'Doutorado',
+    'academica - pos doc': 'Pós-doutorado',
+    'clinica - patrocinio privado': 'Patrocínio privado',
+    'clinica - proadi': 'PROADI-SUS',
+}
+
 UNB = 'UNB/'
 MAP_INSTITUICAO = {
     'hub/ebserh': 'HUB/EBSERH',
@@ -184,6 +198,7 @@ CABECALHOS = {
     'tipo de fomento': 'tipo_fomento',
     'desenv. tecnologico': 'desenv',
     'multicentrico': 'multicentrico',
+    'envolve outro hu da rede ebserh': 'outro_hu',
     'instituicao proponente': 'instituicao',
     'unidades/servicos envolvidas': 'unidades',
     'unidades organizacionais envolvidas': 'unidades',
@@ -494,6 +509,10 @@ def main(brutos, limpos):
             'data_lib_analise': data(r.get('data_lib_analise'), ctx, 'Data liberação'),
             'titulo': titulo,
             'tipo_pesq': dominio(r.get('tipo_pesq'), TIPOS_PESQUISA, MAP_TIPO_PESQ, ctx, 'Tipo de Pesquisa'),
+            'sub_tipo_pesq': MAP_SUBTIPO.get(norm(r.get('tipo_pesq'))),
+            # Vazio fica vazio (não informado): a coluna só existe a partir de 2024.
+            'envolve_outro_hu': sim_nao(r.get('outro_hu'), ctx, 'Envolve outro HU', padrao=None)
+                                if texto(r.get('outro_hu')) else None,
             'desenvolvimento_tecnologico': desenv,
             'multicentrico': sim_nao(r.get('multicentrico'), ctx, 'Multicêntrico'),
             'especialidade_proponente': dominio(r.get('especialidade'), CANON_ESPECIALIDADES, MAP_ESPECIALIDADE,

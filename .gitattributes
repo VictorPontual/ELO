@@ -11,5 +11,6 @@ scripts/                      export-ignore
 api/                          export-ignore
 vercel.json                   export-ignore
 DEPLOY_DEMO.md                export-ignore
+docs/                         export-ignore
 .gitattributes                export-ignore
 .gitignore                    export-ignore

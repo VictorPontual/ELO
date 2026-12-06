@@ -116,8 +116,14 @@ Esperado: `HTTP/… 302` ou `200`, com o cadeado válido no navegador.
 
 Arquivo: `importacao/carga_planilha.sql` (gerado em casa por `importacao/limpar_csvs.py` +
 `importacao/gerar_sql.py`; contém dados pessoais — levar no pendrive, não versionar).
-O script é idempotente: não altera nem apaga nada que já exista, ignora projetos cujo SIG já
-está cadastrado e pode ser reexecutado sem duplicar.
+O script é idempotente: não apaga nada, ignora projetos cujo SIG já está cadastrado e pode ser
+reexecutado sem duplicar. Nos projetos que já existem, ele só **preenche campos vazios** que a
+planilha traz (subtipo/nível acadêmico de 2022–2023 e "envolve outro HU da Rede Ebserh");
+o que já foi preenchido no ELO não é sobrescrito.
+
+**Banco que já recebeu a carga antiga:** gere o `carga_planilha.sql` de novo com os scripts
+atuais e aplique depois da atualização (seção G). Ele não duplica projetos; só completa esses
+dois campos.
 
 1. **Backup antes** (obrigatório):
    ```bash
@@ -128,7 +134,9 @@ está cadastrado e pode ser reexecutado sem duplicar.
    ```bash
    psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 -f carga_planilha.sql
    ```
-   Saída esperada no fim: `NOTICE: Projetos novos: N (de 636 na planilha) ...` e `COMMIT`.
+   Saída esperada no fim: `NOTICE: Projetos completados: subtipo em N, envolve outro HU em M`,
+   `NOTICE: Projetos novos: N (de 636 na planilha) ...` e `COMMIT`. Numa segunda execução
+   os dois números ficam em 0.
    Qualquer erro desfaz a carga inteira (nada fica pela metade).
 4. Conferir: abrir a lista de projetos no ELO.
 5. Se precisar desfazer: `pg_restore -h <DB_HOST> -U <DB_USER> -d <DB_NAME> --clean elo_antes_carga.dump`.

@@ -6,7 +6,9 @@ Uso (da raiz do repositório, depois de limpar_csvs.py):
 Garantias do script gerado:
   * roda numa única transação; qualquer erro desfaz tudo (use psql -v ON_ERROR_STOP=1);
   * não apaga nem altera registros existentes: projeto com SIG já cadastrado é ignorado
-    inteiro (inclusive participantes/unidades/fomentos dele);
+    inteiro (inclusive participantes/unidades/fomentos dele). A única exceção é completar
+    campos VAZIOS de projetos já cadastrados (subtipo de pesquisa e "envolve outro HU"),
+    que entraram na carga depois; valor já preenchido nunca é trocado;
   * não copia ids seriais: pessoas são resolvidas na hora por e-mail ou, sem e-mail, por
     nome normalizado; só se não existirem é criada a conta técnica inativa (mesmo padrão
     do cadastro manual em contas/views.py);
@@ -37,6 +39,11 @@ def b(v):
     return 'TRUE' if v == 'True' else 'FALSE'
 
 
+def b_ou_nulo(v):
+    """Booleano que aceita "não informado" (vazio -> NULL)."""
+    return {'True': 'TRUE', 'False': 'FALSE'}.get(v, 'NULL')
+
+
 def valores(linhas, cols, fmt):
     return ',\n'.join('  (' + ', '.join(fmt[c](l[c]) for c in cols) + ')' for l in linhas)
 
@@ -65,14 +72,16 @@ def main(limpos, saida):
     for d in ler(limpos, 'dominios_novos.csv'):
         dom[d['tabela']][1].add(d['valor'])
 
-    pcols = ['sig_id_projeto', 'data_ent_sig', 'data_lib_analise', 'titulo', 'tipo_pesq',
-             'desenvolvimento_tecnologico', 'multicentrico', 'especialidade_proponente',
+    pcols = ['sig_id_projeto', 'data_ent_sig', 'data_lib_analise', 'titulo', 'tipo_pesq', 'sub_tipo_pesq',
+             'envolve_outro_hu', 'desenvolvimento_tecnologico', 'multicentrico', 'especialidade_proponente',
              'instituicao_proponente', 'tipo_fomento', 'provedor_fomento', 'linhas_pesq',
              'inicio_coleta', 'fim_coleta', 'data_aprovacao_inst', 'parecer_cep', 'data_parecer_cep',
              'parceria_HUB_UNB', 'HUB_proponente']
     datas = {'data_ent_sig', 'data_lib_analise', 'inicio_coleta', 'fim_coleta', 'data_aprovacao_inst', 'data_parecer_cep'}
     bools = {'multicentrico', 'parceria_HUB_UNB', 'HUB_proponente'}
     pfmt = {c: (lambda v: q(v) + ('::date' if v else '')) if c in datas else (b if c in bools else q) for c in pcols}
+    pfmt['envolve_outro_hu'] = b_ou_nulo
+    subtipos = sorted({(p['sub_tipo_pesq'], p['tipo_pesq']) for p in projetos if p['sub_tipo_pesq'] and p['tipo_pesq']})
 
     norm_sql = (f"lower(regexp_replace(btrim(translate({{x}}, '{ACENTOS_DE}', '{ACENTOS_PARA}')), '\\s+', ' ', 'g'))")
     nome_user = norm_sql.format(x="u.first_name || CASE WHEN u.last_name <> '' THEN ' ' || u.last_name ELSE '' END")
@@ -93,6 +102,10 @@ def main(limpos, saida):
         if vals:
             w(f'INSERT INTO {tabela} ({col}) VALUES\n' + ',\n'.join(f'  ({q(v)})' for v in vals)
               + f'\nON CONFLICT ({col}) DO NOTHING;')
+    if subtipos:
+        w('INSERT INTO projetos_subtipopesquisa (nome_sub_tipo, tipo_id) VALUES\n'
+          + ',\n'.join(f'  ({q(st)}, {q(t)})' for st, t in subtipos)
+          + '\nON CONFLICT (nome_sub_tipo, tipo_id) DO NOTHING;')
     w('')
 
     w('-- 2) projetos novos (SIG já existente é ignorado, com tudo o que depende dele)')
@@ -102,6 +115,28 @@ def main(limpos, saida):
       + valores(projetos, pcols, pfmt)
       + f'\n  ) AS v({cols_sql})\n  ON CONFLICT (sig_id_projeto) DO NOTHING\n  RETURNING sig_id_projeto\n)\n'
       + 'INSERT INTO _novos SELECT sig_id_projeto FROM ins;')
+    w('')
+
+    w('-- 2b) projetos já cadastrados: só completa campos vazios (nunca troca valor preenchido)')
+    w('CREATE TEMP TABLE _completa (sig varchar(100) PRIMARY KEY, tipo text, sub text, outro_hu boolean) '
+      'ON COMMIT DROP;')
+    w('INSERT INTO _completa VALUES\n'
+      + ',\n'.join(f"  ({q(p['sig_id_projeto'])}, {q(p['tipo_pesq'])}, {q(p['sub_tipo_pesq'])}, "
+                   f"{b_ou_nulo(p['envolve_outro_hu'])})" for p in projetos) + ';')
+    w("""DO $$
+DECLARE n_sub int; n_hu int;
+BEGIN
+  UPDATE projetos_projeto p SET sub_tipo_pesq = c.sub
+  FROM _completa c
+  WHERE p.sig_id_projeto = c.sig AND c.sub IS NOT NULL
+    AND coalesce(p.sub_tipo_pesq, '') = '' AND p.tipo_pesq = c.tipo;
+  GET DIAGNOSTICS n_sub = ROW_COUNT;
+  UPDATE projetos_projeto p SET envolve_outro_hu = c.outro_hu
+  FROM _completa c
+  WHERE p.sig_id_projeto = c.sig AND c.outro_hu IS NOT NULL AND p.envolve_outro_hu IS NULL;
+  GET DIAGNOSTICS n_hu = ROW_COUNT;
+  RAISE NOTICE 'Projetos completados: subtipo em %, envolve outro HU em %', n_sub, n_hu;
+END $$;""")
     w('')
 
     w('-- 3) pessoas: resolve por e-mail, senão por nome; cria conta técnica inativa se não existir')

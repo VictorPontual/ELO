@@ -3,95 +3,54 @@
 
 {% block aba_titulo %}Mais indicadores{% endblock %}
 {% block hero_titulo %}Mais indicadores{% endblock %}
-{% block hero_subtitulo %}Devoluções, ética e rede, inovação, execução, acesso e equipe, a partir dos eventos de tramitação, relatórios e cadastro dos projetos.{% endblock %}
+{% block hero_subtitulo %}Ética, execução, inovação e equipe, a partir do cadastro dos projetos.{% endblock %}
 
 {% block corpo %}
-{% with ex='dashboard/_exemplo.html' %}
 <section class="kpi-grid">
     <article class="kpi-card accent-green">
-        <p class="kpi-label">Primeira passagem</p>
-        <h3>{{ kpis.pct_primeira_passagem|pct }}</h3>
-        <p class="kpi-footnote">aprovados sem devolução ({{ kpis.aprovados_fluxo }} aprovados no fluxo){% if exemplo.eventos %} {% include ex %}{% endif %}</p>
+        <p class="kpi-label">Com parecer do CEP</p>
+        <h3>{{ etica.com_parecer }}</h3>
+        <p class="kpi-footnote">projetos com parecer registrado</p>
+    </article>
+    <article class="kpi-card accent-orange">
+        <p class="kpi-label">Sem parecer do CEP</p>
+        <h3{% if etica.sem_parecer_cep %} class="ruim"{% endif %}>{{ etica.sem_parecer_cep }}</h3>
+        <p class="kpi-footnote">aprovados há mais de {{ etica.meses_sem_parecer }} meses, envolvendo seres humanos</p>
     </article>
     <article class="kpi-card accent-cyan">
-        <p class="kpi-label">Reenvios no prazo</p>
-        <h3>{{ kpis.pct_reenvio_prazo|pct }}</h3>
-        <p class="kpi-footnote">dentro da previsão de retorno{% if exemplo.eventos %} {% include ex %}{% endif %}</p>
+        <p class="kpi-label">Em andamento</p>
+        <h3>{{ execucao.em_andamento }}</h3>
+        <p class="kpi-footnote">coleta iniciada e sem encerramento</p>
     </article>
     <article class="kpi-card accent-slate">
-        <p class="kpi-label">Mediana até o reenvio</p>
-        <h3>{{ kpis.mediana_reenvio|dias }}</h3>
-        <p class="kpi-footnote">dias úteis do pesquisador após devolução{% if exemplo.eventos %} {% include ex %}{% endif %}</p>
+        <p class="kpi-label">Coletas encerradas</p>
+        <h3>{{ execucao.coleta_encerrada }}</h3>
+        <p class="kpi-footnote">fim da coleta já passou</p>
     </article>
-    <article class="kpi-card accent-orange">
-        <p class="kpi-label">Inativados</p>
-        <h3>{{ kpis.inativados }}</h3>
-        <p class="kpi-footnote">por falta de retorno{% if exemplo.eventos %} {% include ex %}{% endif %}</p>
-    </article>
-    <article class="kpi-card accent-orange">
-        <p class="kpi-label">Devolvidos agora</p>
-        <h3>{{ kpis.devolvidos_agora }}</h3>
-        <p class="kpi-footnote">aguardando reenvio do pesquisador{% if exemplo.eventos %} {% include ex %}{% endif %}</p>
+    <article class="kpi-card accent-slate">
+        <p class="kpi-label">Desenvolvimento tecnológico</p>
+        <h3>{{ tecnologicos }}</h3>
+        <p class="kpi-footnote">projetos, todos os anos</p>
     </article>
 </section>
 
 <section class="card-grid">
     <article class="chart-card">
-        <h3>Taxa de devolução por etapa{% if exemplo.eventos %} {% include ex %}{% endif %}</h3>
-        <p>% dos projetos que entraram na etapa e foram devolvidos ao menos uma vez</p>
-        <div class="grafico"><canvas data-serie="taxa_devolucao" data-formato="pct"></canvas></div>
-    </article>
-    <article class="chart-card">
-        <h3>Motivos de devolução{% if exemplo.eventos %} {% include ex %}{% endif %}</h3>
-        <div class="grafico"><canvas data-serie="motivos"></canvas></div>
-    </article>
-</section>
-
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Ética e rede</h3>
+        <h3>Ética</h3>
+        <p>O parecer do CEP só é exigido quando a pesquisa envolve seres humanos.</p>
         <dl class="kv">
-            <div><dt>CEP responsável, mediana{% if exemplo.eventos %} {% include ex %}{% endif %}</dt><dd>{{ etica.cep_mediana|dias }} úteis (prazo {{ etica.cep_prazo }})</dd></div>
-            <div><dt>CEP, P90{% if exemplo.eventos %} {% include ex %}{% endif %}</dt><dd>{{ etica.cep_p90|dias }} úteis</dd></div>
-            <div><dt>CEP dentro do prazo{% if exemplo.eventos %} {% include ex %}{% endif %}</dt><dd>{{ etica.cep_pct_prazo|pct }}</dd></div>
             <div><dt>Projetos com parecer do CEP</dt><dd>{{ etica.com_parecer }}</dd></div>
             <div><dt>Parecer do CEP não se aplica</dt><dd>{{ etica.parecer_na }}</dd></div>
-            <div><dt>Aprovados sem parecer do CEP há mais de {{ cadastro.meses_sem_parecer }} meses</dt><dd{% if cadastro.sem_parecer_cep %} class="ruim"{% endif %}>{{ cadastro.sem_parecer_cep }} estudos</dd></div>
-            <div><dt>Dispensas de TCLE{% if exemplo.tcle %} {% include ex %}{% endif %}</dt><dd>{{ etica.dispensas_tcle }} estudos</dd></div>
-            <div><dt>TCLE na versão vigente (multicêntricos){% if exemplo.centros %} {% include ex %}{% endif %}</dt><dd>{{ etica.centros_tcle_vigente }} de {{ etica.centros }} centros</dd></div>
-            <div><dt>Anuência ao parecer do CEP, mediana{% if exemplo.centros %} {% include ex %}{% endif %}</dt><dd>{{ etica.anuencia_mediana|dias }} úteis</dd></div>
+            <div><dt>Não envolvem seres humanos (sem exigência de CEP)</dt><dd>{{ etica.sem_humanos }}</dd></div>
+            <div><dt>Aprovados sem parecer do CEP há mais de {{ etica.meses_sem_parecer }} meses</dt><dd{% if etica.sem_parecer_cep %} class="ruim"{% endif %}>{{ etica.sem_parecer_cep }} estudos</dd></div>
+            <div><dt>… dos quais sem classificação (não se sabe se envolvem seres humanos)</dt><dd>{{ etica.sem_parecer_sem_classificacao }}</dd></div>
+            <div><dt>Projetos sem classificação institucional</dt><dd>{{ etica.sem_classificacao }}</dd></div>
         </dl>
     </article>
     <article class="chart-card">
-        <h3>Inovação: projetos por TRL{% if exemplo.trl %} {% include ex %}{% endif %}</h3>
-        <p>Projetos de desenvolvimento tecnológico ({{ inovacao.tecnologicos }})</p>
-        <div class="grafico"><canvas data-serie="trl"></canvas></div>
-        <p class="rodape">Com pedido de propriedade intelectual: <strong>{{ inovacao.com_propriedade_intelectual }}</strong> de {{ inovacao.tecnologicos }}.</p>
-    </article>
-</section>
-
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Execução e devolução científica</h3>
-        <dl class="kv">
-            <div><dt>Relatórios entregues no prazo{% if exemplo.relatorios %} {% include ex %}{% endif %}</dt><dd>{{ execucao.pct_no_prazo|pct }}</dd></div>
-            <div><dt>Tempo mediano de análise de relatório{% if exemplo.relatorios %} {% include ex %}{% endif %}</dt><dd>{{ execucao.mediana_analise|dias }} úteis</dd></div>
-            <div><dt>Coleta encerrada</dt><dd>{{ execucao.coleta_vencida }} estudos</dd></div>
-            <div><dt>Coleta encerrada sem relatório entregue{% if exemplo.relatorios %} {% include ex %}{% endif %}</dt><dd>{{ execucao.coleta_vencida_sem_relatorio }} estudos</dd></div>
-            <div><dt>Extensões de prazo{% if exemplo.extensoes %} {% include ex %}{% endif %}</dt><dd>{{ execucao.extensoes_prazo }}</dd></div>
-            <div><dt>Produtos gerados{% if exemplo.produtos %} {% include ex %}{% endif %}</dt><dd>{{ execucao.produtos_gerados }}</dd></div>
-            <div><dt>Taxa de conclusão (relatório final aceito){% if exemplo.relatorios %} {% include ex %}{% endif %}</dt><dd>{{ execucao.pct_conclusao|pct }}</dd></div>
-        </dl>
-    </article>
-    <article class="chart-card">
-        <h3>Acesso e dados{% if exemplo.acesso %} {% include ex %}{% endif %}</h3>
-        <p>Estudos com início autorizado</p>
-        <dl class="kv">
-            <div><dt>Pedidos de base em até {{ acesso.prazo_pedido_base }} d úteis</dt><dd>{{ acesso.pct_pedido_base_prazo|pct }}</dd></div>
-            <div><dt>Crachá e acessos, mediana</dt><dd>{{ acesso.mediana_acessos|dias }} úteis</dd></div>
-            <div><dt>Membros incluídos após o início</dt><dd>{{ acesso.membros_apos_inicio }}</dd></div>
-            <div><dt>Curso de integração concluído</dt><dd>{{ acesso.pct_curso_integracao|pct }}</dd></div>
-        </dl>
+        <h3>Desenvolvimento tecnológico por especialidade</h3>
+        <p>Especialidades com mais projetos de desenvolvimento tecnológico</p>
+        <div class="grafico"><canvas data-serie="tecnologico_por_especialidade"></canvas></div>
     </article>
 </section>
 
@@ -108,34 +67,25 @@
     </article>
 </section>
 
-<section class="card-grid card-grid-3">
-    <article class="chart-card">
-        <h3>Produtos esperados{% if exemplo.produtos %} {% include ex %}{% endif %}</h3>
-        <p>Todos os marcados no cadastro</p>
-        <div class="grafico"><canvas data-serie="produtos_esperados"></canvas></div>
-    </article>
-    <article class="chart-card">
-        <h3>Desenvolvimento tecnológico por especialidade</h3>
-        <p>Especialidades com mais projetos de desenvolvimento tecnológico</p>
-        <div class="grafico"><canvas data-serie="tecnologico_por_especialidade"></canvas></div>
-    </article>
+<section class="card-grid">
     <article class="chart-card">
         <h3>Estudos por especialidade (primeiras)</h3>
         <div class="grafico"><canvas data-serie="especialidades"></canvas></div>
     </article>
-</section>
-
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Equipe por tipo de vínculo{% if exemplo.vinculos %} {% include ex %}{% endif %}</h3>
-        <p>Participações em todos os projetos</p>
-        <div class="grafico"><canvas data-serie="vinculos"></canvas></div>
-    </article>
     <article class="chart-card">
         <h3>Pessoas por número de projetos</h3>
-        <p>{{ cadastro.pessoas }} pessoas nas equipes; quem está em mais projetos participa de {{ cadastro.maximo_projetos_pessoa }}</p>
+        <p>{{ pessoas }} pessoas nas equipes; quem está em mais projetos participa de {{ maximo_projetos_pessoa }}</p>
         <div class="grafico"><canvas data-serie="pessoas_por_projetos"></canvas></div>
     </article>
 </section>
-{% endwith %}
+
+{% if tem.vinculos %}
+<section class="card-grid">
+    <article class="chart-card">
+        <h3>Equipe por tipo de vínculo</h3>
+        <p>Projetos com pelo menos uma pessoa de cada vínculo (sem os "não informado")</p>
+        <div class="grafico"><canvas data-serie="vinculos"></canvas></div>
+    </article>
+</section>
+{% endif %}
 {% endblock %}

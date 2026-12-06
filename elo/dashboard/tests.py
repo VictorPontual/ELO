@@ -5,23 +5,22 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from projetos.models import Projeto
+from projetos.models import ClassificacaoInstitucional, Projeto
 
-from . import dados_mock, indicadores as ind
-from .dados_mock import EventoEtapaMock as Ev, ItemOrcamentoMock, ProjetoMock, RelatorioMock
+from . import dados_banco, indicadores as ind, retratos
+from .contrato import DadosProjeto, ItemOrcamento
+from .models import Retrato
 from .templatetags.dashboard_extras import brl, dias
 
 HOJE = date(2026, 10, 19)  # segunda-feira
+COM_HUMANOS = 'Pesquisa com seres humanos SEM intervenção'
+SEM_HUMANOS = 'Pesquisa QUE NÃO ENVOLVE seres humanos'
 
 
 def _projeto(sig, **campos):
-    padrao = dict(
-        titulo=f'Projeto {sig}', tipo_pesq='Observacional', tipo_fomento=None,
-        multicentrico=False, desenvolvimento_tecnologico='nao', parceria_HUB_UNB=False,
-        com_outro_hu=False, linhas_pesq='', especialidade_proponente='Oncologia',
-    )
+    padrao = dict(titulo=f'Projeto {sig}', tipo_pesq='Observacional', especialidade_proponente='Oncologia')
     padrao.update(campos)
-    return ProjetoMock(sig_id_projeto=sig, **padrao)
+    return DadosProjeto(sig_id_projeto=sig, **padrao)
 
 
 class UtilitariosTests(SimpleTestCase):
@@ -46,160 +45,152 @@ class UtilitariosTests(SimpleTestCase):
         self.assertEqual(dias(2.5), '2,5 d')
         self.assertEqual(dias(4), '4 d')
 
+    def test_par_sim_nao_separa_nao_informado(self):
+        projetos = [_projeto('A', envolve_outro_hu=True), _projeto('B', envolve_outro_hu=False),
+                    _projeto('C', envolve_outro_hu=None)]
+        par = ind.par_sim_nao(projetos, lambda p: p.envolve_outro_hu, 'Sim', 'Não')
+        self.assertEqual((par['sim'], par['nao'], par['sem_info'], par['pct_sim']), (1, 1, 1, 50))
+
 
 class PainelTests(SimpleTestCase):
     def setUp(self):
         self.projetos = [
             _projeto('A', data_aprovacao_inst=date(2026, 2, 10), multicentrico=True,
                      tipo_pesq='Ensaio clínico', desenvolvimento_tecnologico='sim',
-                     inicio_coleta=date(2026, 3, 1), classificacoes=['Acadêmica']),
-            _projeto('B', data_aprovacao_inst=date(2026, 8, 5), linhas_pesq='Oncologia; Cardiologia'),
+                     inicio_coleta=date(2026, 3, 1), classificacoes=['Pesquisa com seres humanos COM intervenção'],
+                     hospitais_parceiros=['HC-UFMG'], papel_hub='Coparticipante', envolve_outro_hu=True),
+            _projeto('B', data_aprovacao_inst=date(2026, 8, 5), linhas_pesq='Oncologia; Cardiologia',
+                     classificacoes=[COM_HUMANOS], envolve_outro_hu=False),
             _projeto('C', data_aprovacao_inst=date(2025, 5, 1), inicio_coleta=date(2025, 6, 1),
                      fim_coleta=date(2026, 1, 1)),
             _projeto('D'),
-            _projeto('E'),
+            _projeto('E', inicio_coleta=date(2026, 12, 1)),
         ]
-        self.eventos = [Ev('E', 2, ind.INATIVACAO, date(2026, 9, 1))]
 
     def test_kpis_e_periodo(self):
-        dados = ind.painel(self.projetos, self.eventos, 2026, HOJE)
-        self.assertEqual(dados['kpis']['aprovados_acumulado'], 3)
-        self.assertEqual(dados['kpis']['primeiro_ano'], 2025)
-        self.assertEqual(dados['kpis']['aprovados_ano'], 2)
-        self.assertEqual(dados['kpis']['multicentricos'], 1)
-        self.assertEqual(dados['kpis']['tecnologicos'], 1)
-        self.assertEqual(dados['kpis']['em_andamento'], 1)
-        self.assertEqual(dados['periodo']['anos']['2026']['t'], [1, 0, 1, 0])
-        self.assertEqual(dados['periodo']['anos']['2026']['b'], [1, 0, 0, 1, 0, 0])
-        self.assertEqual(dados['periodo']['atual'], {'ano': '2026', 't': 3, 'b': 4})
+        painel = ind.painel(self.projetos, 2026, HOJE)
+        self.assertEqual(painel['kpis']['aprovados_acumulado'], 3)
+        self.assertEqual(painel['kpis']['aprovados_ano'], 2)
+        self.assertEqual(painel['kpis']['em_andamento'], 1)  # E começa no futuro, C terminou
+        self.assertEqual(painel['kpis']['multicentricos'], 1)
+        self.assertEqual(painel['periodo']['anos']['2026']['t'], [1, 0, 1, 0])
+        self.assertEqual(painel['periodo']['atual']['t'], 3)
 
-    def test_pares_e_situacao(self):
-        dados = ind.painel(self.projetos, self.eventos, 2026, HOJE)
-        metodologia = dados['pares'][-1]
-        self.assertEqual((metodologia['sim'], metodologia['nao']), (1, 1))
-        situacao = dict(zip(dados['barras']['situacao']['labels'], dados['barras']['situacao']['values']))
-        self.assertEqual(situacao, {
-            'Concluídos': 1, 'Em andamento': 1, 'Aguardando início': 1,
-            'Em tramitação': 1, 'Inativados': 1,
-        })
-        self.assertEqual(sorted(dados['barras']['linhas']['labels']), ['Cardiologia', 'Oncologia'])
-        self.assertEqual(dados['barras']['classificacao']['labels'], ['Acadêmica'])
+    def test_pares_situacao_e_parceiros(self):
+        painel = ind.painel(self.projetos, 2026, HOJE)
+        pares = {p['titulo']: p for p in painel['pares']}
+        self.assertEqual(pares['Com outro HU da rede Ebserh']['sim'], 1)
+        self.assertEqual(pares['Metodologia']['sim'], 1)
+        self.assertEqual(pares['Metodologia']['nao'], 1)
+        situacao = dict(zip(painel['barras']['situacao']['labels'], painel['barras']['situacao']['values']))
+        self.assertEqual(situacao, {'Concluídos': 1, 'Em andamento': 1, 'Aguardando início': 1,
+                                    'Em tramitação': 2})
+        self.assertEqual(painel['barras']['parceiros']['labels'], ['HC-UFMG'])
+        self.assertEqual(painel['barras']['papel_hub']['labels'], ['Coparticipante'])
 
 
-class TramitacaoTests(SimpleTestCase):
-    def setUp(self):
-        self.projetos = [_projeto('P1'), _projeto('P2', tipo_pesq='Qualitativo')]
-        # Etapa 2: entra seg 05/10, devolvido qua 07/10 (2 d), reenvio seg 12/10
-        # (previsão 14/10), conclui qua 14/10 (+2 d) => líquido 4 d úteis.
-        self.eventos = [
-            Ev('P1', 1, ind.ENTRADA, date(2026, 9, 28)),
-            Ev('P1', 1, ind.CONCLUSAO, date(2026, 10, 5)),
-            Ev('P1', 2, ind.ENTRADA, date(2026, 10, 5)),
-            Ev('P1', 2, ind.DEVOLUCAO, date(2026, 10, 7), 'Documento ausente ou desatualizado',
-               date(2026, 10, 14)),
-            Ev('P1', 2, ind.REENVIO, date(2026, 10, 12)),
-            Ev('P1', 2, ind.CONCLUSAO, date(2026, 10, 14)),
+class MaisIndicadoresTests(SimpleTestCase):
+    def test_sem_parecer_segue_a_regra_do_alerta(self):
+        antigo = date(2026, 1, 10)
+        projetos = [
+            _projeto('A', data_aprovacao_inst=antigo, classificacoes=[COM_HUMANOS]),  # conta
+            _projeto('B', data_aprovacao_inst=antigo, classificacoes=[SEM_HUMANOS]),  # não exige CEP
+            _projeto('C', data_aprovacao_inst=antigo, parecer_cep='na'),  # não se aplica
+            _projeto('D', data_aprovacao_inst=antigo, data_parecer_cep=date(2026, 5, 1)),  # tem parecer
+            _projeto('E', data_aprovacao_inst=antigo),  # sem classificação: conta
+            _projeto('F', data_aprovacao_inst=date(2026, 9, 1), classificacoes=[COM_HUMANOS]),  # recente
         ]
-        for etapa in range(3, 9):
-            self.eventos += [
-                Ev('P1', etapa, ind.ENTRADA, date(2026, 10, 14)),
-                Ev('P1', etapa, ind.CONCLUSAO, date(2026, 10, 16)),
-            ]
-        self.eventos += [
-            Ev('P2', 2, ind.ENTRADA, date(2026, 10, 12)),
-            Ev('P2', 2, ind.DEVOLUCAO, date(2026, 10, 13), 'Dado incoerente ou incompleto'),
+        etica = ind.mais_indicadores(projetos, HOJE)['etica']
+        self.assertEqual(etica['sem_parecer_cep'], 2)
+        self.assertEqual(etica['sem_parecer_sem_classificacao'], 1)
+        self.assertEqual(etica['sem_humanos'], 1)
+        self.assertEqual(etica['parecer_na'], 1)
+
+    def test_execucao_e_equipe(self):
+        projetos = [
+            _projeto('A', inicio_coleta=date(2025, 1, 1), fim_coleta=date(2025, 4, 1), participantes=[1, 2]),
+            _projeto('B', inicio_coleta=date(2026, 1, 1), fim_coleta=date(2027, 6, 1), participantes=[1]),
         ]
+        mais = ind.mais_indicadores(projetos, HOJE)
+        self.assertEqual(mais['execucao'], {'coleta_encerrada': 1, 'em_andamento': 1})
+        self.assertEqual(mais['pessoas'], 2)
+        self.assertEqual(mais['maximo_projetos_pessoa'], 2)
 
-    def test_tempo_por_etapa(self):
-        dados = ind.tempo_por_etapa(self.projetos, self.eventos)
-        etapa2 = dados['linhas'][1]
-        self.assertEqual(etapa2['n'], 1)
-        self.assertEqual(etapa2['mediana'], 4)
-        self.assertEqual(etapa2['pct_prazo'], 100)
-        self.assertEqual(etapa2['pct_devolvidos'], 100)  # P1 e P2 devolvidos
-        self.assertEqual(dados['kpis']['concluidos'], 1)
-        self.assertEqual(dados['kpis']['mediana_total'], 14)  # 28/09 -> 16/10
-        self.assertEqual(dados['kpis']['mediana_retorno'], 3)  # 07/10 -> 12/10
-        self.assertEqual(dados['kpis']['mediana_cep'], 2)
 
-    def test_filtro_restringe_eventos(self):
-        dados = ind.tempo_por_etapa(self.projetos[1:], self.eventos)
-        self.assertEqual(dados['kpis']['concluidos'], 0)
-        self.assertEqual(dados['linhas'][1]['pct_devolvidos'], 100)
-
-    def test_mais_indicadores(self):
-        dados = ind.mais_indicadores(self.projetos, self.eventos, [], HOJE)
-        self.assertEqual(dados['kpis']['pct_primeira_passagem'], 0)
-        self.assertEqual(dados['kpis']['pct_reenvio_prazo'], 100)
-        self.assertEqual(dados['kpis']['devolvidos_agora'], 1)
-        self.assertEqual(sorted(dados['motivos']['labels']), [
-            'Dado incoerente ou incompleto', 'Documento ausente ou desatualizado',
-        ])
+class TempoTests(SimpleTestCase):
+    def test_marcos_e_fora_de_ordem(self):
+        projetos = [
+            _projeto('A', data_ent_sig=date(2026, 10, 12), data_aprovacao_inst=date(2026, 10, 19)),
+            _projeto('B', data_aprovacao_inst=date(2026, 10, 5), inicio_coleta=date(2026, 9, 1)),
+        ]
+        marcos = ind.tempo_entre_marcos(projetos, HOJE)
+        self.assertEqual(marcos['kpis']['mediana_aprovacao'], 5)
+        inicio = marcos['marcos'][4]
+        self.assertEqual((inicio['n'], inicio['fora_de_ordem']), (0, 1))
 
 
 class FinanceiroTests(SimpleTestCase):
-    def test_totais(self):
-        projetos = [_projeto('F1', tipo_pesq='Ensaio clínico'), _projeto('F2'), _projeto('F3')]
+    def test_totais_e_faixas(self):
+        projetos = [_projeto('A', tipo_pesq='Observacional'), _projeto('B', tipo_pesq='Ensaio clínico'),
+                    _projeto('C')]
         itens = [
-            ItemOrcamentoMock('F1', 'Pessoal e bolsas', 'Fomento', Decimal('100000')),
-            ItemOrcamentoMock('F1', 'Exames e procedimentos', ind.FONTE_HU, Decimal('30000')),
-            ItemOrcamentoMock('F1', ind.RUBRICA_RESSARCIMENTO, 'Patrocinador', Decimal('10000')),
-            ItemOrcamentoMock('F2', 'Material de consumo', 'Recurso próprio da equipe', Decimal('5000')),
-            ItemOrcamentoMock('OUTRO', 'Material de consumo', 'Fomento', Decimal('999')),
+            ItemOrcamento('A', 'PRÓPRIO PESQUISADOR', Decimal('500')),
+            ItemOrcamento('B', 'PRIVADO NACIONAL', Decimal('2000000')),
+            ItemOrcamento('B', 'PÚBLICO NACIONAL', Decimal('1000')),
         ]
-        dados = ind.financeiro(projetos, itens)
-        kpis = dados['kpis']
-        self.assertEqual(kpis['total'], Decimal('145000'))
-        self.assertEqual(kpis['externos'], Decimal('110000'))
-        self.assertEqual(kpis['custo_hu'], Decimal('30000'))
-        self.assertEqual(kpis['ressarcimento'], Decimal('10000'))
-        self.assertEqual(kpis['saldo_hu'], Decimal('-20000'))
-        self.assertEqual(kpis['mediana_estudo'], Decimal('72500'))
-        self.assertEqual((kpis['com_orcamento'], kpis['total_estudos']), (2, 3))
-        self.assertEqual(dados['maiores'][0]['codigo'], 'F1')
+        fin = ind.financeiro(projetos, itens)
+        self.assertEqual(fin['kpis']['total'], Decimal('2001500'))
+        self.assertEqual(fin['kpis']['externos'], Decimal('2001000'))
+        self.assertEqual(fin['kpis']['com_orcamento'], 2)
+        self.assertEqual(fin['maiores'][0]['codigo'], 'B')
+        faixas = {f['faixa']: f['estudos'] for f in fin['faixas']}
+        self.assertEqual(faixas['Até R$ 1 mil'], 1)
+        self.assertEqual(faixas['Acima de R$ 1 mi'], 1)
 
 
 class RelatoriosTests(SimpleTestCase):
-    def setUp(self):
-        self.projetos = [_projeto('R1', coordenacao='Ana Exemplo')]
-        self.rels = [
-            RelatorioMock('R1', 'Parcial', '', date(2026, 9, 25), ind.REL_PENDENTE),  # atrasado
-            RelatorioMock('R1', 'Parcial', '', date(2026, 10, 26), ind.REL_PENDENTE),  # vence em breve
-            RelatorioMock('R1', 'Parcial', '', date(2026, 10, 6), ind.REL_ENTREGUE, date(2026, 10, 6)),
-            RelatorioMock('R1', 'Parcial', '', date(2026, 7, 14), ind.REL_ACEITO,
-                          date(2026, 7, 16), date(2026, 7, 20)),
+    def test_vencimentos_pela_aprovacao(self):
+        projetos = [
+            # Aprovado em 01/05/2026: parcial vence em 01/11/2026 (13 dias depois de HOJE).
+            _projeto('A', data_aprovacao_inst=date(2026, 5, 1), fim_coleta=date(2028, 1, 1)),
+            # Coleta terminou em 15/10/2026: final vence em 14/11/2026.
+            _projeto('B', data_aprovacao_inst=date(2026, 1, 5), fim_coleta=date(2026, 10, 15)),
+            # Parcial venceu em 05/10/2026 (14 dias atrás).
+            _projeto('C', data_aprovacao_inst=date(2026, 4, 5)),
         ]
-
-    def test_kpis(self):
-        kpis = ind.relatorios(self.projetos, self.rels, HOJE)['kpis']
-        self.assertEqual(kpis['a_entregar'], 2)
-        self.assertEqual(kpis['em_atraso'], 1)
-        self.assertEqual(kpis['vencem_em_breve'], 1)
-        self.assertEqual(kpis['aguardando_analise'], 1)
-        self.assertEqual(kpis['pct_no_prazo'], 50)
-        self.assertEqual(kpis['mediana_analise'], 2)
-
-    def test_filtro_e_ordem(self):
-        dados = ind.relatorios(self.projetos, self.rels, HOJE, 'todos')
-        self.assertEqual(dados['linhas'][0]['situacao'], 'Em atraso')
-        self.assertEqual(dados['linhas'][0]['coordenacao'], 'Ana Exemplo')
-        self.assertEqual(len(ind.relatorios(self.projetos, self.rels, HOJE, 'atraso')['linhas']), 1)
-        self.assertEqual(ind.relatorios(self.projetos, self.rels, HOJE, 'xyz')['filtro'], 'todos')
+        rel = ind.relatorios(projetos, HOJE)
+        self.assertEqual(rel['vencidos'], 1)
+        janelas = {j['dias']: j for j in rel['janelas']}
+        self.assertEqual(janelas[30]['n'], 2)
+        self.assertEqual(janelas[30]['finais'], 1)
+        primeira = rel['lista'][0]
+        self.assertEqual((primeira['codigo'], primeira['tipo'], primeira['venceu_ha']), ('C', 'Parcial', 14))
 
 
-class DadosMockTests(SimpleTestCase):
-    def test_deterministico_e_coerente(self):
-        a = dados_mock._gerar(HOJE)
-        dados_mock._gerar.cache_clear()
-        b = dados_mock._gerar(HOJE)
-        self.assertEqual(a, b)
-        self.assertEqual(len(a.projetos), dados_mock.QUANTIDADE_PROJETOS)
-        ids = {p.sig_id_projeto for p in a.projetos}
-        for colecao in (a.eventos, a.itens_orcamento, a.relatorios):
-            self.assertTrue(colecao)
-            self.assertTrue(all(o.projeto_id in ids for o in colecao))
-        self.assertTrue(all(e.data <= HOJE for e in a.eventos))
-        self.assertTrue(all(p.data_aprovacao_inst <= HOJE for p in a.projetos if p.data_aprovacao_inst))
+class DadosBancoTests(SimpleTestCase):
+    def test_nivel_pelo_subtipo_ou_pelo_grupo(self):
+        stricto = 'Pós Graduação strictu senso (mestrado, doutorado e pós doc)'
+        self.assertEqual(dados_banco.niveis_academicos(stricto, 'Mestrado'), ['Mestrado'])
+        self.assertEqual(dados_banco.niveis_academicos(stricto, 'Pós-doutorado'), ['Pós-doutorado'])
+        self.assertEqual(dados_banco.niveis_academicos(stricto, ''), ['Stricto sensu (sem detalhe)'])
+        self.assertEqual(dados_banco.niveis_academicos('outros', 'Qualquer'), [])
+
+
+class RetratosTests(TestCase):
+    def test_ida_e_volta_e_retrato_antigo(self):
+        Projeto.objects.create(sig_id_projeto='R-1', titulo='Retrato', envolve_outro_hu=True)
+        retrato, dados, criado = retratos.atualizar()
+        self.assertTrue(criado)
+        self.assertEqual(retratos.desserializar(retrato.dados), dados)
+        # Sem mudança no banco, não grava outro.
+        self.assertFalse(retratos.atualizar()[2])
+        # Retrato da versão 1 (com eventos e campos que saíram) continua abrindo.
+        antigo = {'versao': 1, 'eventos': [{'projeto_id': 'X'}], 'projetos': [
+            {'sig_id_projeto': 'X', 'titulo': 'Antigo', 'com_outro_hu': True, 'hospital': 'HUB', 'tcle': 'sim'},
+        ], 'itens_orcamento': [{'projeto_id': 'X', 'rubrica': '', 'fonte': 'OUTRA', 'valor': '10'}]}
+        dados_antigos = retratos.desserializar(antigo)
+        self.assertEqual(dados_antigos.projetos[0].envolve_outro_hu, None)
+        self.assertEqual(dados_antigos.itens_orcamento[0].valor, Decimal('10'))
 
 
 class ViewsTests(TestCase):
@@ -209,24 +200,44 @@ class ViewsTests(TestCase):
         self.user = User.objects.create_superuser('admin', 'admin@exemplo.org', 'senha-teste-123')
         self.client.force_login(self.user)
 
-    def test_todas_as_telas_abrem(self):
+    def test_todas_as_telas_abrem_vazias_e_com_dados(self):
         for nome in self.TELAS:
-            with self.subTest(nome=nome):
+            with self.subTest(nome=nome, dados=False):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
+        humanos, _ = ClassificacaoInstitucional.objects.get_or_create(nome_classificacao=COM_HUMANOS)
+        p = Projeto.objects.create(
+            sig_id_projeto='T-1', titulo='Projeto de teste', tipo_pesq='Observacional',
+            data_aprovacao_inst=date(2025, 1, 10), inicio_coleta=date(2025, 2, 1),
+            fim_coleta=date(2030, 1, 1), envolve_outro_hu=False,
+        )
+        p.classificacoes.add(humanos)
+        for nome in self.TELAS:
+            with self.subTest(nome=nome, dados=True):
+                resposta = self.client.get(reverse(nome))
+                self.assertEqual(resposta.status_code, 200)
+                self.assertNotContains(resposta, 'dados de exemplo')
 
     def test_filtros_por_querystring(self):
-        # O filtro de tipo lista os tipos dos projetos do banco.
         Projeto.objects.create(sig_id_projeto='T-1', titulo='Projeto de teste', tipo_pesq='Observacional')
         self.assertEqual(self.client.get(reverse('dashboard'), {'ano': 'abc'}).status_code, 200)
         resposta = self.client.get(reverse('dashboard_tempo'), {'tipo': 'Observacional'})
         self.assertEqual(resposta.context['tipo_selecionado'], 'Observacional')
         resposta = self.client.get(reverse('dashboard_financeiro'), {'tipo': 'inexistente'})
         self.assertEqual(resposta.context['tipo_selecionado'], '')
-        resposta = self.client.get(reverse('dashboard_relatorios'), {'situacao': 'atraso'})
-        self.assertEqual(resposta.context['filtro'], 'atraso')
+
+    def test_blocos_sem_dado_ficam_escondidos(self):
+        Projeto.objects.create(sig_id_projeto='T-1', titulo='Projeto de teste')
+        resposta = self.client.get(reverse('dashboard'))
+        self.assertNotContains(resposta, 'Hospitais parceiros')
+        self.assertNotContains(resposta, 'data-serie="niveis"')
 
     def test_exige_login(self):
         self.client.logout()
         for nome in self.TELAS:
             with self.subTest(nome=nome):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 302)
+
+    def test_retrato_guardado(self):
+        Projeto.objects.create(sig_id_projeto='T-1', titulo='Projeto de teste')
+        self.client.get(reverse('dashboard'))
+        self.assertEqual(Retrato.objects.count(), 1)

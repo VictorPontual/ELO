@@ -4,7 +4,7 @@
   um novo só se algo mudou. É chamado pelos comandos `atualizar_indicadores` e
   `aplicar_carga` e, a cada abertura do dashboard, com origem "automática".
 - `carregar(retrato_id)` devolve os dados de um retrato antigo, no mesmo
-  formato de `dados_mock` (o contrato de `indicadores.py`).
+  formato de `contrato.py` (o que `indicadores.py` usa).
 
 O formato guardado tem `versao`: se o contrato mudar (campo novo, tabela nova),
 os retratos antigos continuam abrindo, porque campo que falta fica com o valor
@@ -18,24 +18,23 @@ from datetime import date
 from decimal import Decimal
 
 from . import dados_banco
-from .dados_mock import DadosDashboard, EventoEtapaMock, ItemOrcamentoMock, ProjetoMock, RelatorioMock
+from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
 from .models import Retrato
 
-VERSAO = 1
+# 2: sem eventos/relatórios de exemplo; projeto com subtipo, outro HU e parceiros.
+VERSAO = 2
 LIMITE_LISTA = 30
 
 # Campos guardados como texto ISO que voltam a ser data.
 CAMPOS_DATA = {
     'data_aprovacao_inst', 'inicio_coleta', 'fim_coleta', 'data_ent_sig', 'data_lib_analise',
-    'data_parecer_cep', 'data', 'previsao_retorno', 'prazo', 'entregue_em', 'aceito_em',
+    'data_parecer_cep',
 }
 CAMPOS_DECIMAL = {'valor'}
 
 SECOES = {
-    'projetos': ProjetoMock,
-    'eventos': EventoEtapaMock,
-    'itens_orcamento': ItemOrcamentoMock,
-    'relatorios': RelatorioMock,
+    'projetos': DadosProjeto,
+    'itens_orcamento': ItemOrcamento,
 }
 
 

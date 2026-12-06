@@ -184,6 +184,14 @@
             </div>
 
             <div class="form-group">
+                <label for="{{ form.envolve_outro_hu.id_for_label }}">{{ form.envolve_outro_hu.label }}</label>
+                {{ form.envolve_outro_hu }}
+                {% if form.envolve_outro_hu.errors %}
+                    <span class="error">{{ form.envolve_outro_hu.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
                 <label for="{{ form.linhas_pesq.id_for_label }}">{{ form.linhas_pesq.label }}</label>
                 {{ form.linhas_pesq }}
                 {% if form.linhas_pesq.errors %}

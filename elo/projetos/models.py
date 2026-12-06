@@ -179,7 +179,12 @@ class Projeto(models.Model):
     )
     parceria_HUB_UNB = models.BooleanField(default=False)
     HUB_proponente = models.BooleanField(default=False)
-    
+    # Coluna "Envolve outro HU da Rede Ebserh" da planilha (existe de 2024 em
+    # diante). Vazio = não informado, para não contar os anos antigos como "não".
+    envolve_outro_hu = models.BooleanField(
+        null=True, blank=True, verbose_name='Envolve outro HU da Rede Ebserh',
+    )
+
     pesquisadores = models.ManyToManyField(Pesquisador, through='Participacao')
     unidades = models.ManyToManyField(Unidade, through='Envolve')
     hospitais_parceiros = models.ManyToManyField(HospitalHubBrasil, through='ParceriaHospital', blank=True)
@@ -288,10 +293,12 @@ class ConfiguracaoAlertas(models.Model):
     ASSUNTO_RELATORIO_PADRAO = 'Pendência: relatório do seu projeto de pesquisa'
     MENSAGEM_RELATORIO_PADRAO = (
         'Olá {nome},\n\n'
-        'Passou-se mais de {prazo_relatorio} meses desde o parecer do CEP do '
-        'projeto "{titulo}" (SIG {sig_id}), emitido em {data_parecer_cep}.\n\n'
-        'É necessário apresentar o relatório do projeto. Por favor, providencie '
-        'o envio.\n\nAtenciosamente,\nEquipe de Gestão da Pesquisa'
+        'O relatório {tipo_relatorio} do projeto "{titulo}" (SIG {sig_id}) venceu '
+        'em {vencimento_relatorio}.\n\n'
+        'Os relatórios contam a partir da aprovação institucional ({data_aprovacao}): '
+        'um parcial na metade de cada ciclo de {prazo_relatorio} meses, um anual no '
+        'fim do ciclo e o final até 30 dias depois do fim da coleta. Por favor, '
+        'providencie o envio.\n\nAtenciosamente,\nEquipe de Gestão da Pesquisa'
     )
 
     cep_ativo = models.BooleanField(default=True, verbose_name='Alerta de CEP ativo')
@@ -305,7 +312,7 @@ class ConfiguracaoAlertas(models.Model):
     relatorio_ativo = models.BooleanField(default=True, verbose_name='Alerta de relatório ativo')
     prazo_relatorio_meses = models.PositiveIntegerField(
         default=12,
-        verbose_name='Prazo para relatório (meses após parecer do CEP)',
+        verbose_name='Ciclo dos relatórios (meses após a aprovação institucional)',
     )
     assunto_relatorio = models.CharField(max_length=255, default=ASSUNTO_RELATORIO_PADRAO)
     mensagem_relatorio = models.TextField(default=MENSAGEM_RELATORIO_PADRAO)
