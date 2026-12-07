@@ -1313,14 +1313,20 @@ def criar_funcao_ajax(request):
 def lista_projetos(request):
     # Se o usuário for admin/staff, mostra todos os projetos
     if request.user.is_staff or request.user.is_superuser:
-        projetos = Projeto.objects.prefetch_related('participacao_set__pesquisador__user', 'classificacoes').all()
+        projetos = Projeto.objects.prefetch_related(
+            'participacao_set__pesquisador__user', 'participacao_set__funcao',
+            'participacao_set__vinculo', 'classificacoes',
+        ).all()
     else:
         # Filtrar apenas projetos em que o usuário logado participa
         try:
             pesquisador = Pesquisador.objects.get(user=request.user)
             projetos = Projeto.objects.filter(
                 participacao__pesquisador=pesquisador
-            ).prefetch_related('participacao_set__pesquisador__user', 'classificacoes').distinct()
+            ).prefetch_related(
+                'participacao_set__pesquisador__user', 'participacao_set__funcao',
+                'participacao_set__vinculo', 'classificacoes',
+            ).distinct()
         except Pesquisador.DoesNotExist:
             # Se o usuário não é um pesquisador, não mostra nenhum projeto
             projetos = Projeto.objects.none()
