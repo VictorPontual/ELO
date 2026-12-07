@@ -20,5 +20,8 @@
       "*": false,
       "demo": true
     }
-  }
+  },
+  "regions": [
+    "gru1"
+  ]
 }
