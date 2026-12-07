@@ -1,11 +1,14 @@
 from datetime import date
 
+from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
 from .alertas import (
     ANUAL, FINAL, PARCIAL, calcular_alertas, nao_envolve_humanos, relatorios_previstos,
+    situacao_relatorios,
 )
-from .models import ClassificacaoInstitucional, ConfiguracaoAlertas, Projeto
+from .models import ClassificacaoInstitucional, ConfiguracaoAlertas, EntregaRelatorio, Projeto
 
 HOJE = date(2026, 10, 19)
 COM_HUMANOS = 'Pesquisa com seres humanos SEM intervenção'
@@ -65,10 +68,12 @@ class AlertasTests(TestCase):
         self._projeto('RECENTE', self.com, data_aprovacao_inst=date(2026, 9, 1))
         self.assertEqual(self._alertas('cep'), {'COM', 'SEM-CLASSIF'})
 
-    def test_relatorio_so_ate_30_dias_depois_do_vencimento(self):
-        # Parcial venceu em 05/10/2026: 14 dias atrás, aparece.
+    def test_relatorio_pendente_ate_registrar_a_entrega(self):
+        self.config.relatorio_cobrar_desde = date(2026, 9, 1)
+        self.config.save()
+        # Parcial venceu em 05/10/2026: depois da data de corte, aparece.
         self._projeto('RECENTE', data_aprovacao_inst=date(2026, 4, 5))
-        # Parcial venceu em 05/08/2026: mais de 30 dias, não aparece.
+        # Parcial venceu em 05/08/2026: antes da data de corte, não é cobrado.
         self._projeto('ANTIGO', data_aprovacao_inst=date(2026, 2, 5))
         # Final: coleta terminou em 10/09/2026, vence em 10/10/2026.
         self._projeto('FINAL', data_aprovacao_inst=date(2025, 1, 2), fim_coleta=date(2026, 9, 10))
@@ -77,3 +82,80 @@ class AlertasTests(TestCase):
                             if a['tipo'] == 'relatorio')
         self.assertEqual(alerta_final['titulo'], 'Relatório final pendente')
         self.assertEqual(alerta_final['data_limite'], date(2026, 10, 10))
+
+        EntregaRelatorio.objects.create(
+            projeto_id='RECENTE', tipo=PARCIAL, periodo='1º ciclo',
+            vencimento=date(2026, 10, 5), data_entrega=date(2026, 10, 12),
+        )
+        self.assertEqual(self._alertas('relatorio'), {'FINAL'})
+
+    def test_situacao_na_pagina_do_projeto(self):
+        self.config.relatorio_cobrar_desde = date(2026, 1, 1)
+        projeto = self._projeto('P', data_aprovacao_inst=date(2025, 3, 10))
+        EntregaRelatorio.objects.create(
+            projeto=projeto, tipo=ANUAL, periodo='1º ciclo',
+            vencimento=date(2026, 3, 10), data_entrega=date(2026, 3, 1),
+        )
+        linhas = situacao_relatorios(projeto, self.config, HOJE)
+        self.assertEqual(
+            [(l['tipo'], l['prazo'], l['situacao']) for l in linhas],
+            [
+                (PARCIAL, date(2025, 9, 10), 'nao_cobrado'),
+                (ANUAL, date(2026, 3, 10), 'entregue'),
+                (PARCIAL, date(2026, 9, 10), 'pendente'),
+                (ANUAL, date(2027, 3, 10), 'a_vencer'),
+            ],
+        )
+
+
+class EntregaViewsTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_superuser('ugpesq', 'ugpesq@exemplo.org', 'senha-teste-123')
+        self.client.force_login(self.user)
+        self.projeto = Projeto.objects.create(
+            sig_id_projeto='E-1', titulo='Projeto E', data_aprovacao_inst=date(2025, 1, 15),
+        )
+
+    def test_registrar_e_remover_entrega(self):
+        url = reverse('registrar_entrega_relatorio', args=['E-1'])
+        dados = {'tipo': PARCIAL, 'periodo': '1º ciclo', 'vencimento': '2025-07-15',
+                 'data_entrega': '2025-07-20', 'observacao': 'SEI 123', 'next': '/projetos/'}
+        resposta = self.client.post(url, dados)
+        self.assertRedirects(resposta, '/projetos/', fetch_redirect_response=False)
+        entrega = EntregaRelatorio.objects.get(projeto=self.projeto)
+        self.assertEqual((entrega.data_entrega, entrega.observacao, entrega.registrado_por),
+                         (date(2025, 7, 20), 'SEI 123', self.user))
+
+        # Registrar de novo corrige a mesma entrega em vez de duplicar.
+        self.client.post(url, {**dados, 'data_entrega': '2025-07-18'})
+        self.assertEqual(EntregaRelatorio.objects.get().data_entrega, date(2025, 7, 18))
+
+        # Detalhe (lista) e edição mostram a entrega.
+        self.assertContains(self.client.get(reverse('lista_projetos')), 'entregue em 18/07/2025')
+        self.assertContains(self.client.get(reverse('editar_projeto', args=['E-1'])), 'Entregue')
+
+        self.client.post(reverse('remover_entrega_relatorio', args=['E-1', entrega.pk]))
+        self.assertFalse(EntregaRelatorio.objects.exists())
+
+    def test_rejeita_data_futura_e_destino_externo(self):
+        url = reverse('registrar_entrega_relatorio', args=['E-1'])
+        resposta = self.client.post(url, {
+            'tipo': PARCIAL, 'periodo': '1º ciclo', 'vencimento': '2025-07-15',
+            'data_entrega': '2999-01-01', 'next': 'https://exemplo.com/',
+        })
+        self.assertFalse(EntregaRelatorio.objects.exists())
+        self.assertEqual(resposta['Location'], reverse('editar_projeto', args=['E-1']))
+
+
+class DominiosPadraoTests(TestCase):
+    def test_garantir_valores_nao_apaga_o_que_veio_da_carga(self):
+        from .models import Envolve, Unidade
+        from .views import _garantir_especialidades_iniciais, _garantir_unidades_iniciais
+
+        projeto = Projeto.objects.create(sig_id_projeto='U-1', titulo='Com unidade da planilha')
+        unidade = Unidade.objects.create(nome_unidade='Unidade só da planilha')
+        Envolve.objects.create(projeto=projeto, unidade=unidade)
+        _garantir_unidades_iniciais()
+        _garantir_especialidades_iniciais()
+        self.assertTrue(Envolve.objects.filter(projeto=projeto, unidade=unidade).exists())
+        self.assertGreater(Unidade.objects.count(), 1)

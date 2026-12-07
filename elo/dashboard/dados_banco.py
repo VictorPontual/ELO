@@ -2,10 +2,10 @@
 
 import unicodedata
 
-from projetos.models import Fomento, Projeto
+from projetos.models import EntregaRelatorio as Entrega, Fomento, Projeto
 
 from . import indicadores as ind
-from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
+from .contrato import DadosDashboard, DadosProjeto, EntregaRelatorio, ItemOrcamento
 
 # Nível acadêmico exato, pelo subtipo de pesquisa (ordem importa: "pós-doutorado"
 # antes de "doutorado"). Trecho do nome normalizado -> nível.
@@ -121,5 +121,12 @@ def _itens_orcamento():
     ]
 
 
+def _entregas_relatorio():
+    return [
+        EntregaRelatorio(e.projeto_id, e.tipo, e.periodo, e.vencimento, e.data_entrega)
+        for e in Entrega.objects.order_by('projeto_id', 'vencimento')
+    ]
+
+
 def carregar():
-    return DadosDashboard(_projetos(), _itens_orcamento())
+    return DadosDashboard(_projetos(), _itens_orcamento(), _entregas_relatorio())

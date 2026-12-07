@@ -36,7 +36,6 @@ LIMITE_INSTITUICOES = 8
 MESES_SEM_PARECER_CEP = 6  # igual ao padrão do alerta do app de projetos
 JANELAS_RELATORIO = (30, 90, 180)  # dias corridos até o vencimento
 JANELA_LISTA_RELATORIO = 90
-JANELA_VENCIDOS_RELATORIO = 30  # igual ao alerta da tela de projetos
 FAIXAS_DURACAO_COLETA = [  # (rótulo, meses até)
     ('Até 6 meses', 6), ('6 a 12 meses', 12), ('12 a 24 meses', 24), ('24 meses ou mais', None),
 ]
@@ -514,26 +513,32 @@ def financeiro(projetos, itens_orcamento):
 # Relatórios previstos (pela regra da UGPesq; a entrega ainda não é registrada)
 # ---------------------------------------------------------------------------
 
-def relatorios(projetos, hoje, ciclo_meses=12):
-    """Vencimentos dos relatórios parciais, anuais e finais.
+def relatorios(projetos, hoje, ciclo_meses=12, entregas=(), cobrar_desde=None):
+    """Vencimentos e entregas dos relatórios parciais, anuais e finais.
 
     A contagem começa na aprovação institucional (ver `projetos.alertas`).
-    Mostra os que vencem nas próximas janelas e os que venceram há até 30 dias
-    (os mesmos do alerta da tela de projetos)."""
+    Pendentes são os vencidos sem entrega registrada, a partir de `cobrar_desde`
+    (a mesma regra do alerta da tela de projetos)."""
+    entregue_em = {(e.projeto_id, e.tipo, e.periodo): e.data_entrega for e in entregas}
     ate = hoje + timedelta(days=max(JANELAS_RELATORIO))
     previstos = []
     for p in aprovados(projetos):
         for rel in calendario_relatorios(p.data_aprovacao_inst, p.fim_coleta, ate, ciclo_meses):
             faltam = (rel['prazo'] - hoje).days
-            if faltam >= -JANELA_VENCIDOS_RELATORIO:
-                previstos.append({**rel, 'projeto': p, 'faltam': faltam})
+            entrega = entregue_em.get((p.sig_id_projeto, rel['tipo'], rel['periodo']))
+            previstos.append({**rel, 'projeto': p, 'faltam': faltam, 'entrega': entrega})
 
-    a_vencer = [r for r in previstos if r['faltam'] >= 0]
-    vencidos = [r for r in previstos if r['faltam'] < 0]
+    a_vencer = [r for r in previstos if r['faltam'] >= 0 and not r['entrega']]
+    pendentes = [
+        r for r in previstos
+        if r['faltam'] < 0 and not r['entrega']
+        and (cobrar_desde is None or r['prazo'] >= cobrar_desde)
+    ]
     lista = sorted(
-        (r for r in previstos if r['faltam'] <= JANELA_LISTA_RELATORIO),
+        pendentes + [r for r in previstos if 0 <= r['faltam'] <= JANELA_LISTA_RELATORIO],
         key=lambda r: (r['prazo'], r['projeto'].sig_id_projeto),
     )
+    no_prazo = sum(1 for e in entregas if e.data_entrega <= e.vencimento)
     return {
         'janelas': [
             {
@@ -544,8 +549,9 @@ def relatorios(projetos, hoje, ciclo_meses=12):
             for d in JANELAS_RELATORIO
         ],
         'janela_maxima': max(JANELAS_RELATORIO),
-        'vencidos': len(vencidos),
-        'janela_vencidos': JANELA_VENCIDOS_RELATORIO,
+        'pendentes': len(pendentes),
+        'cobrar_desde': cobrar_desde,
+        'entregas': {'total': len(entregas), 'no_prazo': no_prazo, 'atrasadas': len(entregas) - no_prazo},
         'janela_lista': JANELA_LISTA_RELATORIO,
         'ciclo_meses': ciclo_meses,
         'por_tipo': serie(Counter(r['tipo'] for r in a_vencer)),
@@ -559,6 +565,7 @@ def relatorios(projetos, hoje, ciclo_meses=12):
                 'prazo': r['prazo'],
                 'faltam': r['faltam'],
                 'venceu_ha': -r['faltam'] if r['faltam'] < 0 else None,
+                'entrega': r['entrega'],
             }
             for r in lista
         ],

@@ -140,8 +140,10 @@ def financeiro(request):
 @login_required
 def relatorios(request):
     dados, hoje, contexto_retrato = _retrato(request)
+    config = ConfiguracaoAlertas.carregar()
     rel = indicadores.relatorios(
-        dados.projetos, hoje, ConfiguracaoAlertas.carregar().prazo_relatorio_meses
+        dados.projetos, hoje, config.prazo_relatorio_meses,
+        dados.entregas_relatorio, config.relatorio_cobrar_desde,
     )
     context = {
         'aba': 'relatorios',

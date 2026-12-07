@@ -131,10 +131,10 @@ def _registrar(projeto, pesquisador, canal, destino, assunto, mensagem, sucesso,
 
 def renderizar_mensagem_alerta(template, pesquisador, projeto, config):
     """Renderiza a mensagem de um alerta (CEP/relatório) com suas variáveis."""
-    from .alertas import ultimo_relatorio_vencido
+    from .alertas import relatorio_cobrado
 
     nome = pesquisador.user.get_full_name() or pesquisador.user.username
-    relatorio = ultimo_relatorio_vencido(projeto, config.prazo_relatorio_meses, date.today())
+    relatorio = relatorio_cobrado(projeto, config, date.today())
     contexto = {
         'nome': nome,
         'titulo': projeto.titulo,

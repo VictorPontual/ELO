@@ -18,23 +18,25 @@ from datetime import date
 from decimal import Decimal
 
 from . import dados_banco
-from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
+from .contrato import DadosDashboard, DadosProjeto, EntregaRelatorio, ItemOrcamento
 from .models import Retrato
 
 # 2: sem eventos/relatórios de exemplo; projeto com subtipo, outro HU e parceiros.
-VERSAO = 2
+# 3: entregas de relatório (retratos antigos abrem sem entregas).
+VERSAO = 3
 LIMITE_LISTA = 30
 
 # Campos guardados como texto ISO que voltam a ser data.
 CAMPOS_DATA = {
     'data_aprovacao_inst', 'inicio_coleta', 'fim_coleta', 'data_ent_sig', 'data_lib_analise',
-    'data_parecer_cep',
+    'data_parecer_cep', 'vencimento', 'data_entrega',
 }
 CAMPOS_DECIMAL = {'valor'}
 
 SECOES = {
     'projetos': DadosProjeto,
     'itens_orcamento': ItemOrcamento,
+    'entregas_relatorio': EntregaRelatorio,
 }
 
 

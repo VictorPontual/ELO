@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from contas.models import Pesquisador
 
 class Unidade(models.Model):
@@ -314,6 +316,11 @@ class ConfiguracaoAlertas(models.Model):
         default=12,
         verbose_name='Ciclo dos relatórios (meses após a aprovação institucional)',
     )
+    relatorio_cobrar_desde = models.DateField(
+        default=timezone.localdate,
+        verbose_name='Cobrar relatórios que vencem a partir de',
+        help_text='Relatórios que venceram antes desta data não geram alerta (entregas antigas não foram registradas no ELO).',
+    )
     assunto_relatorio = models.CharField(max_length=255, default=ASSUNTO_RELATORIO_PADRAO)
     mensagem_relatorio = models.TextField(default=MENSAGEM_RELATORIO_PADRAO)
 
@@ -382,3 +389,35 @@ class AvisoEnviado(models.Model):
 
     def __str__(self):
         return f'Aviso para {self.pesquisador} em {self.data_envio:%d/%m/%Y %H:%M}'
+
+class EntregaRelatorio(models.Model):
+    """Entrega de um relatório previsto (parcial, anual ou final), registrada pela UGPesq.
+
+    O relatório é identificado pelo tipo e pelo período ("1º ciclo", "Fim da coleta"),
+    que não mudam se a data de aprovação for corrigida; o vencimento fica guardado
+    como era no momento do registro."""
+
+    TIPO_CHOICES = [('Parcial', 'Parcial'), ('Anual', 'Anual'), ('Final', 'Final')]
+
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='entregas_relatorio')
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
+    periodo = models.CharField(max_length=30)
+    vencimento = models.DateField(verbose_name='Vencimento previsto')
+    data_entrega = models.DateField(verbose_name='Data de entrega')
+    observacao = models.CharField(max_length=255, blank=True, verbose_name='Observação')
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+',
+    )
+    registrado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['vencimento']
+        verbose_name = 'Entrega de Relatório'
+        verbose_name_plural = 'Entregas de Relatórios'
+        constraints = [
+            models.UniqueConstraint(fields=['projeto', 'tipo', 'periodo'], name='entrega_relatorio_unica'),
+        ]
+
+    def __str__(self):
+        return f'Relatório {self.tipo.lower()} ({self.periodo}) de {self.projeto_id}'
