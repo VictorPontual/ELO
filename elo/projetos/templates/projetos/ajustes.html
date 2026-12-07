@@ -70,6 +70,16 @@
             </div>
 
             <div class="form-group">
+                <label for="{{ form.relatorio_cobrar_desde.id_for_label }}">{{ form.relatorio_cobrar_desde.label }}</label>
+                {{ form.relatorio_cobrar_desde }}
+                {% if form.relatorio_cobrar_desde.errors %}<span class="error">{{ form.relatorio_cobrar_desde.errors.0 }}</span>{% endif %}
+                <small class="form-text text-muted">
+                    O alerta fica até a entrega ser registrada no projeto. Relatórios que venceram antes desta
+                    data não são cobrados, porque as entregas antigas não foram anotadas no ELO.
+                </small>
+            </div>
+
+            <div class="form-group">
                 <label for="{{ form.assunto_relatorio.id_for_label }}">{{ form.assunto_relatorio.label }}</label>
                 {{ form.assunto_relatorio }}
             </div>

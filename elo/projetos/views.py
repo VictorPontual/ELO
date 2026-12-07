@@ -1,11 +1,15 @@
+from datetime import date
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from .models import Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
+from .models import Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso, EntregaRelatorio
 from .notificacoes import obter_lider, FUNCAO_LIDER
+from .alertas import situacao_relatorios
 from contas.models import Pesquisador
 from django import forms
 
@@ -236,55 +240,50 @@ UNIDADES_ORGANIZACIONAIS_INICIAIS = [
 ]
 
 
+def _garantir_valores(modelo, campo, nomes):
+    """Cria os valores padrão que faltam, numa consulta só. Nunca apaga: valores
+    vindos da carga da planilha ou criados pela equipe continuam valendo (apagar
+    uma unidade, por exemplo, levava junto os vínculos dela com os projetos)."""
+    existentes = set(modelo.objects.filter(**{f'{campo}__in': nomes}).values_list(campo, flat=True))
+    faltam = [nome for nome in dict.fromkeys(nomes) if nome not in existentes]
+    if faltam:
+        modelo.objects.bulk_create([modelo(**{campo: nome}) for nome in faltam], ignore_conflicts=True)
+
+
 def _garantir_tipos_pesquisa_iniciais():
-    for nome in TIPOS_PESQUISA_INICIAIS:
-        TipoPesquisa.objects.get_or_create(nome_tipo=nome)
-    TipoPesquisa.objects.exclude(nome_tipo__in=TIPOS_PESQUISA_INICIAIS).delete()
+    _garantir_valores(TipoPesquisa, 'nome_tipo', TIPOS_PESQUISA_INICIAIS)
 
 
 def _garantir_linhas_pesquisa_iniciais():
-    for nome in LINHAS_PESQUISA_INICIAIS:
-        LinhaPesquisa.objects.get_or_create(nome_linha=nome)
+    _garantir_valores(LinhaPesquisa, 'nome_linha', LINHAS_PESQUISA_INICIAIS)
 
 
 def _garantir_classificacoes_fixas():
-    for nome in CLASSIFICACOES_INSTITUCIONAIS_FIXAS:
-        ClassificacaoInstitucional.objects.get_or_create(nome_classificacao=nome)
+    _garantir_valores(ClassificacaoInstitucional, 'nome_classificacao', CLASSIFICACOES_INSTITUCIONAIS_FIXAS)
 
 
 def _garantir_especialidades_iniciais():
-    for nome in ESPECIALIDADES_PROPONENTE_INICIAIS:
-        EspecialidadeProponente.objects.get_or_create(nome_especialidade=nome)
-    EspecialidadeProponente.objects.exclude(nome_especialidade__in=ESPECIALIDADES_PROPONENTE_INICIAIS).delete()
+    _garantir_valores(EspecialidadeProponente, 'nome_especialidade', ESPECIALIDADES_PROPONENTE_INICIAIS)
 
 
 def _garantir_instituicoes_iniciais():
-    for nome in INSTITUICOES_PROPONENTE_INICIAIS:
-        InstituicaoProponente.objects.get_or_create(nome_instituicao=nome)
-    InstituicaoProponente.objects.exclude(nome_instituicao__in=INSTITUICOES_PROPONENTE_INICIAIS).delete()
+    _garantir_valores(InstituicaoProponente, 'nome_instituicao', INSTITUICOES_PROPONENTE_INICIAIS)
 
 
 def _garantir_unidades_iniciais():
-    for nome in UNIDADES_ORGANIZACIONAIS_INICIAIS:
-        Unidade.objects.get_or_create(nome_unidade=nome)
-    Unidade.objects.exclude(nome_unidade__in=UNIDADES_ORGANIZACIONAIS_INICIAIS).delete()
+    _garantir_valores(Unidade, 'nome_unidade', UNIDADES_ORGANIZACIONAIS_INICIAIS)
 
 
 def _garantir_funcoes_participacao_iniciais():
-    for nome in FUNCOES_PARTICIPACAO_INICIAIS:
-        FuncaoPesquisador.objects.get_or_create(nome_funcao=nome)
-    FuncaoPesquisador.objects.exclude(nome_funcao__in=FUNCOES_PARTICIPACAO_INICIAIS).delete()
+    _garantir_valores(FuncaoPesquisador, 'nome_funcao', FUNCOES_PARTICIPACAO_INICIAIS)
 
 
 def _garantir_vinculos_participacao_iniciais():
-    for nome in VINCULOS_PARTICIPACAO_INICIAIS:
-        VinculoPesquisador.objects.get_or_create(nome_vinculo=nome)
+    _garantir_valores(VinculoPesquisador, 'nome_vinculo', VINCULOS_PARTICIPACAO_INICIAIS)
 
 
 def _garantir_provedores_fomento_iniciais():
-    # Aditivo: nunca remove opções criadas pelos usuários.
-    for nome in PROVEDORES_FOMENTO_INICIAIS:
-        ProvedorFomento.objects.get_or_create(nome_provedor=nome)
+    _garantir_valores(ProvedorFomento, 'nome_provedor', PROVEDORES_FOMENTO_INICIAIS)
 
 
 def _rotulo_pesquisador(pesquisador):
@@ -942,7 +941,8 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
         model = ConfiguracaoAlertas
         fields = [
             'cep_ativo', 'prazo_cep_meses', 'assunto_cep', 'mensagem_cep',
-            'relatorio_ativo', 'prazo_relatorio_meses', 'assunto_relatorio', 'mensagem_relatorio',
+            'relatorio_ativo', 'prazo_relatorio_meses', 'relatorio_cobrar_desde',
+            'assunto_relatorio', 'mensagem_relatorio',
         ]
         widgets = {
             'cep_ativo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -951,6 +951,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'mensagem_cep': forms.Textarea(attrs={'class': 'form-control', 'rows': 8}),
             'relatorio_ativo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'prazo_relatorio_meses': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
+            'relatorio_cobrar_desde': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
             'assunto_relatorio': forms.TextInput(attrs={'class': 'form-control'}),
             'mensagem_relatorio': forms.Textarea(attrs={'class': 'form-control', 'rows': 8}),
         }
@@ -961,6 +962,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'mensagem_cep': 'Mensagem do alerta de CEP',
             'relatorio_ativo': 'Ativar alerta de relatório',
             'prazo_relatorio_meses': 'Ciclo dos relatórios (meses após a aprovação institucional)',
+            'relatorio_cobrar_desde': 'Cobrar relatórios que vencem a partir de',
             'assunto_relatorio': 'Assunto do e-mail (relatório)',
             'mensagem_relatorio': 'Mensagem do alerta de relatório',
         }
@@ -1315,7 +1317,7 @@ def lista_projetos(request):
     if request.user.is_staff or request.user.is_superuser:
         projetos = Projeto.objects.prefetch_related(
             'participacao_set__pesquisador__user', 'participacao_set__funcao',
-            'participacao_set__vinculo', 'classificacoes',
+            'participacao_set__vinculo', 'classificacoes', 'entregas_relatorio',
         ).all()
     else:
         # Filtrar apenas projetos em que o usuário logado participa
@@ -1325,7 +1327,7 @@ def lista_projetos(request):
                 participacao__pesquisador=pesquisador
             ).prefetch_related(
                 'participacao_set__pesquisador__user', 'participacao_set__funcao',
-                'participacao_set__vinculo', 'classificacoes',
+                'participacao_set__vinculo', 'classificacoes', 'entregas_relatorio',
             ).distinct()
         except Pesquisador.DoesNotExist:
             # Se o usuário não é um pesquisador, não mostra nenhum projeto
@@ -1377,6 +1379,7 @@ def lista_projetos(request):
         'alertas': alertas,
         'alertas_cep': alertas_cep,
         'alertas_relatorio': alertas_relatorio,
+        'hoje': date.today(),
     })
 
 
@@ -1468,9 +1471,73 @@ def editar_projeto(request, projeto_id):
         'aviso_form': aviso_form,
         'avisos_enviados': avisos_enviados,
         'lider_aviso': lider,
+        'relatorios': situacao_relatorios(projeto, ConfiguracaoAlertas.carregar(), date.today()),
+        'hoje': date.today(),
     }
 
     return render(request, 'projetos/editar_projeto.html', context)
+
+
+def _voltar(request, projeto):
+    destino = request.POST.get('next') or ''
+    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        destino = reverse('editar_projeto', args=[projeto.sig_id_projeto])
+    return redirect(destino)
+
+
+@login_required
+@require_POST
+def registrar_entrega_relatorio(request, projeto_id):
+    """Registra (ou corrige) a entrega de um relatório previsto do projeto."""
+    if not (request.user.is_staff or request.user.is_superuser):
+        messages.error(request, 'Você não tem permissão para registrar entregas.')
+        return redirect('lista_projetos')
+    projeto = get_object_or_404(Projeto, sig_id_projeto=projeto_id)
+
+    tipo = request.POST.get('tipo', '')
+    periodo = (request.POST.get('periodo') or '').strip()
+    try:
+        vencimento = date.fromisoformat(request.POST.get('vencimento', ''))
+        data_entrega = date.fromisoformat(request.POST.get('data_entrega', ''))
+    except ValueError:
+        messages.error(request, 'Informe a data de entrega do relatório.')
+        return _voltar(request, projeto)
+    if tipo not in dict(EntregaRelatorio.TIPO_CHOICES) or not periodo:
+        messages.error(request, 'Relatório inválido.')
+        return _voltar(request, projeto)
+    if data_entrega > date.today():
+        messages.error(request, 'A data de entrega não pode estar no futuro.')
+        return _voltar(request, projeto)
+
+    EntregaRelatorio.objects.update_or_create(
+        projeto=projeto, tipo=tipo, periodo=periodo,
+        defaults={
+            'vencimento': vencimento,
+            'data_entrega': data_entrega,
+            'observacao': (request.POST.get('observacao') or '').strip()[:255],
+            'registrado_por': request.user,
+        },
+    )
+    messages.success(
+        request,
+        f'Entrega do relatório {tipo.lower()} ({periodo}) de {projeto.sig_id_projeto} registrada '
+        f'em {data_entrega:%d/%m/%Y}.',
+    )
+    return _voltar(request, projeto)
+
+
+@login_required
+@require_POST
+def remover_entrega_relatorio(request, projeto_id, entrega_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        messages.error(request, 'Você não tem permissão para remover entregas.')
+        return redirect('lista_projetos')
+    projeto = get_object_or_404(Projeto, sig_id_projeto=projeto_id)
+    entrega = get_object_or_404(EntregaRelatorio, pk=entrega_id, projeto=projeto)
+    entrega.delete()
+    messages.success(request, f'Registro de entrega do relatório {entrega.tipo.lower()} ({entrega.periodo}) removido.')
+    return _voltar(request, projeto)
 
 
 @login_required

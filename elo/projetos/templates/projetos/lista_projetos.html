@@ -31,6 +31,11 @@
         outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52,152,219,.15);
     }
     .cobranca-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .quadrante-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    .form-entrega { display: flex; gap: 6px; align-items: center; }
+    .form-entrega input[type=date] { font-size: 12px; padding: 3px 4px; }
+    .btn-entrega { background-color: #27ae60; }
+    .entrega-atrasada { color: #b03a2e; font-size: 12px; }
     .btn-cancelar {
         background: #e6e9ed; color: #2c3e50; border: 1px solid #ccd1d9;
         border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 14px;
@@ -118,6 +123,7 @@
                         </span>
                     </div>
                     {% if user.is_staff or user.is_superuser %}
+                    <div class="quadrante-acoes">
                     <form method="post" action="{% url 'enviar_cobranca_alerta' alerta.projeto.sig_id_projeto 'relatorio' %}">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -126,6 +132,17 @@
                             Enviar cobrança
                         </button>
                     </form>
+                    <form method="post" action="{% url 'registrar_entrega_relatorio' alerta.projeto.sig_id_projeto %}" class="form-entrega">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <input type="hidden" name="tipo" value="{{ alerta.relatorio.tipo }}">
+                        <input type="hidden" name="periodo" value="{{ alerta.relatorio.periodo }}">
+                        <input type="hidden" name="vencimento" value="{{ alerta.relatorio.prazo|date:'Y-m-d' }}">
+                        <input type="date" name="data_entrega" value="{{ hoje|date:'Y-m-d' }}" max="{{ hoje|date:'Y-m-d' }}" required
+                               aria-label="Data de entrega" title="Data em que o relatório chegou">
+                        <button type="submit" class="btn-cobrar btn-entrega">Registrar entrega</button>
+                    </form>
+                    </div>
                     {% endif %}
                 </li>
                 {% endfor %}
@@ -434,6 +451,23 @@
                         </li>
                     {% empty %}
                         <li>Nenhum participante cadastrado</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="detalhes-section">
+                <h3>Relatórios entregues</h3>
+                <ul class="participantes-list">
+                    {% for entrega in projeto.entregas_relatorio.all %}
+                        <li>
+                            <strong>{{ entrega.tipo }}</strong> ({{ entrega.periodo }}) —
+                            entregue em {{ entrega.data_entrega|date:"d/m/Y" }}
+                            · vencimento {{ entrega.vencimento|date:"d/m/Y" }}
+                            {% if entrega.data_entrega > entrega.vencimento %}<span class="entrega-atrasada">(com atraso)</span>{% endif %}
+                            {% if entrega.observacao %}<br><small>{{ entrega.observacao }}</small>{% endif %}
+                        </li>
+                    {% empty %}
+                        <li>Nenhuma entrega de relatório registrada</li>
                     {% endfor %}
                 </ul>
             </div>

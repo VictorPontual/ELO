@@ -6,7 +6,7 @@
 {% block hero_subtitulo %}Contados a partir da aprovação institucional: em cada ciclo de {{ ciclo_meses }} meses, um relatório parcial na metade e um anual no fim, enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.{% endblock %}
 
 {% block nota %}
-<p class="nota">Os vencimentos saem das datas do cadastro. O ELO ainda não registra a entrega dos relatórios, então esta tela mostra o que vence, não o que já foi entregue.</p>
+<p class="nota">Os vencimentos saem das datas do cadastro; as entregas são registradas pela UGPesq na tela de projetos. Pendentes são os relatórios vencidos{% if cobrar_desde %} desde {{ cobrar_desde|date:"d/m/Y" }}{% endif %} sem entrega registrada (data definida em Ajustes).</p>
 {% endblock %}
 
 {% block corpo %}
@@ -19,9 +19,14 @@
     </article>
     {% endfor %}
     <article class="kpi-card accent-cyan">
-        <p class="kpi-label">Venceram há até {{ janela_vencidos }} dias</p>
-        <h3>{{ vencidos }}</h3>
-        <p class="kpi-footnote">período em que aparecem no alerta da tela de projetos</p>
+        <p class="kpi-label">Vencidos sem entrega</p>
+        <h3>{{ pendentes }}</h3>
+        <p class="kpi-footnote">aparecem no alerta da tela de projetos até a entrega ser registrada</p>
+    </article>
+    <article class="kpi-card accent-slate">
+        <p class="kpi-label">Entregas registradas</p>
+        <h3>{{ entregas.total }}</h3>
+        <p class="kpi-footnote">{{ entregas.no_prazo }} no prazo · {{ entregas.atrasadas }} com atraso</p>
     </article>
 </section>
 
@@ -33,7 +38,7 @@
 
 <article class="table-card">
     <header>
-        <h3>Relatórios que vencem nos próximos {{ janela_lista }} dias ou venceram há até {{ janela_vencidos }}</h3>
+        <h3>Relatórios pendentes e os que vencem nos próximos {{ janela_lista }} dias</h3>
         <p>Por data de vencimento.</p>
     </header>
     <div class="table-wrapper">
@@ -59,7 +64,8 @@
                     <td class="sem-quebra">{{ linha.periodo }}</td>
                     <td class="sem-quebra">{{ linha.prazo|date:"d/m/Y" }}</td>
                     <td class="n sem-quebra">
-                        {% if linha.venceu_ha is not None %}<span class="tag ruim">venceu há {{ linha.venceu_ha }} d</span>
+                        {% if linha.entrega %}<span class="tag ok">entregue em {{ linha.entrega|date:"d/m/Y" }}</span>
+                        {% elif linha.venceu_ha is not None %}<span class="tag ruim">venceu há {{ linha.venceu_ha }} d</span>
                         {% elif linha.faltam == 0 %}<span class="tag aviso">vence hoje</span>
                         {% else %}faltam {{ linha.faltam }} d{% endif %}
                     </td>

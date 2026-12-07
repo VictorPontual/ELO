@@ -437,6 +437,82 @@
         </div>
     </div>
 
+    <!-- Seção de Relatórios: calendário a partir da aprovação institucional e entregas -->
+    <div class="participantes-section" id="relatorios">
+        <h3>Relatórios</h3>
+        <p class="relatorio-ajuda">
+            Previstos a partir da aprovação institucional: parcial na metade e anual no fim de cada ciclo,
+            enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.
+            O alerta de relatório some quando a entrega é registrada aqui.
+        </p>
+        <div class="participantes-lista">
+            {% if relatorios %}
+            <table class="participantes-table">
+                <thead>
+                    <tr>
+                        <th>Relatório</th>
+                        <th>Período</th>
+                        <th>Vencimento</th>
+                        <th>Situação</th>
+                        <th>Entrega</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rel in relatorios %}
+                    <tr>
+                        <td>{{ rel.tipo }}</td>
+                        <td>{{ rel.periodo }}</td>
+                        <td>{{ rel.prazo|date:"d/m/Y" }}</td>
+                        <td>
+                            {% if rel.situacao == 'entregue' %}<span class="rel-tag rel-ok">Entregue</span>
+                            {% elif rel.situacao == 'pendente' %}<span class="rel-tag rel-pendente">Pendente</span>
+                            {% elif rel.situacao == 'nao_cobrado' %}<span class="rel-tag rel-neutro" title="Venceu antes da data de início da cobrança (Ajustes)">Não cobrado</span>
+                            {% else %}<span class="rel-tag rel-neutro">A vencer</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if rel.entrega %}
+                                {{ rel.entrega.data_entrega|date:"d/m/Y" }}
+                                {% if rel.entrega.data_entrega > rel.prazo %}<small class="rel-atraso">(com atraso)</small>{% endif %}
+                                {% if rel.entrega.observacao %}<br><small>{{ rel.entrega.observacao }}</small>{% endif %}
+                                <form method="post" action="{% url 'remover_entrega_relatorio' projeto.sig_id_projeto rel.entrega.pk %}" class="form-inline"
+                                      onsubmit="return confirm('Remover o registro desta entrega? O relatório volta a ficar pendente.');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.path }}#relatorios">
+                                    <button type="submit" class="btn-remover" title="Remover registro de entrega"><span>✕</span></button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="{% url 'registrar_entrega_relatorio' projeto.sig_id_projeto %}" class="rel-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="tipo" value="{{ rel.tipo }}">
+                                    <input type="hidden" name="periodo" value="{{ rel.periodo }}">
+                                    <input type="hidden" name="vencimento" value="{{ rel.prazo|date:'Y-m-d' }}">
+                                    <input type="hidden" name="next" value="{{ request.path }}#relatorios">
+                                    <input type="date" name="data_entrega" value="{{ hoje|date:'Y-m-d' }}" max="{{ hoje|date:'Y-m-d' }}" required aria-label="Data de entrega">
+                                    <input type="text" name="observacao" maxlength="255" placeholder="Observação (ex.: nº SEI)" aria-label="Observação">
+                                    <button type="submit" class="btn-adicionar">Registrar entrega</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p class="no-participantes">Sem relatórios previstos: informe a data de aprovação institucional.</p>
+            {% endif %}
+        </div>
+    </div>
+    <style>
+        .relatorio-ajuda { color: #7f8c8d; font-size: 13px; margin: 0 0 12px; }
+        .rel-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+        .rel-ok { background: #e3f6ea; color: #1e7a45; }
+        .rel-pendente { background: #fdecea; color: #b03a2e; }
+        .rel-neutro { background: #eef1f4; color: #5d6d7e; }
+        .rel-atraso { color: #b03a2e; }
+        .rel-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .rel-form input[type=text] { min-width: 180px; }
+    </style>
+
     <!-- Modal para criar nova unidade -->
     <div id="modalCriarUnidade" class="modal">
         <div class="modal-content">
