@@ -25,11 +25,7 @@
     </article>
 </section>
 
-<article class="chart-card">
-    <h3>Próximos relatórios por tipo</h3>
-    <p>Vencimentos nos próximos {{ janela_maxima }} dias</p>
-    <div class="grafico"><canvas data-serie="por_tipo"></canvas></div>
-</article>
+{% include "dashboard/_grafico_dinamico.html" with chave="relatorios" %}
 
 <article class="table-card">
     <header>

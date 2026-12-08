@@ -67,26 +67,58 @@ class PainelTests(SimpleTestCase):
             _projeto('E', inicio_coleta=date(2026, 12, 1)),
         ]
 
-    def test_kpis_e_periodo(self):
-        painel = ind.painel(self.projetos, 2026, HOJE)
-        self.assertEqual(painel['kpis']['aprovados_acumulado'], 3)
-        self.assertEqual(painel['kpis']['aprovados_ano'], 2)
-        self.assertEqual(painel['kpis']['em_andamento'], 1)  # E começa no futuro, C terminou
-        self.assertEqual(painel['kpis']['multicentricos'], 1)
-        self.assertEqual(painel['periodo']['anos']['2026']['t'], [1, 0, 1, 0])
-        self.assertEqual(painel['periodo']['atual']['t'], 3)
+    def test_kpis(self):
+        kpis = ind.painel(self.projetos, 2026, HOJE)
+        self.assertEqual(kpis['aprovados_acumulado'], 3)
+        self.assertEqual(kpis['aprovados_ano'], 2)
+        self.assertEqual(kpis['em_andamento'], 1)  # E começa no futuro, C terminou
+        self.assertEqual(kpis['multicentricos'], 1)
 
-    def test_pares_situacao_e_parceiros(self):
-        painel = ind.painel(self.projetos, 2026, HOJE)
-        pares = {p['titulo']: p for p in painel['pares']}
-        self.assertEqual(pares['Com outro HU da rede Ebserh']['sim'], 1)
-        self.assertEqual(pares['Metodologia']['sim'], 1)
-        self.assertEqual(pares['Metodologia']['nao'], 1)
-        situacao = dict(zip(painel['barras']['situacao']['labels'], painel['barras']['situacao']['values']))
-        self.assertEqual(situacao, {'Concluídos': 1, 'Em andamento': 1, 'Aguardando início': 1,
-                                    'Em tramitação': 2})
-        self.assertEqual(painel['barras']['parceiros']['labels'], ['HC-UFMG'])
-        self.assertEqual(painel['barras']['papel_hub']['labels'], ['Coparticipante'])
+    def test_ao_longo_do_tempo(self):
+        g = ind.ao_longo_do_tempo(self.projetos, 2026, HOJE)
+        self.assertEqual([c['nome'] for c in g['controles']], ['indicador', 'periodo'])
+        self.assertEqual(g['controles'][0]['padrao'], 'aprovacoes')
+        tri = g['visoes']['aprovacoes|trimestre']
+        self.assertEqual(tri['values'], [1, 0, 1, 0])
+        self.assertEqual(tri['destaque'], 3)  # outubro: 4º trimestre em curso
+        self.assertEqual(tri['labels'][3], '4º tri (em curso)')
+        por_ano = g['visoes']['aprovacoes|ano']
+        self.assertEqual(dict(zip(por_ano['labels'], por_ano['values'])), {'2025': 1, '2026': 2})
+        # E começa no futuro: fica fora das coletas iniciadas; C encerrou em 2026.
+        self.assertEqual(sum(g['visoes']['iniciadas|ano']['values']), 2)
+        self.assertEqual(g['visoes']['encerradas|ano']['values'][-1], 1)
+        self.assertEqual(sum(g['visoes']['andamento|ano']['values']), 1)
+        # Em ano passado não há período em curso.
+        self.assertIsNone(ind.ao_longo_do_tempo(self.projetos, 2025, HOJE)['visoes']['aprovacoes|bimestre']['destaque'])
+
+    def test_perfil_por_recorte(self):
+        tem = {'parceiros': True, 'papel_hub': True, 'niveis': False}
+        g = ind.perfil_projetos(self.projetos, 2026, HOJE, tem)
+        dimensoes = [o['valor'] for o in g['controles'][0]['opcoes']]
+        self.assertIn('parceiros', dimensoes)
+        self.assertNotIn('niveis', dimensoes)
+        situacao = g['visoes']['situacao|todos']
+        self.assertEqual(dict(zip(situacao['labels'], situacao['values'])),
+                         {'Concluídos': 1, 'Em andamento': 1, 'Aguardando início': 1, 'Em tramitação': 2})
+        self.assertEqual(sum(g['visoes']['situacao|ano']['values']), 2)  # só as aprovadas em 2026
+        self.assertEqual(g['visoes']['parceiros|ano']['labels'], ['HC-UFMG'])
+        self.assertEqual(g['visoes']['papel_hub|todos']['labels'], ['Coparticipante'])
+        # Par sim/não: sim, não e (quando houver) sem informação.
+        metodologia = g['visoes']['metodologia|ano']
+        self.assertEqual(dict(zip(metodologia['labels'], metodologia['values'])),
+                         {'Intervenção': 1, 'Observacional': 1})
+        outro_hu = g['visoes']['outro_hu|todos']
+        self.assertEqual(dict(zip(outro_hu['labels'], outro_hu['values'])),
+                         {'Com outro HU': 1, 'Somente o HU': 1, ind.SEM_INFORMACAO: 3})
+
+    def test_toda_combinacao_de_controles_tem_visao(self):
+        tem = {'parceiros': True, 'papel_hub': True, 'niveis': True}
+        for g in (ind.ao_longo_do_tempo(self.projetos, 2026, HOJE),
+                  ind.perfil_projetos(self.projetos, 2026, HOJE, tem)):
+            a, b = g['controles']
+            for x in a['opcoes']:
+                for y in b['opcoes']:
+                    self.assertIn(f"{x['valor']}|{y['valor']}", g['visoes'])
 
 
 class MaisIndicadoresTests(SimpleTestCase):
@@ -115,6 +147,9 @@ class MaisIndicadoresTests(SimpleTestCase):
         self.assertEqual(mais['execucao'], {'coleta_encerrada': 1, 'em_andamento': 1})
         self.assertEqual(mais['pessoas'], 2)
         self.assertEqual(mais['maximo_projetos_pessoa'], 2)
+        visoes = mais['grafico']['visoes']
+        self.assertEqual(set(visoes), {'especialidades', 'tecnologico', 'duracao', 'pessoas'})  # sem vínculos
+        self.assertEqual(dict(zip(visoes['duracao']['labels'], visoes['duracao']['values']))['Até 6 meses'], 1)
 
 
 class TempoTests(SimpleTestCase):
@@ -127,6 +162,11 @@ class TempoTests(SimpleTestCase):
         self.assertEqual(marcos['kpis']['mediana_aprovacao'], 5)
         inicio = marcos['marcos'][4]
         self.assertEqual((inicio['n'], inicio['fora_de_ordem']), (0, 1))
+        visoes = marcos['grafico']['visoes']
+        self.assertEqual(visoes['mediana|2']['labels'], ['2026'])
+        self.assertEqual(visoes['mediana|2']['values'], [5])
+        self.assertEqual(visoes['p90|2']['formato'], 'dias')
+        self.assertEqual(visoes['mediana|4']['labels'], [])  # fora de ordem não entra
 
 
 class FinanceiroTests(SimpleTestCase):
@@ -143,6 +183,12 @@ class FinanceiroTests(SimpleTestCase):
         self.assertEqual(fin['kpis']['externos'], Decimal('2001000'))
         self.assertEqual(fin['kpis']['com_orcamento'], 2)
         self.assertEqual(fin['maiores'][0]['codigo'], 'B')
+        visoes = fin['grafico']['visoes']
+        fonte = dict(zip(visoes['valor|fonte']['labels'], visoes['valor|fonte']['values']))
+        self.assertEqual(fonte['PRIVADO NACIONAL'], 2000000.0)
+        estudos_tipo = dict(zip(visoes['estudos|tipo']['labels'], visoes['estudos|tipo']['values']))
+        self.assertEqual(estudos_tipo, {'Ensaio clínico': 1, 'Observacional': 1})  # B conta uma vez
+        self.assertEqual(visoes['valor|provedor']['labels'], [ind.NAO_INFORMADO])
         faixas = {f['faixa']: f['estudos'] for f in fin['faixas']}
         self.assertEqual(faixas['Até R$ 1 mil'], 1)
         self.assertEqual(faixas['Acima de R$ 1 mi'], 1)
@@ -163,6 +209,11 @@ class RelatoriosTests(SimpleTestCase):
         janelas = {j['dias']: j for j in rel['janelas']}
         self.assertEqual(janelas[30]['n'], 2)
         self.assertEqual(janelas[30]['finais'], 1)
+        visoes = rel['grafico']['visoes']
+        prazo = dict(zip(visoes['prazo']['labels'], visoes['prazo']['values']))
+        self.assertEqual(prazo['Venceram há até 30 d'], 1)
+        self.assertEqual(prazo['Vencem em até 30 d'], 2)
+        self.assertEqual(sum(visoes['tipo']['values']), sum(prazo.values()))
         primeira = rel['lista'][0]
         self.assertEqual((primeira['codigo'], primeira['tipo'], primeira['venceu_ha']), ('C', 'Parcial', 14))
 
@@ -228,8 +279,9 @@ class ViewsTests(TestCase):
     def test_blocos_sem_dado_ficam_escondidos(self):
         Projeto.objects.create(sig_id_projeto='T-1', titulo='Projeto de teste')
         resposta = self.client.get(reverse('dashboard'))
+        self.assertContains(resposta, 'data-grafico="perfil"')
         self.assertNotContains(resposta, 'Hospitais parceiros')
-        self.assertNotContains(resposta, 'data-serie="niveis"')
+        self.assertNotContains(resposta, '"valor": "niveis"')
 
     def test_exige_login(self):
         self.client.logout()

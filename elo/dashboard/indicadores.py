@@ -167,6 +167,48 @@ def _faixa(valor, faixas, inclusivo=False):
 
 
 # ---------------------------------------------------------------------------
+# Gráficos dinâmicos
+# ---------------------------------------------------------------------------
+# Cada gráfico tem controles (o usuário escolhe o que ver) e uma "visão"
+# pré-calculada para cada combinação de escolhas. A chave da visão é o valor de
+# cada controle, na ordem dos controles, unidos por "|". O dashboard.js monta
+# os controles e troca a visão; o template só põe o card.
+
+def controle(nome, rotulo, opcoes, antes='', depois='', padrao=None):
+    """`opcoes`: (valor, rótulo) ou (valor, rótulo, grupo). `antes`/`depois`
+    são o texto da frase do título em volta do controle."""
+    lista = [{'valor': o[0], 'rotulo': o[1], 'grupo': o[2] if len(o) > 2 else ''} for o in opcoes]
+    return {
+        'nome': nome, 'rotulo': rotulo, 'antes': antes, 'depois': depois, 'opcoes': lista,
+        'padrao': padrao if padrao is not None else (lista[0]['valor'] if lista else ''),
+    }
+
+
+def visao(serie_, titulo, nota='', formato='num', orientacao='h', destaque=None, rodape=''):
+    """`orientacao`: 'h' (barras horizontais) ou 'v' (colunas). `destaque`:
+    índice da barra realçada (período em curso)."""
+    return {
+        'titulo': titulo, 'nota': nota, 'formato': formato, 'orientacao': orientacao,
+        'labels': serie_['labels'], 'values': serie_['values'],
+        'destaque': destaque, 'rodape': rodape,
+    }
+
+
+def grafico(controles, visoes, inicio=''):
+    """`visoes`: {(valor de cada controle, ...): visao}. `inicio`: texto fixo
+    que abre a frase do título, antes dos controles."""
+    return {
+        'inicio': inicio,
+        'controles': controles,
+        'visoes': {'|'.join(chave): v for chave, v in visoes.items()},
+    }
+
+
+def milhar(n):
+    return f'{n:,.0f}'.replace(',', '.')
+
+
+# ---------------------------------------------------------------------------
 # Painel
 # ---------------------------------------------------------------------------
 
@@ -185,26 +227,6 @@ def em_andamento(projetos, hoje):
 
 def anos_aprovacao(projetos):
     return sorted({p.data_aprovacao_inst.year for p in aprovados(projetos)}, reverse=True)
-
-
-def aprovacao_por_periodo(projetos, hoje):
-    """Aprovações por trimestre e bimestre de cada ano, com o período em curso.
-
-    {'anos': {ano: {'t': [4], 'b': [6]}}, 'atual': {'ano', 't', 'b'}} (índices 0-based).
-    """
-    anos = defaultdict(lambda: {'t': [0] * 4, 'b': [0] * 6})
-    for p in aprovados(projetos):
-        data = p.data_aprovacao_inst
-        anos[data.year]['t'][(data.month - 1) // 3] += 1
-        anos[data.year]['b'][(data.month - 1) // 2] += 1
-    return {
-        'anos': {str(ano): anos[ano] for ano in sorted(anos)},
-        'atual': {
-            'ano': str(hoje.year),
-            't': (hoje.month - 1) // 3,
-            'b': (hoje.month - 1) // 2,
-        },
-    }
 
 
 def _eh_intervencao(projeto):
@@ -234,75 +256,83 @@ def situacao_estudos(projetos, hoje):
 
 
 def painel(projetos, ano, hoje):
-    """Indicadores do Painel. `ano` recorta aprovações, barras e pares."""
+    """KPIs do Painel. `ano` recorta as aprovações do ano."""
     todos_aprovados = aprovados(projetos)
     aprovados_ano = [p for p in todos_aprovados if p.data_aprovacao_inst.year == ano]
-    andamento = em_andamento(projetos, hoje)
-    andamento_por_ano = Counter(p.inicio_coleta.year for p in andamento)
-    anos_inicio = sorted(andamento_por_ano)
-    multicentricos = [p for p in projetos if p.multicentrico]
-
     return {
-        'kpis': {
-            'aprovados_acumulado': len(todos_aprovados),
-            'primeiro_ano': min((p.data_aprovacao_inst.year for p in todos_aprovados), default=None),
-            'em_andamento': len(andamento),
-            'aprovados_ano': len(aprovados_ano),
-            'multicentricos': sum(1 for p in aprovados_ano if p.multicentrico),
-            'tecnologicos': sum(1 for p in aprovados_ano if p.desenvolvimento_tecnologico == 'sim'),
-        },
-        'periodo': aprovacao_por_periodo(projetos, hoje),
-        'barras': {
-            'andamento': {
-                'labels': [str(a) for a in anos_inicio],
-                'values': [andamento_por_ano[a] for a in anos_inicio],
-            },
-            'tipo': contar(aprovados_ano, lambda p: [p.tipo_pesq or NAO_INFORMADO], limite=10),
-            'fomento': contar(aprovados_ano, lambda p: [p.tipo_fomento or NAO_INFORMADO], limite=10),
-            'linhas': contar(aprovados_ano, lambda p: parse_linhas_pesquisa(p.linhas_pesq), limite=12),
-            'classificacao': contar(aprovados_ano, lambda p: p.classificacoes),
-            'situacao': situacao_estudos(projetos, hoje),
-            'niveis': contar(projetos, lambda p: p.niveis_academicos),
-            'parceiros': serie_com_outros(
-                Counter(h for p in multicentricos for h in p.hospitais_parceiros), LIMITE_PARCEIROS
-            ),
-            'papel_hub': contar(multicentricos, lambda p: [p.papel_hub]),
-        },
-        'pares': [
-            {'titulo': 'Desenvolvimento tecnológico', **par_sim_nao(
-                aprovados_ano, lambda p: p.desenvolvimento_tecnologico == 'sim',
-                'Desenvolvimento tecnológico', 'Sem desenv. tecnológico')},
-            {'titulo': 'Multicêntrico', **par_sim_nao(
-                aprovados_ano, lambda p: p.multicentrico, 'Multicêntrico', 'Unicêntrico')},
-            {'titulo': 'Com outro HU da rede Ebserh', **par_sim_nao(
-                aprovados_ano, lambda p: p.envolve_outro_hu, 'Com outro HU', 'Somente o HU')},
-            {'titulo': 'Integração HU–IES', **par_sim_nao(
-                aprovados_ano, lambda p: p.parceria_HUB_UNB, 'Com integração', 'Sem integração')},
-            {'titulo': 'HU proponente', **par_sim_nao(
-                aprovados_ano, lambda p: p.hub_proponente, 'Proposto pelo HU', 'Por outra instituição')},
-            {'titulo': 'Metodologia', **par_sim_nao(
-                aprovados_ano, _eh_intervencao, 'Intervenção', 'Observacional')},
+        'aprovados_acumulado': len(todos_aprovados),
+        'primeiro_ano': min((p.data_aprovacao_inst.year for p in todos_aprovados), default=None),
+        'em_andamento': len(em_andamento(projetos, hoje)),
+        'aprovados_ano': len(aprovados_ano),
+        'multicentricos': sum(1 for p in aprovados_ano if p.multicentrico),
+        'tecnologicos': sum(1 for p in aprovados_ano if p.desenvolvimento_tecnologico == 'sim'),
+    }
+
+
+# Ao longo do tempo: (chave, rótulo, data de cada projeto que entra na conta).
+INDICADORES_TEMPO = [
+    ('entradas', 'Entradas no SIG', lambda p, hoje: p.data_ent_sig),
+    ('aprovacoes', 'Aprovações institucionais', lambda p, hoje: p.data_aprovacao_inst),
+    ('iniciadas', 'Coletas iniciadas',
+     lambda p, hoje: p.inicio_coleta if _coleta_iniciada(p, hoje) else None),
+    ('encerradas', 'Coletas encerradas',
+     lambda p, hoje: p.fim_coleta if p.fim_coleta and p.fim_coleta < hoje else None),
+    ('andamento', 'Estudos em andamento',
+     lambda p, hoje: p.inicio_coleta if _coleta_iniciada(p, hoje) and (not p.fim_coleta or p.fim_coleta >= hoje)
+     else None),
+]
+ROTULOS_PERIODO = {
+    'trimestre': ['1º tri', '2º tri', '3º tri', '4º tri'],
+    'bimestre': ['jan–fev', 'mar–abr', 'mai–jun', 'jul–ago', 'set–out', 'nov–dez'],
+}
+MESES_PERIODO = {'trimestre': 3, 'bimestre': 2}
+NOTAS_TEMPO = {
+    'iniciadas': 'Pela data de início da coleta que já passou.',
+    'encerradas': 'Pela data de fim da coleta que já passou.',
+    'andamento': 'Coleta iniciada e sem encerramento, contada pela data de início da coleta.',
+}
+
+
+def ao_longo_do_tempo(projetos, ano, hoje):
+    """Entradas, aprovações e coletas por ano, ou por trimestre/bimestre de `ano`."""
+    datas = {
+        chave: [d for d in (data_fn(p, hoje) for p in projetos) if d]
+        for chave, _, data_fn in INDICADORES_TEMPO
+    }
+    anos_com_dado = {d.year for lista in datas.values() for d in lista}
+    anos = list(range(min(anos_com_dado), max(max(anos_com_dado), hoje.year) + 1)) if anos_com_dado else []
+
+    visoes = {}
+    for chave, rotulo, _ in INDICADORES_TEMPO:
+        por_ano = Counter(d.year for d in datas[chave])
+        s = serie_ordenada(por_ano, anos)
+        s['labels'] = [str(a) for a in anos]
+        visoes[(chave, 'ano')] = visao(
+            s, f'{rotulo} por ano', orientacao='v', nota=NOTAS_TEMPO.get(chave, ''),
+            rodape=f'Total: {milhar(sum(s["values"]))}' if anos else '',
+        )
+        for gr, meses in MESES_PERIODO.items():
+            valores = [0] * len(ROTULOS_PERIODO[gr])
+            for d in datas[chave]:
+                if d.year == ano:
+                    valores[(d.month - 1) // meses] += 1
+            atual = (hoje.month - 1) // meses if ano == hoje.year else None
+            rotulos = [r + (' (em curso)' if i == atual else '') for i, r in enumerate(ROTULOS_PERIODO[gr])]
+            visoes[(chave, gr)] = visao(
+                {'labels': rotulos, 'values': valores},
+                f'{rotulo} por {gr} de {ano}', orientacao='v', destaque=atual,
+                nota=' '.join(filter(None, [NOTAS_TEMPO.get(chave, ''),
+                                            'Período em curso em laranja.' if atual is not None else ''])),
+                rodape=f'Total em {ano}: {milhar(sum(valores))}',
+            )
+    return grafico(
+        [
+            controle('indicador', 'Indicador', [(c, r) for c, r, _ in INDICADORES_TEMPO], padrao='aprovacoes'),
+            controle('periodo', 'Agrupar por', [('ano', 'ano'), ('trimestre', 'trimestre'), ('bimestre', 'bimestre')],
+                     antes='por'),
         ],
-    }
-
-
-def fluxo_por_ano(projetos, hoje):
-    """Entradas no SIG, aprovações institucionais e coletas iniciadas em cada ano."""
-    contagens = {
-        'Entradas no SIG': Counter(p.data_ent_sig.year for p in projetos if p.data_ent_sig),
-        'Aprovações': Counter(p.data_aprovacao_inst.year for p in projetos if p.data_aprovacao_inst),
-        'Coletas iniciadas': Counter(
-            p.inicio_coleta.year for p in projetos if p.inicio_coleta and p.inicio_coleta <= hoje
-        ),
-    }
-    anos_com_dado = set().union(*contagens.values())
-    if not anos_com_dado:
-        return {'labels': [], 'series': []}
-    anos = list(range(min(anos_com_dado), max(max(anos_com_dado), hoje.year) + 1))
-    return {
-        'labels': [str(a) for a in anos],
-        'series': [{'label': rotulo, 'values': [c[a] for a in anos]} for rotulo, c in contagens.items()],
-    }
+        visoes,
+    )
 
 
 def _instituicao(nome):
@@ -316,15 +346,99 @@ def _instituicao(nome):
     return nome
 
 
-def perfil_cadastro(projetos):
-    """Unidades do hospital envolvidas e instituições proponentes (todos os projetos)."""
-    return {
-        'unidades': contar(projetos, lambda p: p.unidades, limite=LIMITE_UNIDADES),
-        'total_unidades': len({u for p in projetos for u in p.unidades}),
-        'instituicoes': serie_com_outros(
-            Counter(_instituicao(p.instituicao_proponente) for p in projetos), LIMITE_INSTITUICOES
-        ),
+# Pares sim/não: (chave, título, valor de cada projeto, rótulo do sim, rótulo do não).
+PARES = [
+    ('tecnologico', 'Desenvolvimento tecnológico', lambda p: p.desenvolvimento_tecnologico == 'sim',
+     'Desenvolvimento tecnológico', 'Sem desenv. tecnológico'),
+    ('multicentrico', 'Multicêntrico ou unicêntrico', lambda p: p.multicentrico, 'Multicêntrico', 'Unicêntrico'),
+    ('outro_hu', 'Com outro HU da rede Ebserh', lambda p: p.envolve_outro_hu, 'Com outro HU', 'Somente o HU'),
+    ('integracao', 'Integração HU–IES', lambda p: p.parceria_HUB_UNB, 'Com integração', 'Sem integração'),
+    ('hu_proponente', 'HU proponente', lambda p: p.hub_proponente, 'Proposto pelo HU', 'Por outra instituição'),
+    ('metodologia', 'Metodologia', _eh_intervencao, 'Intervenção', 'Observacional'),
+]
+SEM_INFORMACAO = 'Sem informação'
+
+
+def _serie_par(projetos, valor_fn, rotulo_sim, rotulo_nao):
+    par = par_sim_nao(projetos, valor_fn, rotulo_sim, rotulo_nao)
+    s = {'labels': [rotulo_sim, rotulo_nao], 'values': [par['sim'], par['nao']]}
+    if par['sem_info']:
+        s['labels'].append(SEM_INFORMACAO)
+        s['values'].append(par['sem_info'])
+    nota = f'{par["pct_sim"]}% {rotulo_sim.lower()}, entre os que têm a informação.' if par['pct_sim'] is not None else ''
+    return s if any(s['values']) else {'labels': [], 'values': []}, nota
+
+
+def perfil_projetos(projetos, ano, hoje, tem):
+    """Distribuição dos projetos por dimensão, nas aprovadas em `ano` ou em todos.
+
+    `tem`: campos que já têm dado (dimensões sem dado ficam de fora)."""
+    recortes = {
+        'ano': ('aprovadas em', [p for p in aprovados(projetos) if p.data_aprovacao_inst.year == ano]),
+        'todos': ('todos os projetos', projetos),
     }
+
+    def dimensoes(lista):
+        multicentricos = [p for p in lista if p.multicentrico]
+        unidades = contar(lista, lambda p: p.unidades, limite=LIMITE_UNIDADES)
+        total_unidades = len({u for p in lista for u in p.unidades})
+        d = [
+            ('situacao', 'Situação dos estudos', 'Estudos', situacao_estudos(lista, hoje),
+             'Concluído: fim da coleta já passou. Em tramitação: ainda sem aprovação institucional.'),
+            ('tipo', 'Tipo de pesquisa', 'Estudos',
+             contar(lista, lambda p: [p.tipo_pesq or NAO_INFORMADO], limite=10), ''),
+            ('classificacao', 'Classificação institucional', 'Estudos', contar(lista, lambda p: p.classificacoes),
+             'Um projeto pode ter mais de uma classificação.'),
+            ('linhas', 'Linhas de pesquisa', 'Estudos',
+             contar(lista, lambda p: parse_linhas_pesquisa(p.linhas_pesq), limite=12),
+             'As 12 mais frequentes. Um projeto pode ter várias linhas.'),
+        ]
+        if tem.get('niveis'):
+            d.append(('niveis', 'Níveis acadêmicos', 'Estudos', contar(lista, lambda p: p.niveis_academicos),
+                      'Pelo subtipo de pesquisa, quando informado; sem ele, o grupo que o tipo de pesquisa '
+                      'indica ("sem detalhe").'))
+        for chave, titulo, valor_fn, sim, nao in PARES:
+            s, nota = _serie_par(lista, valor_fn, sim, nao)
+            d.append((chave, titulo, 'Características', s, nota))
+        d.append(('fomento', 'Tipo de fomento', 'Financiamento',
+                  contar(lista, lambda p: [p.tipo_fomento or NAO_INFORMADO], limite=10), ''))
+        d.append(('instituicoes', 'Instituição proponente', 'Instituições',
+                  serie_com_outros(Counter(_instituicao(p.instituicao_proponente) for p in lista),
+                                   LIMITE_INSTITUICOES),
+                  'Quem propôs o estudo.'))
+        d.append(('unidades', 'Unidades do hospital envolvidas', 'Instituições', unidades,
+                  f'As {len(unidades["labels"])} que mais aparecem, de {total_unidades} unidades.'
+                  if total_unidades else ''))
+        if tem.get('parceiros'):
+            d.append(('parceiros', 'Hospitais parceiros', 'Instituições',
+                      serie_com_outros(Counter(h for p in multicentricos for h in p.hospitais_parceiros),
+                                       LIMITE_PARCEIROS),
+                      'Outros hospitais nos estudos multicêntricos.'))
+        if tem.get('papel_hub'):
+            d.append(('papel_hub', 'Papel do HUB nos multicêntricos', 'Instituições',
+                      contar(multicentricos, lambda p: [p.papel_hub]),
+                      'Coordenador, coparticipante ou participante.'))
+        return d
+
+    visoes, opcoes = {}, None
+    for recorte, (texto, lista) in recortes.items():
+        dims = dimensoes(lista)
+        if opcoes is None:
+            opcoes = [(chave, titulo, grupo) for chave, titulo, grupo, _, _ in dims]
+        sufixo = f'{texto} {ano}' if recorte == 'ano' else texto
+        for chave, titulo, _, s, nota in dims:
+            visoes[(chave, recorte)] = visao(
+                s, f'{titulo}: {sufixo}', nota=nota,
+                rodape=f'{milhar(len(lista))} projetos no recorte.',
+            )
+    return grafico(
+        [
+            controle('dimensao', 'Dimensão', opcoes),
+            controle('recorte', 'Recorte', [('ano', f'aprovadas em {ano}'), ('todos', 'todos os projetos')],
+                     antes='entre'),
+        ],
+        visoes,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -353,6 +467,31 @@ def mais_indicadores(projetos, hoje, meses_sem_parecer=MESES_SEM_PARECER_CEP):
     pessoas = Counter(
         _faixa(n, FAIXAS_PROJETOS_POR_PESSOA, inclusivo=True) for n in projetos_por_pessoa.values()
     )
+    maximo = max(projetos_por_pessoa.values(), default=0)
+    tecnologicos = [p for p in projetos if p.desenvolvimento_tecnologico == 'sim']
+
+    # Gráfico "Equipe e execução": (chave, título, série, nota).
+    dimensoes = [
+        ('especialidades', 'Estudos por especialidade',
+         contar(projetos, lambda p: [p.especialidade_proponente], limite=10),
+         'As 10 especialidades proponentes com mais estudos.'),
+        ('tecnologico', 'Desenvolvimento tecnológico por especialidade',
+         contar(tecnologicos, lambda p: [p.especialidade_proponente], limite=8),
+         f'{len(tecnologicos)} projetos de desenvolvimento tecnológico, todos os anos.'),
+        ('duracao', 'Duração planejada da coleta',
+         serie_ordenada(duracoes, [r for r, _ in FAIXAS_DURACAO_COLETA]),
+         'Do início ao fim da coleta informados no cadastro.'),
+        ('pessoas', 'Pessoas por número de projetos',
+         serie_ordenada(pessoas, [r for r, _ in FAIXAS_PROJETOS_POR_PESSOA]),
+         f'{milhar(len(projetos_por_pessoa))} pessoas nas equipes; quem está em mais projetos '
+         f'participa de {maximo}.'),
+    ]
+    if any(p.vinculos for p in projetos):
+        dimensoes.append(('vinculos', 'Equipe por tipo de vínculo', contar(projetos, lambda p: p.vinculos),
+                          'Projetos com pelo menos uma pessoa de cada vínculo (sem os "não informado").'))
+    opcoes = [(chave, titulo) for chave, titulo, _, _ in dimensoes]
+    visoes = {(chave,): visao(s, titulo, nota=nota) for chave, titulo, s, nota in dimensoes}
+
     return {
         'etica': {
             'com_parecer': sum(1 for p in projetos if p.parecer_cep == 'sim' or p.data_parecer_cep),
@@ -367,18 +506,10 @@ def mais_indicadores(projetos, hoje, meses_sem_parecer=MESES_SEM_PARECER_CEP):
             'coleta_encerrada': sum(encerradas.values()),
             'em_andamento': len(em_andamento(projetos, hoje)),
         },
-        'encerradas_por_ano': serie_ordenada(encerradas, sorted(encerradas)),
-        'duracao_coleta': serie_ordenada(duracoes, [r for r, _ in FAIXAS_DURACAO_COLETA]),
-        'tecnologico_por_especialidade': contar(
-            [p for p in projetos if p.desenvolvimento_tecnologico == 'sim'],
-            lambda p: [p.especialidade_proponente], limite=8,
-        ),
-        'tecnologicos': sum(1 for p in projetos if p.desenvolvimento_tecnologico == 'sim'),
-        'especialidades': contar(projetos, lambda p: [p.especialidade_proponente], limite=10),
-        'vinculos': contar(projetos, lambda p: p.vinculos),
-        'pessoas_por_projetos': serie_ordenada(pessoas, [r for r, _ in FAIXAS_PROJETOS_POR_PESSOA]),
+        'tecnologicos': len(tecnologicos),
         'pessoas': len(projetos_por_pessoa),
-        'maximo_projetos_pessoa': max(projetos_por_pessoa.values(), default=0),
+        'maximo_projetos_pessoa': maximo,
+        'grafico': grafico([controle('dimensao', 'Dimensão', opcoes)], visoes),
     }
 
 
@@ -422,11 +553,6 @@ def tempo_entre_marcos(projetos, hoje):
             'nome': nome, 'n': len(tempos), 'fora_de_ordem': fora,
             'mediana': mediana(tempos), 'p90': percentil(tempos, 90),
         })
-    por_ano = defaultdict(list)
-    for p in projetos:
-        if p.data_ent_sig and p.data_aprovacao_inst and p.data_aprovacao_inst >= p.data_ent_sig:
-            por_ano[p.data_aprovacao_inst.year].append(dias_uteis(p.data_ent_sig, p.data_aprovacao_inst))
-    anos = sorted(por_ano)
     return {
         'marcos': linhas,
         'kpis': {
@@ -439,8 +565,40 @@ def tempo_entre_marcos(projetos, hoje):
             'mediana_inicio': linhas[4]['mediana'],
             'medidos_inicio': linhas[4]['n'],
         },
-        'por_ano': {'labels': [str(a) for a in anos], 'values': [mediana(por_ano[a]) for a in anos]},
+        'grafico': tempo_por_ano(projetos, hoje),
     }
+
+
+MEDIDAS_TEMPO = [('mediana', 'Mediana', mediana), ('p90', 'P90', lambda v: percentil(v, 90))]
+
+
+def tempo_por_ano(projetos, hoje):
+    """Mediana ou P90 de cada intervalo de `MARCOS`, pelo ano da data final."""
+    visoes = {}
+    for i, (nome, inicio, fim) in enumerate(MARCOS):
+        por_ano = defaultdict(list)
+        for p in projetos:
+            a, b = getattr(p, inicio), getattr(p, fim)
+            if a and b and a <= b <= hoje:
+                por_ano[b.year].append(dias_uteis(a, b))
+        anos = sorted(por_ano)
+        n = sum(len(v) for v in por_ano.values())
+        for medida, rotulo, fn in MEDIDAS_TEMPO:
+            visoes[(medida, str(i))] = visao(
+                {'labels': [str(a) for a in anos], 'values': [fn(por_ano[a]) for a in anos]},
+                f'{rotulo} de {nome}, por ano', formato='dias', orientacao='v',
+                nota='Dias úteis, pelo ano da segunda data. P90: 9 em cada 10 estudos levaram até esse tempo.'
+                if medida == 'p90' else 'Dias úteis, pelo ano da segunda data.',
+                rodape=f'{milhar(n)} estudos medidos.' if n else '',
+            )
+    return grafico(
+        [
+            controle('medida', 'Medida', [(m, r) for m, r, _ in MEDIDAS_TEMPO]),
+            controle('etapa', 'Etapa', [(str(i), nome) for i, (nome, _, _) in enumerate(MARCOS)],
+                     antes='de', depois='por ano', padrao='2'),
+        ],
+        visoes,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -458,10 +616,26 @@ def financeiro(projetos, itens_orcamento):
     for item in itens:
         por_projeto[item.projeto_id].append(item)
 
-    por_fonte, por_tipo = Counter(), Counter()
-    for item in itens:
-        por_fonte[item.fonte] += item.valor
-        por_tipo[projeto_por_id[item.projeto_id].tipo_pesq or NAO_INFORMADO] += item.valor
+    agrupamentos = [  # (chave, rótulo, grupo de cada item)
+        ('fonte', 'fonte', lambda item: item.fonte or NAO_INFORMADO),
+        ('tipo', 'tipo de estudo', lambda item: projeto_por_id[item.projeto_id].tipo_pesq or NAO_INFORMADO),
+        ('provedor', 'provedor', lambda item: projeto_por_id[item.projeto_id].provedor_fomento or NAO_INFORMADO),
+    ]
+    visoes = {}
+    for chave, rotulo, grupo_fn in agrupamentos:
+        valor, estudos = Counter(), defaultdict(set)
+        for item in itens:
+            valor[grupo_fn(item)] += item.valor
+            estudos[grupo_fn(item)].add(item.projeto_id)
+        visoes[('valor', chave)] = visao(
+            serie(valor), f'Orçamento por {rotulo}', formato='brl',
+            nota='Soma do valor de orçamento informado em cada estudo.',
+        )
+        visoes[('estudos', chave)] = visao(
+            serie(Counter({g: len(ids) for g, ids in estudos.items()})), f'Estudos com orçamento por {rotulo}',
+            nota='Estudos com orçamento informado. Um estudo com mais de uma fonte conta em cada uma.'
+            if chave == 'fonte' else 'Estudos com orçamento informado.',
+        )
 
     totais = {pid: _soma(lista) for pid, lista in por_projeto.items()}
     maiores = sorted(
@@ -493,11 +667,13 @@ def financeiro(projetos, itens_orcamento):
             'com_orcamento': len(totais),
             'total_estudos': len(projetos),
         },
-        'barras': {
-            'fonte': serie(por_fonte),
-            'tipo': serie(por_tipo),
-            'provedores': contar(projetos, lambda p: [p.provedor_fomento]),
-        },
+        'grafico': grafico(
+            [
+                controle('medida', 'Medida', [('valor', 'Orçamento em R$'), ('estudos', 'Estudos com orçamento')]),
+                controle('agrupamento', 'Agrupar por', [(c, r) for c, r, _ in agrupamentos], antes='por'),
+            ],
+            visoes,
+        ),
         'faixas': [
             {
                 'faixa': rotulo, 'estudos': faixas_estudos[rotulo], 'soma': faixas_somas[rotulo],
@@ -548,7 +724,7 @@ def relatorios(projetos, hoje, ciclo_meses=12):
         'janela_vencidos': JANELA_VENCIDOS_RELATORIO,
         'janela_lista': JANELA_LISTA_RELATORIO,
         'ciclo_meses': ciclo_meses,
-        'por_tipo': serie(Counter(r['tipo'] for r in a_vencer)),
+        'grafico': _grafico_relatorios(previstos),
         'lista': [
             {
                 'codigo': r['projeto'].sig_id_projeto,
@@ -563,3 +739,33 @@ def relatorios(projetos, hoje, ciclo_meses=12):
             for r in lista
         ],
     }
+
+
+FAIXAS_PRAZO_RELATORIO = [  # (rótulo, dias até o vencimento, até)
+    (f'Venceram há até {JANELA_VENCIDOS_RELATORIO} d', -1),
+    ('Vencem em até 30 d', 30),
+    ('Em 31 a 90 d', 90),
+    ('Em 91 a 180 d', 180),
+]
+
+
+def _grafico_relatorios(previstos):
+    """Relatórios por tipo ou por prazo (vencidos há até 30 dias e os que vencem em até 180)."""
+    por_prazo = Counter(_faixa(r['faltam'], [(rotulo, ate) for rotulo, ate in FAIXAS_PRAZO_RELATORIO],
+                               inclusivo=True) for r in previstos)
+    vazio = not previstos
+    nota = (f'Vencem nos próximos {max(JANELAS_RELATORIO)} dias ou venceram há até '
+            f'{JANELA_VENCIDOS_RELATORIO}.')
+    return grafico(
+        [controle('agrupamento', 'Agrupar por', [('tipo', 'tipo'), ('prazo', 'prazo')], antes='por')],
+        {
+            ('tipo',): visao(serie(Counter(r['tipo'] for r in previstos)), 'Relatórios previstos por tipo',
+                             nota=nota),
+            ('prazo',): visao(
+                {'labels': [], 'values': []} if vazio
+                else serie_ordenada(por_prazo, [r for r, _ in FAIXAS_PRAZO_RELATORIO]),
+                'Relatórios previstos por prazo', nota=nota,
+            ),
+        },
+        inicio='Relatórios previstos',
+    )

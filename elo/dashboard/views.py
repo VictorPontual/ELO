@@ -36,7 +36,6 @@ def _tem_dado(projetos):
     return {
         'parceiros': any(p.hospitais_parceiros for p in projetos),
         'papel_hub': any(p.papel_hub for p in projetos),
-        'vinculos': any(p.vinculos for p in projetos),
         'niveis': any(p.niveis_academicos for p in projetos),
     }
 
@@ -63,24 +62,16 @@ def dashboard(request):
     if anos_disponiveis and ano_selecionado not in anos_disponiveis:
         ano_selecionado = ano_padrao
 
-    painel = indicadores.painel(dados.projetos, ano_selecionado, hoje)
-    perfil = indicadores.perfil_cadastro(dados.projetos)
+    tem = _tem_dado(dados.projetos)
     context = {
         'aba': 'painel',
         **contexto_retrato,
-        'tem': _tem_dado(dados.projetos),
         'anos_disponiveis': anos_disponiveis,
         'ano_selecionado': ano_selecionado,
-        'ano_atual': hoje.year,
-        'kpis': painel['kpis'],
-        'pares': painel['pares'],
-        'total_unidades': perfil['total_unidades'],
+        'kpis': indicadores.painel(dados.projetos, ano_selecionado, hoje),
         'charts': {
-            'periodo': painel['periodo'],
-            **painel['barras'],
-            'fluxo': indicadores.fluxo_por_ano(dados.projetos, hoje),
-            'unidades': perfil['unidades'],
-            'instituicoes': perfil['instituicoes'],
+            'tempo': indicadores.ao_longo_do_tempo(dados.projetos, ano_selecionado, hoje),
+            'perfil': indicadores.perfil_projetos(dados.projetos, ano_selecionado, hoje, tem),
         },
     }
     return render(request, 'dashboard/dashboard.html', context)
@@ -95,14 +86,8 @@ def mais_indicadores(request):
     context = {
         'aba': 'mais',
         **contexto_retrato,
-        'tem': _tem_dado(dados.projetos),
         **mais,
-        'charts': {
-            chave: mais[chave] for chave in (
-                'vinculos', 'especialidades', 'encerradas_por_ano', 'duracao_coleta',
-                'tecnologico_por_especialidade', 'pessoas_por_projetos',
-            )
-        },
+        'charts': {'equipe': mais['grafico']},
     }
     return render(request, 'dashboard/mais.html', context)
 
@@ -117,7 +102,7 @@ def tempo_por_etapa(request):
         **contexto_retrato,
         **filtro,
         'marcos': marcos,
-        'charts': {'tempo_por_ano': marcos['por_ano']},
+        'charts': {'tempo': marcos['grafico']},
     }
     return render(request, 'dashboard/tempo.html', context)
 
@@ -132,7 +117,7 @@ def financeiro(request):
         **contexto_retrato,
         **filtro,
         **fin,
-        'charts': fin['barras'],
+        'charts': {'orcamento': fin['grafico']},
     }
     return render(request, 'dashboard/financeiro.html', context)
 
@@ -147,6 +132,6 @@ def relatorios(request):
         'aba': 'relatorios',
         **contexto_retrato,
         **rel,
-        'charts': {'por_tipo': rel['por_tipo']},
+        'charts': {'relatorios': rel['grafico']},
     }
     return render(request, 'dashboard/relatorios.html', context)
