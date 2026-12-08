@@ -73,6 +73,110 @@ header nav ul li .logout-button:hover {
     background: none;
 }
 
+/* Botão do menu: só aparece em tela estreita, e só com JS (sem JS o menu fica aberto). */
+.menu-botao {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 6px;
+    background: transparent;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+}
+
+.menu-botao::before {
+    content: '';
+    width: 1rem;
+    height: 2px;
+    background: currentColor;
+    box-shadow: 0 -5px 0 currentColor, 0 5px 0 currentColor;
+}
+
+.menu-botao[aria-expanded="true"]::before {
+    box-shadow: none;
+}
+
+.menu-botao:hover,
+.menu-botao:focus-visible {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+header nav a:focus-visible,
+header nav button:focus-visible {
+    outline: 2px solid #3498db;
+    outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+    header nav ul {
+        gap: 1.25rem;
+    }
+}
+
+@media (max-width: 900px) {
+    header nav {
+        flex-wrap: wrap;
+        padding: 0 1rem;
+        row-gap: 0.75rem;
+    }
+
+    header nav.menu-recolhivel .menu-botao {
+        display: inline-flex;
+    }
+
+    header nav ul {
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    header nav.menu-recolhivel ul:not(.aberto) {
+        display: none;
+    }
+
+    header nav ul li {
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    header nav ul li a,
+    header nav ul li .logout-button,
+    header nav ul li.menu-usuario {
+        display: block;
+        width: 100%;
+        padding: 0.7rem 0;
+        text-align: left;
+        line-height: 1.4;
+    }
+
+    header nav ul li.menu-usuario {
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    main {
+        padding: 1rem;
+    }
+
+    /* Tabela larga rola de lado dentro dela, sem alargar a página. As que já
+       estão num invólucro com rolagem (.table-wrapper) continuam como tabela. */
+    main table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    main .table-wrapper table {
+        display: table;
+    }
+
+    .container {
+        padding: 1rem;
+    }
+}
+
 main {
     flex: 1;
     max-width: 1200px;

@@ -14,7 +14,8 @@
             <div class="logo">
                 <a href="/">ELO</a>
             </div>
-            <ul>
+            <button type="button" class="menu-botao" aria-expanded="false" aria-controls="menu-principal" hidden>Menu</button>
+            <ul id="menu-principal">
                 {% if user.is_authenticated %}
                     {% if 'projetos' in areas_visiveis %}
                     <li><a href="{% url 'lista_projetos' %}">Projetos</a></li>
@@ -37,7 +38,7 @@
                     {% if user.is_superuser %}
                     <li><a href="{% url 'gerenciar_acessos' %}">Acessos</a></li>
                     {% endif %}
-                    <li>Olá, {{ user.get_full_name|default:user.username }}</li>
+                    <li class="menu-usuario">Olá, {{ user.get_full_name|default:user.username }}</li>
                     <li>
                         <form method="post" action="{% url 'logout' %}" class="logout-form">
                             {% csrf_token %}

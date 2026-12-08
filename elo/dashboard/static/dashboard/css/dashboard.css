@@ -33,6 +33,12 @@ body {
     gap: 1.2rem;
 }
 
+/* Itens de grade não encolhem abaixo do conteúdo por padrão: sem isto, uma
+   lista com texto longo (ex.: "Dados de") alarga a página no celular. */
+.dashboard-page > * {
+    min-width: 0;
+}
+
 .dashboard-hero {
     background: linear-gradient(120deg, #17304a 0%, #284f72 54%, #2f716d 100%);
     color: #f7fbff;
