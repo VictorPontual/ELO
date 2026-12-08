@@ -1,5 +1,27 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // Mobile menu toggle (if needed later)
+    // Menu recolhível em tela estreita (o CSS só esconde a lista quando a
+    // classe menu-recolhivel está no nav, então sem JS o menu fica aberto).
+    const nav = document.querySelector('header nav');
+    const botaoMenu = nav && nav.querySelector('.menu-botao');
+    const listaMenu = nav && nav.querySelector('#menu-principal');
+    if (botaoMenu && listaMenu) {
+        nav.classList.add('menu-recolhivel');
+        botaoMenu.hidden = false;
+        const abrirMenu = function (aberto) {
+            listaMenu.classList.toggle('aberto', aberto);
+            botaoMenu.setAttribute('aria-expanded', String(aberto));
+        };
+        botaoMenu.addEventListener('click', function () {
+            abrirMenu(botaoMenu.getAttribute('aria-expanded') !== 'true');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && botaoMenu.getAttribute('aria-expanded') === 'true') {
+                abrirMenu(false);
+                botaoMenu.focus();
+            }
+        });
+    }
+
     console.log('ELO System loaded');
     
     // Add active class to current nav item

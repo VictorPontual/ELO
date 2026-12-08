@@ -47,45 +47,7 @@
             <div><dt>Projetos sem classificação institucional</dt><dd>{{ etica.sem_classificacao }}</dd></div>
         </dl>
     </article>
-    <article class="chart-card">
-        <h3>Desenvolvimento tecnológico por especialidade</h3>
-        <p>Especialidades com mais projetos de desenvolvimento tecnológico</p>
-        <div class="grafico"><canvas data-serie="tecnologico_por_especialidade"></canvas></div>
-    </article>
+    {% include "dashboard/_grafico_dinamico.html" with chave="equipe" %}
 </section>
 
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Coletas encerradas por ano</h3>
-        <p>Pela data de fim da coleta informada no cadastro</p>
-        <div class="grafico"><canvas data-colunas="encerradas_por_ano"></canvas></div>
-    </article>
-    <article class="chart-card">
-        <h3>Duração planejada da coleta</h3>
-        <p>Do início ao fim da coleta informados no cadastro</p>
-        <div class="grafico"><canvas data-serie="duracao_coleta"></canvas></div>
-    </article>
-</section>
-
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Estudos por especialidade (primeiras)</h3>
-        <div class="grafico"><canvas data-serie="especialidades"></canvas></div>
-    </article>
-    <article class="chart-card">
-        <h3>Pessoas por número de projetos</h3>
-        <p>{{ pessoas }} pessoas nas equipes; quem está em mais projetos participa de {{ maximo_projetos_pessoa }}</p>
-        <div class="grafico"><canvas data-serie="pessoas_por_projetos"></canvas></div>
-    </article>
-</section>
-
-{% if tem.vinculos %}
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Equipe por tipo de vínculo</h3>
-        <p>Projetos com pelo menos uma pessoa de cada vínculo (sem os "não informado")</p>
-        <div class="grafico"><canvas data-serie="vinculos"></canvas></div>
-    </article>
-</section>
-{% endif %}
 {% endblock %}

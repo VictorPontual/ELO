@@ -31,36 +31,30 @@
     </article>
 </section>
 
-<section class="card-grid">
-    <article class="chart-card">
-        <h3>Tempo até a aprovação, por ano</h3>
-        <p>Mediana em dias úteis da entrada no SIG até a aprovação institucional, pelo ano da aprovação</p>
-        <div class="grafico"><canvas data-colunas="tempo_por_ano" data-formato="dias"></canvas></div>
-    </article>
+{% include "dashboard/_grafico_dinamico.html" with chave="tempo" alto=True %}
 
-    <article class="table-card">
-        <header>
-            <h3>Tempo entre as datas do cadastro</h3>
-            <p>Dias úteis. "Fora de ordem": a segunda data vem antes da primeira e o estudo não entra na conta (no início da coleta, a data informada costuma ser a prevista).</p>
-        </header>
-        <div class="table-wrapper">
-            <table class="tabela-auto">
-                <thead>
-                    <tr><th>Intervalo</th><th class="n">Estudos</th><th class="n">Mediana</th><th class="n">P90</th><th class="n">Fora de ordem</th></tr>
-                </thead>
-                <tbody>
-                    {% for m in marcos.marcos %}
-                    <tr>
-                        <td>{{ m.nome }}</td>
-                        <td class="n">{{ m.n }}</td>
-                        <td class="n">{{ m.mediana|dias }}</td>
-                        <td class="n">{{ m.p90|dias }}</td>
-                        <td class="n{% if m.fora_de_ordem > m.n %} ruim{% endif %}">{{ m.fora_de_ordem }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </article>
-</section>
+<article class="table-card">
+    <header>
+        <h3>Tempo entre as datas do cadastro</h3>
+        <p>Dias úteis. "Fora de ordem": a segunda data vem antes da primeira e o estudo não entra na conta (no início da coleta, a data informada costuma ser a prevista).</p>
+    </header>
+    <div class="table-wrapper">
+        <table class="tabela-auto">
+            <thead>
+                <tr><th>Intervalo</th><th class="n">Estudos</th><th class="n">Mediana</th><th class="n">P90</th><th class="n">Fora de ordem</th></tr>
+            </thead>
+            <tbody>
+                {% for m in marcos.marcos %}
+                <tr>
+                    <td>{{ m.nome }}</td>
+                    <td class="n">{{ m.n }}</td>
+                    <td class="n">{{ m.mediana|dias }}</td>
+                    <td class="n">{{ m.p90|dias }}</td>
+                    <td class="n{% if m.fora_de_ordem > m.n %} ruim{% endif %}">{{ m.fora_de_ordem }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</article>
 {% endblock %}

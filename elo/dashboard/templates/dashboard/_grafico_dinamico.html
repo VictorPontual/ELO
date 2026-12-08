@@ -1,0 +1,15 @@
+{# Card de gráfico dinâmico: o dashboard.js monta a frase com os controles a partir de charts[chave]. #}
+<article class="chart-card gd" data-grafico="{{ chave }}">
+    <header class="gd-cabecalho">
+        <h3 class="gd-oculto" data-titulo aria-live="polite"></h3>
+        <div class="gd-frase" role="group" aria-label="Escolha o que o gráfico mostra"></div>
+        <p class="gd-nota" data-nota hidden></p>
+    </header>
+    <div class="grafico{% if alto %} grafico-alto{% endif %}"><canvas role="img"></canvas></div>
+    <p class="vazio" hidden>Sem dados para essa escolha. Troque uma das opções do título.</p>
+    <p class="rodape" data-rodape hidden></p>
+    <details class="gd-tabela">
+        <summary>Ver os números</summary>
+        <div class="table-wrapper"><table><thead><tr><th></th><th class="n">Valor</th></tr></thead><tbody></tbody></table></div>
+    </details>
+</article>
