@@ -680,3 +680,78 @@ class TelasFase2Tests(TestCase):
                  'assunto_relatorio': 'c', 'mensagem_relatorio': 'd', 'email_nis': 'nis@exemplo.org'}
         self.client.post(reverse('ajustes'), dados)
         self.assertEqual(ConfiguracaoAlertas.carregar().email_nis, 'nis@exemplo.org')
+
+
+# --- Fase 3: vínculo no pesquisador, ORCID e Bolsista ---
+
+class MigracaoVinculoTests(TransactionTestCase):
+    antes = [('projetos', '0033_remover_fomento_unico_hub_proponente'), ('contas', '0024_seed_acessos_existentes')]
+    depois = [('projetos', '0036_remover_vinculo_da_participacao')]
+
+    def test_pesquisador_recebe_o_vinculo_mais_recente(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.antes)
+        apps = executor.loader.project_state(self.antes).apps
+        User_ = apps.get_model('auth', 'User')
+        Pesq = apps.get_model('contas', 'Pesquisador')
+        Projeto_ = apps.get_model('projetos', 'Projeto')
+        Vinculo = apps.get_model('projetos', 'VinculoPesquisador')
+        Part = apps.get_model('projetos', 'Participacao')
+        ana = Pesq.objects.create(user=User_.objects.create(username='ana'))
+        beto = Pesq.objects.create(user=User_.objects.create(username='beto'))
+        caio = Pesq.objects.create(user=User_.objects.create(username='caio'))
+        for nome in ('Não informado', 'Graduando', 'Servidor HUB', 'Colaborador antigo'):
+            Vinculo.objects.create(nome_vinculo=nome)
+        velho = Projeto_.objects.create(sig_id_projeto='V', titulo='V', data_ent_sig=date(2020, 1, 1))
+        novo = Projeto_.objects.create(sig_id_projeto='N', titulo='N', data_ent_sig=date(2025, 1, 1))
+        sem_data = Projeto_.objects.create(sig_id_projeto='S', titulo='S')
+        Part.objects.create(pesquisador=ana, projeto=velho, vinculo_id='Graduando')
+        Part.objects.create(pesquisador=ana, projeto=novo, vinculo_id='Servidor HUB')
+        Part.objects.create(pesquisador=ana, projeto=sem_data, vinculo_id='Colaborador antigo')
+        Part.objects.create(pesquisador=beto, projeto=novo, vinculo_id='Não informado')
+        Part.objects.create(pesquisador=beto, projeto=velho, vinculo_id='Colaborador antigo')
+        Part.objects.create(pesquisador=caio, projeto=novo, vinculo_id='Não informado')
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(self.depois)
+        apps = executor.loader.project_state(self.depois).apps
+        Pesq = apps.get_model('contas', 'Pesquisador')
+        Vinculo = apps.get_model('projetos', 'VinculoPesquisador')
+
+        vinculos = dict(Pesq.objects.values_list('user__username', 'vinculo_id'))
+        self.assertEqual(vinculos, {'ana': 'Servidor HUB', 'beto': 'Colaborador antigo', 'caio': None})
+        self.assertFalse(Vinculo.objects.filter(pk='Não informado').exists())
+        self.assertTrue(Vinculo.objects.get(pk='Servidor HUB').conta_como_membro_hu)
+        self.assertFalse(Vinculo.objects.get(pk='Colaborador antigo').conta_como_membro_hu)
+        self.assertEqual(apps.get_model('projetos', 'Participacao').objects.count(), 6)
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+
+class EquipeFase3Tests(TestCase):
+    def test_participacao_sem_vinculo_e_bolsista(self):
+        from .forms import ParticipacaoForm
+        form = ParticipacaoForm()
+        self.assertNotIn('vinculo', form.fields)
+        self.assertIn('Bolsista', [f.pk for f in form.fields['funcao'].queryset])
+
+    def test_tela_do_projeto_mostra_o_vinculo_da_pessoa(self):
+        from django.contrib.auth.models import User
+        from django.urls import reverse
+        from contas.models import Pesquisador
+        from .models import Participacao, VinculoPesquisador
+        admin = User.objects.create_superuser('adm4', 'adm4@exemplo.org', 'x')
+        self.client.force_login(admin)
+        vinc = VinculoPesquisador.objects.get_or_create(nome_vinculo='Graduando')[0]
+        pessoa = Pesquisador.objects.create(
+            user=User.objects.create(username='gi', first_name='Gi'), vinculo=vinc)
+        projeto = Projeto.objects.create(sig_id_projeto='EQ', titulo='Equipe')
+        Participacao.objects.create(pesquisador=pessoa, projeto=projeto)
+        resposta = self.client.get(reverse('editar_projeto', args=['EQ']))
+        self.assertContains(resposta, '<td>Graduando</td>', html=False)
+        self.assertNotContains(resposta, 'modalCriarVinculo')

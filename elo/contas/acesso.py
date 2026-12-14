@@ -75,7 +75,6 @@ URL_AREA = {
     'criar_linha_pesquisa_ajax': AREA_PROJETOS,
     'criar_especialidade_ajax': AREA_PROJETOS,
     'criar_instituicao_ajax': AREA_PROJETOS,
-    'criar_vinculo_ajax': AREA_PROJETOS,
     'criar_funcao_ajax': AREA_PROJETOS,
     'criar_provedor_fomento_ajax': AREA_PROJETOS,
     # Avisos

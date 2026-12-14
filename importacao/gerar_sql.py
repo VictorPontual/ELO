@@ -75,7 +75,6 @@ def main(limpos, saida):
         'projetos_unidade': ('nome_unidade', {u['unidade'] for u in unidades}),
         'projetos_classificacaoinstitucional': ('nome_classificacao', {c['classificacao'] for c in classif}),
         'projetos_funcaopesquisador': ('nome_funcao', {p['funcao'] for p in partic}),
-        'projetos_vinculopesquisador': ('nome_vinculo', {'Não informado'}),
     }
     # novos valores sem projeto (ex.: instituições da lista oficial em tipos.CSV)
     for d in ler(limpos, 'dominios_novos.csv'):
@@ -183,8 +182,8 @@ BEGIN
     UPDATE _pessoas SET user_id = novo_id WHERE chave = r.chave;
   END LOOP;
 END $$;""")
-    w("""INSERT INTO pesquisador (user_id, formacao, preferencia_comunicacao_celular, preferencia_comunicacao_email)
-SELECT user_id, 'graduacao', FALSE, FALSE FROM _pessoas
+    w("""INSERT INTO pesquisador (user_id, formacao, orcid, preferencia_comunicacao_celular, preferencia_comunicacao_email)
+SELECT user_id, 'graduacao', '', FALSE, FALSE FROM _pessoas
 ON CONFLICT (user_id) DO NOTHING;""")
     w('')
 
@@ -195,8 +194,8 @@ ON CONFLICT (user_id) DO NOTHING;""")
           + ',\n'.join(f"  ({q(p['sig_id_projeto'])}, {q(p['tipo_fomento'])}, "
                        f"{q(p['provedor_fomento']) if p.get('provedor_fomento') else 'NULL'})" for p in com_fomento)
           + '\n) AS v(sig, tipo, fonte) JOIN _novos n ON n.sig = v.sig;')
-    w("""INSERT INTO projetos_participacao (pesquisador_id, projeto_id, funcao_id, vinculo_id)
-SELECT p.user_id, t.sig, t.funcao, 'Não informado'
+    w("""INSERT INTO projetos_participacao (pesquisador_id, projeto_id, funcao_id)
+SELECT p.user_id, t.sig, t.funcao
 FROM _partic t JOIN _novos n ON n.sig = t.sig JOIN _pessoas p ON p.chave = t.chave
 ON CONFLICT (pesquisador_id, projeto_id) DO NOTHING;""")
     if unidades:

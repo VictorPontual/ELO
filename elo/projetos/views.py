@@ -289,27 +289,6 @@ def criar_instituicao_ajax(request):
 
 
 @login_required
-def criar_vinculo_ajax(request):
-    """View AJAX para criar novo vínculo do pesquisador"""
-    if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        nome = request.POST.get('nome_vinculo', '').strip()
-        if nome:
-            vinculo, created = VinculoPesquisador.objects.get_or_create(nome_vinculo=nome)
-            return JsonResponse({
-                'success': True,
-                'id': vinculo.pk,
-                'nome': vinculo.nome_vinculo,
-                'created': created
-            })
-        else:
-            return JsonResponse({
-                'success': False,
-                'error': 'Nome do vínculo não pode estar vazio'
-            }, status=400)
-    return JsonResponse({'error': 'Método não permitido'}, status=405)
-
-
-@login_required
 def criar_provedor_fomento_ajax(request):
     """View AJAX para criar novo provedor de fomento"""
     if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':

@@ -98,9 +98,10 @@ def _projeto(projeto):
         coordenacao=_coordenacao(participacoes),
         unidades=[u.nome_unidade for u in projeto.unidades.all()],
         participantes=[pa.pesquisador_id for pa in participacoes],
+        # O vínculo é da pessoa (fase 3 da Proposta ELO), não da participação.
         vinculos=sorted({
-            pa.vinculo_id for pa in participacoes
-            if pa.vinculo_id and pa.vinculo_id != VINCULO_NAO_INFORMADO
+            pa.pesquisador.vinculo_id for pa in participacoes
+            if pa.pesquisador.vinculo_id and pa.pesquisador.vinculo_id != VINCULO_NAO_INFORMADO
         }),
         niveis_academicos=niveis_academicos(projeto.tipo_pesq, projeto.sub_tipo_pesq),
     )

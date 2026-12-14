@@ -2,7 +2,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     setupDropdownModal('unidade', 'modalCriarUnidade', 'id_unidade_select', 'nomeUnidadeInput', 'botaoCriarUnidade', 'botaoCancelarUnidade');
     setupDropdownModal('hospital', 'modalCriarHospital', 'id_hospital_select', 'nomeHospitalInput', 'botaoCriarHospital', 'botaoCancelarHospital');
-    setupDropdownModal('vinculo', 'modalCriarVinculo', 'id_vinculo_select', 'nomeVinculoInput', 'botaoCriarVinculo', 'botaoCancelarVinculo');
     setupDropdownModal('funcao', 'modalCriarFuncao', 'id_funcao_select', 'nomeFuncaoInput', 'botaoCriarFuncao', 'botaoCancelarFuncao');
     setupDropdownModal('linha_pesquisa', 'modalCriarLinhaPesquisa', 'id_linha_pesquisa_select', 'nomeLinhaPesquisaInput', 'botaoCriarLinhaPesquisa', 'botaoCancelarLinhaPesquisa');
     setupDropdownModal('especialidade', 'modalCriarEspecialidade', 'id_especialidade_select', 'nomeEspecialidadeInput', 'botaoCriarEspecialidade', 'botaoCancelarEspecialidade');

@@ -325,3 +325,15 @@ class ViewsTests(TestCase):
         Projeto.objects.create(sig_id_projeto='T-1', titulo='Projeto de teste')
         self.client.get(reverse('dashboard'))
         self.assertEqual(Retrato.objects.count(), 1)
+
+
+class VinculoNoPainelTests(TestCase):
+    def test_vinculos_vem_do_pesquisador(self):
+        from contas.models import Pesquisador
+        from projetos.models import Participacao, VinculoPesquisador
+        projeto = Projeto.objects.create(sig_id_projeto='V-1', titulo='V')
+        for nome, vinculo in (('a', 'Servidor HUB'), ('b', None), ('c', 'Graduando')):
+            v = VinculoPesquisador.objects.get_or_create(nome_vinculo=vinculo)[0] if vinculo else None
+            p = Pesquisador.objects.create(user=User.objects.create(username=nome), vinculo=v)
+            Participacao.objects.create(pesquisador=p, projeto=projeto)
+        self.assertEqual(dados_banco.carregar().projetos[0].vinculos, ['Graduando', 'Servidor HUB'])

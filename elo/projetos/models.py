@@ -105,7 +105,11 @@ class HospitalHubBrasil(models.Model):
 
 
 class VinculoPesquisador(models.Model):
+    """Vínculo da pessoa (seção 3 da Proposta ELO). Fica no pesquisador, não na participação."""
     nome_vinculo = models.CharField(max_length=255, primary_key=True)
+    conta_como_membro_hu = models.BooleanField(
+        default=False, verbose_name='Conta como membro do HU',
+        help_text='Usado no indicador de integração entre o HU e a universidade.')
 
     def __str__(self):
         return self.nome_vinculo
@@ -494,7 +498,6 @@ class Fomento(models.Model):
 class Participacao(models.Model):
     pesquisador = models.ForeignKey(Pesquisador, on_delete=models.CASCADE)
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE)
-    vinculo = models.ForeignKey(VinculoPesquisador, on_delete=models.SET_NULL, blank=True, null=True)
     funcao = models.ForeignKey(FuncaoPesquisador, on_delete=models.SET_NULL, blank=True, null=True)
 
     class Meta:

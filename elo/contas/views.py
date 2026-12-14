@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib import messages
 from django import forms
+from django.core.validators import MaxLengthValidator
 from .models import Pesquisador, RegistroAcao, AcessoPagina
 from . import acesso
 
@@ -30,7 +31,52 @@ class UserLoginView(LoginView):
     success_url = reverse_lazy('home')
 
 
-class PesquisadorForm(forms.ModelForm):
+def orcid_valido(orcid):
+    """Confere o dígito verificador do ORCID (ISO 7064 MOD 11-2)."""
+    digitos = orcid.replace('-', '')
+    total = 0
+    for d in digitos[:-1]:
+        total = (total + int(d)) * 2
+    resto = (12 - total % 11) % 11
+    esperado = 'X' if resto == 10 else str(resto)
+    return digitos[-1] == esperado
+
+
+class _VinculoOrcidMixin:
+    """Vínculo e ORCID: comuns ao cadastro e à edição do pesquisador."""
+
+    def _preparar_vinculo_orcid(self):
+        from projetos.forms import _garantir_vinculos_iniciais
+        from projetos.models import VinculoPesquisador
+        _garantir_vinculos_iniciais()
+        campo = self.fields['vinculo']
+        campo.queryset = VinculoPesquisador.objects.order_by('-conta_como_membro_hu', 'nome_vinculo')
+        campo.empty_label = '-- Selecionar vínculo --'
+        campo.label = 'Vínculo'
+        orcid = self.fields['orcid']
+        orcid.label = 'ORCID (opcional)'
+        # Aceita colar o link (https://orcid.org/...); o valor gravado tem 19 caracteres.
+        orcid.max_length = 60
+        orcid.validators = [v for v in orcid.validators if not isinstance(v, MaxLengthValidator)]
+        orcid.widget.attrs.update({
+            'placeholder': '0000-0000-0000-0000', 'maxlength': '60', 'autocomplete': 'off'})
+
+    def clean_orcid(self):
+        orcid = (self.cleaned_data.get('orcid') or '').strip().upper()
+        orcid = orcid.removeprefix('HTTPS://ORCID.ORG/').removeprefix('ORCID.ORG/')
+        if not orcid:
+            return ''
+        if len(orcid) == 16 and '-' not in orcid:
+            orcid = '-'.join(orcid[i:i + 4] for i in range(0, 16, 4))
+        import re
+        if not re.fullmatch(r'\d{4}-\d{4}-\d{4}-\d{3}[\dX]', orcid):
+            raise forms.ValidationError('Use o formato 0000-0000-0000-0000 (o último dígito pode ser X).')
+        if not orcid_valido(orcid):
+            raise forms.ValidationError('ORCID inválido: confira os números (o dígito verificador não bate).')
+        return orcid
+
+
+class PesquisadorForm(_VinculoOrcidMixin, forms.ModelForm):
     nome = forms.CharField(max_length=150, label='Nome')
     ddd = forms.CharField(
         max_length=2,
@@ -60,6 +106,8 @@ class PesquisadorForm(forms.ModelForm):
 
     field_order = [
         'nome',
+        'vinculo',
+        'orcid',
         'ddd',
         'celular',
         'preferencia_comunicacao_celular',
@@ -70,6 +118,8 @@ class PesquisadorForm(forms.ModelForm):
     class Meta:
         model = Pesquisador
         fields = [
+            'vinculo',
+            'orcid',
             'celular',
             'preferencia_comunicacao_celular',
             'preferencia_comunicacao_email',
@@ -79,6 +129,10 @@ class PesquisadorForm(forms.ModelForm):
             'preferencia_comunicacao_celular': 'Preferencia de contato por celular',
             'preferencia_comunicacao_email': 'Preferencia de contato por e-mail',
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._preparar_vinculo_orcid()
 
     def clean_ddd(self):
         ddd = (self.cleaned_data.get('ddd') or '').strip()
@@ -165,7 +219,7 @@ def _separar_ddd_celular(celular):
     return '', celular
 
 
-class PesquisadorEditForm(forms.ModelForm):
+class PesquisadorEditForm(_VinculoOrcidMixin, forms.ModelForm):
     """Edição dos dados de um pesquisador já cadastrado."""
     nome = forms.CharField(max_length=150, label='Nome')
     ddd = forms.CharField(
@@ -187,7 +241,7 @@ class PesquisadorEditForm(forms.ModelForm):
     email = forms.EmailField(label='E-mail')
 
     field_order = [
-        'nome', 'formacao', 'ddd', 'celular',
+        'nome', 'formacao', 'vinculo', 'orcid', 'ddd', 'celular',
         'preferencia_comunicacao_celular', 'email',
         'preferencia_comunicacao_email', 'whatsapp_apikey',
     ]
@@ -196,6 +250,8 @@ class PesquisadorEditForm(forms.ModelForm):
         model = Pesquisador
         fields = [
             'formacao',
+            'vinculo',
+            'orcid',
             'celular',
             'preferencia_comunicacao_celular',
             'preferencia_comunicacao_email',
@@ -216,6 +272,7 @@ class PesquisadorEditForm(forms.ModelForm):
         ddd, numero = _separar_ddd_celular(self.instance.celular)
         self.fields['ddd'].initial = ddd
         self.fields['celular'].initial = numero
+        self._preparar_vinculo_orcid()
 
     def clean_ddd(self):
         ddd = (self.cleaned_data.get('ddd') or '').strip()

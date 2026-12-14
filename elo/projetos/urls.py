@@ -25,7 +25,6 @@ urlpatterns = [
     path('ajax/criar-linha-pesquisa/', views.criar_linha_pesquisa_ajax, name='criar_linha_pesquisa_ajax'),
     path('ajax/criar-especialidade/', views.criar_especialidade_ajax, name='criar_especialidade_ajax'),
     path('ajax/criar-instituicao/', views.criar_instituicao_ajax, name='criar_instituicao_ajax'),
-    path('ajax/criar-vinculo/', views.criar_vinculo_ajax, name='criar_vinculo_ajax'),
     path('ajax/criar-funcao/', views.criar_funcao_ajax, name='criar_funcao_ajax'),
     path('ajax/criar-provedor-fomento/', views.criar_provedor_fomento_ajax, name='criar_provedor_fomento_ajax'),
 ]

@@ -441,8 +441,8 @@
                             {% if participacao.funcao %}
                                 - {{ participacao.funcao.nome_funcao }}
                             {% endif %}
-                            {% if participacao.vinculo %}
-                                ({{ participacao.vinculo.nome_vinculo }})
+                            {% if participacao.pesquisador.vinculo_id %}
+                                ({{ participacao.pesquisador.vinculo_id }})
                             {% endif %}
                         </li>
                     {% empty %}

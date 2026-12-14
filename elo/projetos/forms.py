@@ -158,10 +158,20 @@ FUNCOES_PARTICIPACAO_INICIAIS = [
     'Sub-investigador',
     'Coordenador',
     'Equipe de pesquisa',
+    'Bolsista',
 ]
 
-VINCULOS_PARTICIPACAO_INICIAIS = [
-    'Não informado',
+# Vínculo da pessoa (seção 3 da Proposta ELO): (nome, conta como membro do HU).
+VINCULOS_INICIAIS = [
+    ('Servidor HUB', True),
+    ('Docente da UnB com atuação no HU', True),
+    ('Residente do HUB', True),
+    ('Profissional do HUB com outro vínculo', True),
+    ('Docente da UnB sem atuação no HUB', False),
+    ('Pós-graduando', False),
+    ('Graduando', False),
+    ('Pesquisador de outra instituição', False),
+    ('Voluntário ou outro', False),
 ]
 
 PROVEDORES_FOMENTO_INICIAIS = [
@@ -323,9 +333,10 @@ def _garantir_funcoes_participacao_iniciais():
     FuncaoPesquisador.objects.exclude(nome_funcao__in=FUNCOES_PARTICIPACAO_INICIAIS).delete()
 
 
-def _garantir_vinculos_participacao_iniciais():
-    for nome in VINCULOS_PARTICIPACAO_INICIAIS:
-        VinculoPesquisador.objects.get_or_create(nome_vinculo=nome)
+def _garantir_vinculos_iniciais():
+    """Cria os vínculos da Proposta ELO que faltarem (não muda a marcação dos existentes)."""
+    for nome, membro in VINCULOS_INICIAIS:
+        VinculoPesquisador.objects.get_or_create(nome_vinculo=nome, defaults={'conta_como_membro_hu': membro})
 
 
 def _garantir_provedores_fomento_iniciais():
@@ -871,13 +882,6 @@ class DelineamentoForm(forms.ModelForm):
 
 
 class ParticipacaoForm(forms.ModelForm):
-    vinculo = forms.ModelChoiceField(
-        queryset=VinculoPesquisador.objects.none(),
-        required=False,
-        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_vinculo_select'}),
-        label='Vínculo com o projeto',
-        empty_label='-- Selecionar vínculo --',
-    )
     funcao = forms.ModelChoiceField(
         queryset=FuncaoPesquisador.objects.none(),
         required=False,
@@ -888,7 +892,7 @@ class ParticipacaoForm(forms.ModelForm):
 
     class Meta:
         model = Participacao
-        fields = ['pesquisador', 'vinculo', 'funcao']
+        fields = ['pesquisador', 'funcao']
         widgets = {
             'pesquisador': forms.Select(attrs={
                 'class': 'form-control',
@@ -903,9 +907,6 @@ class ParticipacaoForm(forms.ModelForm):
     def __init__(self, *args, projeto=None, **kwargs):
         super().__init__(*args, **kwargs)
         _garantir_funcoes_participacao_iniciais()
-        _garantir_vinculos_participacao_iniciais()
-
-        self.fields['vinculo'].queryset = VinculoPesquisador.objects.all().order_by('nome_vinculo')
         self.fields['funcao'].queryset = FuncaoPesquisador.objects.all().order_by('nome_funcao')
 
         pesquisador_field = self.fields.get('pesquisador')
