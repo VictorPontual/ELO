@@ -79,7 +79,13 @@ class PainelTests(SimpleTestCase):
     def test_ao_longo_do_tempo(self):
         g = ind.ao_longo_do_tempo(self.projetos, 2026, HOJE)
         self.assertEqual([c['nome'] for c in g['controles']], ['indicador', 'periodo'])
-        self.assertEqual(g['controles'][0]['padrao'], 'aprovacoes')
+        # Indicadores: vários no mesmo gráfico (bolhas); período: um por vez.
+        self.assertTrue(g['controles'][0]['multiplo'])
+        self.assertFalse(g['controles'][1]['multiplo'])
+        self.assertEqual(g['controles'][0]['padrao'], ['entradas', 'aprovacoes'])
+        self.assertEqual(g['visoes']['entradas|ano']['serie'], 'Entradas no SIG')
+        self.assertEqual(g['visoes']['entradas|acumulado']['tipo'], 'linha')
+        self.assertEqual(g['visoes']['entradas|ano']['tipo'], 'barra')
         tri = g['visoes']['aprovacoes|trimestre']
         self.assertEqual(tri['values'], [1, 0, 1, 0])
         self.assertEqual(tri['destaque'], 3)  # outubro: 4º trimestre em curso
@@ -105,6 +111,10 @@ class PainelTests(SimpleTestCase):
         self.assertEqual(dict(zip(situacao['labels'], situacao['values'])),
                          {'Concluídos': 1, 'Em andamento': 1, 'Aguardando início': 1, 'Em tramitação': 2})
         self.assertEqual(sum(g['visoes']['situacao|ano']['values']), 2)  # só as aprovadas em 2026
+        # Recortes como bolhas: o total de cada um permite comparar em percentual.
+        self.assertTrue(g['controles'][1]['multiplo'])
+        self.assertEqual(g['controles'][1]['padrao'], ['ano'])
+        self.assertEqual((situacao['total'], situacao['serie']), (5, 'todos os projetos'))
         self.assertEqual(g['visoes']['parceiros|ano']['labels'], ['HC-UFMG'])
         self.assertEqual(g['visoes']['papel_hub|todos']['labels'], ['Coparticipante'])
         # Par sim/não: sim, não e (quando houver) sem informação.
@@ -194,6 +204,10 @@ class TempoTests(SimpleTestCase):
         self.assertEqual(visoes['mediana|2']['values'], [5])
         self.assertEqual(visoes['p90|2']['formato'], 'dias')
         self.assertEqual(visoes['mediana|4']['labels'], [])  # fora de ordem não entra
+        etapa = marcos['grafico']['controles'][1]
+        self.assertTrue(etapa['multiplo'])
+        self.assertEqual(etapa['padrao'], ['2'])
+        self.assertEqual(visoes['mediana|2']['tipo'], 'linha')
 
     def test_tempo_liquido_desconta_pendencias(self):
         # Liberação seg 05/10 → aprovação seg 19/10: 10 dias úteis.

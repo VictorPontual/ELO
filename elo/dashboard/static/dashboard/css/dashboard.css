@@ -410,6 +410,72 @@ p.vazio {
     padding: 5px 12px;
 }
 
+/* Bolhas: cada uma liga/desliga uma série. A cor da série fica na bolinha;
+   o texto fica na cor de texto. Ligada: fundo tingido e bolinha cheia. */
+.gd-bolhas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.gd-bolhas-rotulo {
+    margin-right: 0.15rem;
+    font-size: 0.85rem;
+    color: var(--db-muted);
+}
+
+.gd-bolha {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 32px;
+    padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+    border: 1px solid #ccd1d9;
+    border-radius: 999px;
+    background: #ffffff;
+    font-family: 'IBM Plex Sans', 'Segoe UI', Tahoma, sans-serif;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    color: var(--db-muted);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms, border-color 120ms;
+}
+
+.gd-bolha-cor {
+    flex: none;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 2px solid var(--cor);
+    border-radius: 50%;
+    background: transparent;
+}
+
+.gd-bolha:hover {
+    border-color: var(--cor);
+}
+
+.gd-bolha[aria-pressed="true"] {
+    border-color: var(--cor);
+    background: color-mix(in srgb, var(--cor) 12%, #ffffff);
+    color: var(--db-ink);
+    font-weight: 500;
+}
+
+.gd-bolha[aria-pressed="true"] .gd-bolha-cor {
+    background: var(--cor);
+}
+
+.gd-bolha:focus-visible {
+    outline: 2px solid var(--db-slate);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gd-bolha { transition: none; }
+}
+
 .chart-card p.gd-nota {
     margin: 0;
     max-width: 75ch;
@@ -437,7 +503,7 @@ p.vazio {
 
 .gd-tabela table {
     width: 100%;
-    max-width: 560px;
+    max-width: 760px;
     margin-top: 0.4rem;
     border-collapse: collapse;
 }

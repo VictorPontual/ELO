@@ -175,24 +175,37 @@ def _faixa(valor, faixas, inclusivo=False):
 # pré-calculada para cada combinação de escolhas. A chave da visão é o valor de
 # cada controle, na ordem dos controles, unidos por "|". O dashboard.js monta
 # os controles e troca a visão; o template só põe o card.
+#
+# Um controle `multiplo` vira uma fileira de bolhas: o usuário liga várias
+# opções e o gráfico mostra uma série por opção ligada (a visão de cada uma,
+# lado a lado). Só faz sentido quando as visões das opções dividem o mesmo eixo
+# (ex.: indicadores por período). As visões continuam uma por opção.
 
-def controle(nome, rotulo, opcoes, antes='', depois='', padrao=None):
+def controle(nome, rotulo, opcoes, antes='', depois='', padrao=None, multiplo=False):
     """`opcoes`: (valor, rótulo) ou (valor, rótulo, grupo). `antes`/`depois`
-    são o texto da frase do título em volta do controle."""
+    são o texto da frase do título em volta do controle. Com `multiplo`,
+    `padrao` é a lista das opções que começam ligadas."""
     lista = [{'valor': o[0], 'rotulo': o[1], 'grupo': o[2] if len(o) > 2 else ''} for o in opcoes]
+    if padrao is None:
+        padrao = lista[0]['valor'] if lista else ''
+        if multiplo:
+            padrao = [padrao] if padrao else []
     return {
         'nome': nome, 'rotulo': rotulo, 'antes': antes, 'depois': depois, 'opcoes': lista,
-        'padrao': padrao if padrao is not None else (lista[0]['valor'] if lista else ''),
+        'padrao': padrao, 'multiplo': multiplo,
     }
 
 
-def visao(serie_, titulo, nota='', formato='num', orientacao='h', destaque=None, rodape=''):
+def visao(serie_, titulo, nota='', formato='num', orientacao='h', destaque=None, rodape='',
+          tipo='barra', nome_serie='', total=None):
     """`orientacao`: 'h' (barras horizontais) ou 'v' (colunas). `destaque`:
-    índice da barra realçada (período em curso)."""
+    índice da barra realçada (período em curso). `tipo`: 'barra' ou 'linha'.
+    `nome_serie`: nome da série quando várias dividem o gráfico. `total`: base
+    para mostrar em percentual quando as séries têm tamanhos diferentes."""
     return {
         'titulo': titulo, 'nota': nota, 'formato': formato, 'orientacao': orientacao,
         'labels': serie_['labels'], 'values': serie_['values'],
-        'destaque': destaque, 'rodape': rodape,
+        'destaque': destaque, 'rodape': rodape, 'tipo': tipo, 'serie': nome_serie, 'total': total,
     }
 
 
@@ -307,7 +320,7 @@ def ao_longo_do_tempo(projetos, ano, hoje):
         s = serie_ordenada(por_ano, anos)
         s['labels'] = [str(a) for a in anos]
         visoes[(chave, 'ano')] = visao(
-            s, f'{rotulo} por ano', orientacao='v', nota=NOTAS_TEMPO.get(chave, ''),
+            s, f'{rotulo} por ano', orientacao='v', nota=NOTAS_TEMPO.get(chave, ''), nome_serie=rotulo,
             rodape=f'Total: {milhar(sum(s["values"]))}' if anos else '',
         )
         for gr, meses in MESES_PERIODO.items():
@@ -319,9 +332,9 @@ def ao_longo_do_tempo(projetos, ano, hoje):
             rotulos = [r + (' (em curso)' if i == atual else '') for i, r in enumerate(ROTULOS_PERIODO[gr])]
             visoes[(chave, gr)] = visao(
                 {'labels': rotulos, 'values': valores},
-                f'{rotulo} por {gr} de {ano}', orientacao='v', destaque=atual,
+                f'{rotulo} por {gr} de {ano}', orientacao='v', destaque=atual, nome_serie=rotulo,
                 nota=' '.join(filter(None, [NOTAS_TEMPO.get(chave, ''),
-                                            'Período em curso em laranja.' if atual is not None else ''])),
+                                            'Período em curso em tom mais claro.' if atual is not None else ''])),
                 rodape=f'Total em {ano}: {milhar(sum(valores))}',
             )
         acumulado, soma = [], 0
@@ -330,17 +343,19 @@ def ao_longo_do_tempo(projetos, ano, hoje):
             acumulado.append(soma)
         visoes[(chave, 'acumulado')] = visao(
             {'labels': list(s['labels']), 'values': acumulado}, f'{rotulo}: acumulado até cada ano',
-            orientacao='v', nota=NOTAS_TEMPO.get(chave, ''),
+            orientacao='v', nota=NOTAS_TEMPO.get(chave, ''), tipo='linha', nome_serie=rotulo,
             rodape=f'Total: {milhar(soma)}' if anos else '',
         )
     return grafico(
         [
-            controle('indicador', 'Indicador', [(c, r) for c, r, _ in INDICADORES_TEMPO], padrao='aprovacoes'),
+            controle('indicador', 'Indicadores', [(c, r) for c, r, _ in INDICADORES_TEMPO],
+                     padrao=['entradas', 'aprovacoes'], multiplo=True),
             controle('periodo', 'Agrupar por', [('ano', 'ano'), ('trimestre', 'trimestre'), ('bimestre', 'bimestre'),
                                                  ('acumulado', 'acumulado')],
                      antes='por'),
         ],
         visoes,
+        inicio='Fluxo dos estudos',
     )
 
 
@@ -445,12 +460,13 @@ def perfil_projetos(projetos, ano, hoje, tem):
             visoes[(chave, recorte)] = visao(
                 s, f'{titulo}: {sufixo}', nota=nota,
                 rodape=f'{milhar(len(lista))} projetos no recorte.',
+                nome_serie=sufixo, total=len(lista),
             )
     return grafico(
         [
             controle('dimensao', 'Dimensão', opcoes),
-            controle('recorte', 'Recorte', [('ano', f'aprovadas em {ano}'), ('todos', 'todos os projetos')],
-                     antes='entre'),
+            controle('recorte', 'Recortes', [('ano', f'aprovadas em {ano}'), ('todos', 'todos os projetos')],
+                     padrao=['ano'], multiplo=True),
         ],
         visoes,
     )
@@ -649,15 +665,16 @@ def tempo_por_ano(projetos, hoje):
             visoes[(medida, str(i))] = visao(
                 {'labels': [str(a) for a in anos], 'values': [fn(por_ano[a]) for a in anos]},
                 f'{rotulo} de {nome}, por ano', formato='dias', orientacao='v',
+                tipo='linha', nome_serie=nome,
                 nota='Dias úteis, pelo ano da segunda data. P90: 9 em cada 10 estudos levaram até esse tempo.'
                 if medida == 'p90' else 'Dias úteis, pelo ano da segunda data.',
                 rodape=f'{milhar(n)} estudos medidos.' if n else '',
             )
     return grafico(
         [
-            controle('medida', 'Medida', [(m, r) for m, r, _ in MEDIDAS_TEMPO]),
-            controle('etapa', 'Etapa', [(str(i), nome) for i, (nome, _, _, _) in enumerate(MARCOS)],
-                     antes='de', depois='por ano', padrao='2'),
+            controle('medida', 'Medida', [(m, r) for m, r, _ in MEDIDAS_TEMPO], depois='do tempo por ano'),
+            controle('etapa', 'Etapas', [(str(i), nome) for i, (nome, _, _, _) in enumerate(MARCOS)],
+                     padrao=['2'], multiplo=True),
         ],
         visoes,
     )
