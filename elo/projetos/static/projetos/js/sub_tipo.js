@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
     optNovo.value = NEW_VALUE;
     optNovo.textContent = '+ Novo detalhamento';
     optNovo.style.fontWeight = 'bold';
-    optNovo.style.color = '#0066cc';
+    optNovo.style.color = 'var(--teal)';
     subSelect.appendChild(optNovo);
 
     const grupo = document.getElementById('grupoDetalhamento');

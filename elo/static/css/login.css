@@ -1,19 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
-
 /* Tela de login: painel da marca (as etapas numa linha) + formulário.
-   Mesmas famílias e o mesmo ciano do dashboard. */
+   Cores e fontes vêm dos tokens do base.css. */
 .pagina-login {
-    --petroleo: #17304a;
-    --petroleo-fundo: #1d3a57;
-    --ciano: #00a3a3;
-    --ciano-claro: #5fd0cc;
-    --teal-texto: #007c7c;   /* ciano escurecido: texto branco em 4,9:1 */
-    --papel: #f4f7fb;
-    --tinta: #1b2330;
-    --cinza: #586174;
-    --borda: #c9d3df;
-    --erro: #b42318;
-
     font-family: 'IBM Plex Sans', 'Segoe UI', Tahoma, sans-serif;
     color: var(--tinta);
     background: #ffffff;
@@ -27,6 +14,7 @@
 
 .pagina-login .container {
     padding: 0;
+    border: none;
     border-radius: 0;
     box-shadow: none;
     background: none;
@@ -187,7 +175,7 @@
 
 .campo input:focus {
     outline: none;
-    border-color: var(--teal-texto);
+    border-color: var(--teal);
     box-shadow: 0 0 0 3px rgba(0, 163, 163, 0.25);
 }
 
@@ -218,7 +206,7 @@
     padding: 0 1.5rem;
     border: none;
     border-radius: 8px;
-    background: var(--teal-texto);
+    background: var(--teal);
     color: #ffffff;
     font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
     font-size: 1rem;

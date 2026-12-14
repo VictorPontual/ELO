@@ -43,7 +43,7 @@ function setupDropdownModal(type, modalId, selectId, inputId, buttonId, cancelBu
     };
     optionCriarNova.textContent = labels[type] || '+ Nova Opção';
     optionCriarNova.style.fontWeight = 'bold';
-    optionCriarNova.style.color = '#0066cc';
+    optionCriarNova.style.color = 'var(--teal)';
     
     // Inserir como primeira opção após o label padrão
     if (select.options.length > 0 && select.options[0].value === '') {

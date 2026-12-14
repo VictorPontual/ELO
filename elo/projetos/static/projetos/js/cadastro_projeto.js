@@ -50,9 +50,9 @@ document.addEventListener('DOMContentLoaded', function() {
     requiredFields.forEach(field => {
         field.addEventListener('blur', function() {
             if (!this.value.trim()) {
-                this.style.borderColor = '#e74c3c';
+                this.style.borderColor = 'var(--erro)';
             } else {
-                this.style.borderColor = '#27ae60';
+                this.style.borderColor = 'var(--sucesso)';
             }
         });
     });

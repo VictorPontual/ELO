@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
         opcao.value = NOVA_FONTE;
         opcao.textContent = '+ Nova fonte de fomento';
         opcao.style.fontWeight = 'bold';
-        opcao.style.color = '#0066cc';
+        opcao.style.color = 'var(--teal)';
         select.insertBefore(opcao, select.options[1] || null);
         select.addEventListener('change', function () {
             if (this.value === NOVA_FONTE) {

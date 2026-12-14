@@ -4,7 +4,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'projetos/css/lista_projetos.css' %}">
 <style>
-    .col-id { white-space: nowrap; font-variant-numeric: tabular-nums; color: #555; }
+    .col-id { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cinza); }
     .col-alerta { text-align: center; white-space: nowrap; }
     .alerta-badge {
         font-size: 1.15em; margin: 0 2px; cursor: pointer;
@@ -12,37 +12,37 @@
         border-radius: 6px; transition: background-color .15s;
     }
     .alerta-badge:hover { background-color: rgba(0,0,0,.06); }
-    .projeto-apelido { color: #555; font-weight: 600; }
+    .projeto-apelido { color: var(--cinza); font-weight: 600; }
     .etiqueta-pendente { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
-        font-size: 11px; background: #fff4e5; color: #8a5300; border: 1px solid #f0c27b; white-space: nowrap; }
+        font-size: 11px; background: var(--aviso-fundo); color: #7a3e06; border: 1px solid #f3d19c; white-space: nowrap; }
     .etiqueta-info { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
         font-size: 11px; background: #e8f1fb; color: #1d4f85; border: 1px solid #9cc0e6; white-space: nowrap; }
-    .col-alerta .sem-alerta { color: #ccc; }
+    .col-alerta .sem-alerta { color: var(--borda); }
 
     /* Popup de cobrança */
     .modal-cobranca__content { max-width: 560px; }
-    .cobranca-aviso { color: #7f8c8d; font-size: 13px; margin-top: 8px; }
+    .cobranca-aviso { color: var(--cinza); font-size: 13px; margin-top: 8px; }
     .cobranca-campo {
         display: flex; flex-direction: column; gap: 4px;
-        font-size: 13px; font-weight: 600; color: #2c3e50; margin-top: 12px;
+        font-size: 13px; font-weight: 600; color: var(--petroleo); margin-top: 12px;
     }
     .cobranca-input, .cobranca-textarea {
-        padding: 8px 10px; border: 1px solid #ccd1d9; border-radius: 5px;
+        padding: 8px 10px; border: 1px solid var(--borda); border-radius: 5px;
         font-size: 14px; font-weight: 400; font-family: inherit; width: 100%;
         box-sizing: border-box;
     }
     .cobranca-textarea { resize: vertical; min-height: 160px; }
     .cobranca-input:focus, .cobranca-textarea:focus {
-        outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52,152,219,.15);
+        outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0, 163, 163,.15);
     }
     .cobranca-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
     .quadrante-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     .form-entrega { display: flex; gap: 6px; align-items: center; }
     .form-entrega input[type=date] { font-size: 12px; padding: 3px 4px; }
-    .btn-entrega { background-color: #27ae60; }
-    .entrega-atrasada { color: #b03a2e; font-size: 12px; }
+    .btn-entrega { background-color: var(--sucesso); }
+    .entrega-atrasada { color: var(--erro); font-size: 12px; }
     .btn-cancelar {
-        background: #e6e9ed; color: #2c3e50; border: 1px solid #ccd1d9;
+        background: #e6e9ed; color: var(--petroleo); border: 1px solid var(--borda);
         border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 14px;
     }
     .btn-cancelar:hover { background: #d8dde3; }
@@ -53,7 +53,7 @@
     .busca-sugestoes {
         position: absolute; top: 100%; left: 0; right: 0; z-index: 40;
         margin: 3px 0 0; padding: 4px 0; list-style: none; background: #fff;
-        border: 1px solid #ccd1d9; border-radius: 6px;
+        border: 1px solid var(--borda); border-radius: 6px;
         box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 280px; overflow-y: auto;
     }
     .busca-sugestoes[hidden] { display: none; }
@@ -64,7 +64,7 @@
     .painel-filtros__range { display: flex; align-items: center; gap: 6px; }
     .painel-filtros__range[hidden] { display: none; }
     .painel-filtros__range .painel-filtros__input { flex: 1; min-width: 0; }
-    .painel-filtros__range-sep { color: #666; font-size: 13px; font-weight: 400; }
+    .painel-filtros__range-sep { color: var(--cinza); font-size: 13px; font-weight: 400; }
 </style>
 {% endblock %}
 

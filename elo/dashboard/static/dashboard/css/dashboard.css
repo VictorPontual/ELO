@@ -1,27 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
-
+/* Cores e fontes: tokens do base.css (a identidade da tela de login). */
 :root {
-    --db-bg: #f4f7fb;
-    --db-card: #ffffff;
-    --db-ink: #1b2330;
-    --db-muted: #586174;
-    --db-cyan: #00a3a3;
+    --db-bg: var(--papel);
+    --db-card: var(--superficie);
+    --db-ink: var(--tinta);
+    --db-muted: var(--cinza);
+    --db-cyan: var(--ciano);
     --db-green: #2e9f70;
     --db-orange: #d78124;
     --db-slate: #4f647d;
-    --db-border: #d9e1ec;
-    --db-shadow: 0 10px 24px rgba(23, 38, 66, 0.08);
-}
-
-body {
-    background:
-        radial-gradient(circle at 0% 0%, #e7f6f3 0, transparent 28%),
-        radial-gradient(circle at 100% 0%, #fff5e8 0, transparent 24%),
-        var(--db-bg);
+    --db-border: var(--borda-suave);
+    --db-shadow: var(--sombra);
 }
 
 .container {
     background: transparent;
+    border: none;
     box-shadow: none;
     padding: 0;
 }
@@ -40,9 +33,9 @@ body {
 }
 
 .dashboard-hero {
-    background: linear-gradient(120deg, #17304a 0%, #284f72 54%, #2f716d 100%);
-    color: #f7fbff;
-    border-radius: 16px;
+    background: var(--petroleo);
+    color: #ffffff;
+    border-radius: var(--raio-cartao);
     padding: 1.6rem;
     display: flex;
     justify-content: space-between;
@@ -52,11 +45,9 @@ body {
 }
 
 .hero-eyebrow {
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-weight: 600;
-    font-size: 0.76rem;
-    opacity: 0.85;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--ciano-claro);
     margin-bottom: 0.35rem;
 }
 
@@ -142,9 +133,7 @@ body {
 
 .kpi-label {
     margin: 0;
-    font-size: 0.84rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.92rem;
     color: var(--db-muted);
     font-weight: 600;
 }
@@ -224,10 +213,8 @@ body {
 }
 
 .table-card thead th {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    color: #556178;
-    letter-spacing: 0.06em;
+    font-size: 0.85rem;
+    color: var(--cinza);
 }
 
 .table-card tbody tr:hover {
@@ -257,7 +244,7 @@ body {
 }
 
 .dash-tabs a[aria-current="page"] {
-    background: var(--db-cyan);
+    background: var(--teal);
     color: #ffffff;
 }
 
@@ -322,7 +309,7 @@ p.vazio {
 }
 
 .seg-btn[aria-pressed="true"] {
-    background: var(--db-cyan);
+    background: var(--teal);
     color: #ffffff;
 }
 
@@ -607,8 +594,8 @@ p.vazio {
 }
 
 .chip[aria-current="true"] {
-    background: var(--db-cyan);
-    border-color: var(--db-cyan);
+    background: var(--teal);
+    border-color: var(--teal);
     color: #ffffff;
 }
 
