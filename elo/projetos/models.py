@@ -1,6 +1,13 @@
 from django.db import models
 from contas.models import Pesquisador
 
+# Nomes no banco x rótulos na tela (Proposta ELO, 14/12/2026). Os nomes antigos
+# ficaram para não quebrar a carga da planilha e o painel:
+#   Projeto.tipo_pesq / TipoPesquisa         -> "Classificação institucional"
+#   Projeto.sub_tipo_pesq / SubTipoPesquisa  -> "Detalhamento da classificação"
+#   Projeto.classificacoes / ClassificacaoInstitucional -> "Tipo de pesquisa"
+#     (seres humanos: não envolve / sem intervenção / com intervenção)
+
 class Unidade(models.Model):
     nome_unidade = models.CharField(max_length=255, primary_key=True)
 
@@ -14,8 +21,8 @@ class ClassificacaoInstitucional(models.Model):
         return self.nome_classificacao
     
     class Meta:
-        verbose_name = 'Classificação Institucional'
-        verbose_name_plural = 'Classificações Institucionais'
+        verbose_name = 'Tipo de Pesquisa (seres humanos)'
+        verbose_name_plural = 'Tipos de Pesquisa (seres humanos)'
 
 
 class TipoPesquisa(models.Model):
@@ -25,8 +32,8 @@ class TipoPesquisa(models.Model):
         return self.nome_tipo
 
     class Meta:
-        verbose_name = 'Tipo de Pesquisa'
-        verbose_name_plural = 'Tipos de Pesquisa'
+        verbose_name = 'Classificação Institucional'
+        verbose_name_plural = 'Classificações Institucionais'
 
 
 class SubTipoPesquisa(models.Model):
@@ -38,8 +45,8 @@ class SubTipoPesquisa(models.Model):
 
     class Meta:
         unique_together = ('nome_sub_tipo', 'tipo')
-        verbose_name = 'Sub-tipo de Pesquisa'
-        verbose_name_plural = 'Sub-tipos de Pesquisa'
+        verbose_name = 'Detalhamento da Classificação'
+        verbose_name_plural = 'Detalhamentos da Classificação'
 
 
 class LinhaPesquisa(models.Model):
@@ -151,8 +158,13 @@ class Projeto(models.Model):
     data_ent_sig = models.DateField(blank=True, null=True)
     data_lib_analise = models.DateField(blank=True, null=True)
     titulo = models.CharField(max_length=255)
-    tipo_pesq = models.CharField(max_length=255, blank=True, null=True)
-    sub_tipo_pesq = models.CharField(max_length=255, blank=True, null=True)
+    apelido = models.CharField(
+        max_length=100, blank=True, default='', verbose_name='Apelido do estudo',
+    )
+    tipo_pesq = models.CharField(
+        max_length=255, blank=True, null=True, verbose_name='Classificação institucional')
+    sub_tipo_pesq = models.CharField(
+        max_length=255, blank=True, null=True, verbose_name='Detalhamento da classificação')
     desenvolvimento_tecnologico = models.CharField(
         max_length=10,
         choices=DESENVOLVIMENTO_TECNOLOGICO_CHOICES,
@@ -188,11 +200,165 @@ class Projeto(models.Model):
     pesquisadores = models.ManyToManyField(Pesquisador, through='Participacao')
     unidades = models.ManyToManyField(Unidade, through='Envolve')
     hospitais_parceiros = models.ManyToManyField(HospitalHubBrasil, through='ParceriaHospital', blank=True)
-    classificacoes = models.ManyToManyField(ClassificacaoInstitucional, blank=True)
+    classificacoes = models.ManyToManyField(
+        ClassificacaoInstitucional, blank=True, verbose_name='Tipo de pesquisa')
 
     def __str__(self):
         return self.titulo
 
+
+
+class _ListaDeDominio(models.Model):
+    """Lista de opções com botão de criar (o nome é a chave)."""
+    nome = models.CharField(max_length=255, primary_key=True)
+
+    class Meta:
+        abstract = True
+        ordering = ['nome']
+
+    def __str__(self):
+        return self.nome
+
+
+class DesenhoEstudo(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Desenho do Estudo'
+        verbose_name_plural = 'Desenhos do Estudo'
+
+
+class IntervencaoTestada(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Intervenção Testada'
+        verbose_name_plural = 'Intervenções Testadas'
+
+
+class TecnicaColeta(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Técnica de Coleta'
+        verbose_name_plural = 'Técnicas de Coleta'
+
+
+class FonteDados(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Fonte dos Dados'
+        verbose_name_plural = 'Fontes dos Dados'
+
+
+class DelineamentoMetodologico(models.Model):
+    """Metodologia (delineamento principal) do projeto: uma por projeto.
+    Só os campos da metodologia escolhida ficam preenchidos."""
+
+    OBSERVACIONAL = 'observacional'
+    ENSAIO = 'ensaio'
+    QUALITATIVO = 'qualitativo'
+    SECUNDARIOS = 'secundarios'
+    DESENVOLVIMENTO = 'desenvolvimento'
+    ENSINO = 'ensino'
+    OUTRA = 'outra'
+    METODOLOGIA_CHOICES = [
+        (OBSERVACIONAL, 'Observacional'),
+        (ENSAIO, 'Ensaio clínico / intervenção'),
+        (QUALITATIVO, 'Qualitativo'),
+        (SECUNDARIOS, 'Dados secundários / revisão'),
+        (DESENVOLVIMENTO, 'Desenvolvimento tecnológico'),
+        (ENSINO, 'Ensino, serviço e gestão'),
+        (OUTRA, 'Outra'),
+    ]
+    DIRECAO_CHOICES = [
+        ('prospectivo', 'Prospectivo'),
+        ('retrospectivo', 'Retrospectivo'),
+        ('ambispectivo', 'Ambispectivo'),
+    ]
+    FASE_CHOICES = [
+        ('I', 'Fase I'), ('II', 'Fase II'), ('III', 'Fase III'), ('IV', 'Fase IV'),
+        ('procedimento', 'Procedimento'), ('dispositivo', 'Dispositivo'),
+        ('nao_se_aplica', 'Não se aplica'),
+    ]
+    BASE_REGISTRO_CHOICES = [
+        ('rebec', 'ReBEC'),
+        ('clinicaltrials', 'ClinicalTrials.gov'),
+        ('outra', 'Outra'),
+    ]
+    NATUREZA_SECUNDARIOS_CHOICES = [
+        ('base_secundaria', 'Base secundária'),
+        ('revisao_sistematica', 'Revisão sistemática'),
+        ('revisao_escopo', 'Revisão de escopo'),
+        ('revisao_integrativa', 'Revisão integrativa'),
+        ('revisao_rapida', 'Revisão rápida'),
+        ('meta_analise', 'Meta-análise'),
+        ('custos', 'Estudo de custos ou avaliação econômica'),
+        ('modelagem', 'Modelagem ou simulação'),
+        ('serie_temporal', 'Série temporal'),
+    ]
+    NATUREZA_DESENVOLVIMENTO_CHOICES = [
+        ('produto', 'Produto'),
+        ('processo', 'Processo'),
+        ('servico', 'Serviço'),
+        ('software', 'Software'),
+        ('aplicativo', 'Aplicativo móvel'),
+        ('samd', 'Software como dispositivo médico'),
+        ('dispositivo', 'Dispositivo médico'),
+        ('ivd', 'Diagnóstico in vitro'),
+        ('biomaterial', 'Biomaterial'),
+        ('metodo', 'Método'),
+    ]
+    FINALIDADE_CHOICES = [
+        ('melhoria_processo', 'Melhoria de processo'),
+        ('avaliacao_servico', 'Avaliação de serviço'),
+        ('educacao', 'Educação em saúde'),
+        ('gestao', 'Gestão'),
+    ]
+    PUBLICO_CHOICES = [
+        ('profissionais', 'Profissionais'),
+        ('estudantes', 'Estudantes'),
+        ('gestores', 'Gestores'),
+    ]
+
+    projeto = models.OneToOneField(
+        'Projeto', on_delete=models.CASCADE, primary_key=True, related_name='metodologia',
+    )
+    metodologia = models.CharField(max_length=20, choices=METODOLOGIA_CHOICES)
+
+    desenho = models.ForeignKey(
+        DesenhoEstudo, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Desenho do estudo')
+    direcao_temporal = models.CharField(
+        max_length=20, choices=DIRECAO_CHOICES, blank=True, verbose_name='Direção temporal')
+    fontes_dados = models.ManyToManyField(FonteDados, blank=True, verbose_name='Fontes dos dados')
+
+    fase = models.CharField(max_length=20, choices=FASE_CHOICES, blank=True, verbose_name='Fase')
+    intervencao = models.ForeignKey(
+        IntervencaoTestada, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Intervenção testada')
+    intervencao_descricao = models.TextField(blank=True, verbose_name='Descrição da intervenção')
+    possui_registro = models.BooleanField(null=True, blank=True, verbose_name='Possui registro?')
+    base_registro = models.CharField(
+        max_length=20, choices=BASE_REGISTRO_CHOICES, blank=True, verbose_name='Base do registro')
+    numero_registro = models.CharField(max_length=100, blank=True, verbose_name='Número do registro')
+
+    tecnica_coleta = models.ForeignKey(
+        TecnicaColeta, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Técnica de coleta')
+
+    natureza_secundarios = models.CharField(
+        max_length=30, choices=NATUREZA_SECUNDARIOS_CHOICES, blank=True, verbose_name='Natureza')
+    natureza_desenvolvimento = models.CharField(
+        max_length=30, choices=NATUREZA_DESENVOLVIMENTO_CHOICES, blank=True,
+        verbose_name='Natureza (o que será desenvolvido)')
+
+    finalidade = models.CharField(
+        max_length=30, choices=FINALIDADE_CHOICES, blank=True, verbose_name='Finalidade')
+    publico = models.CharField(
+        max_length=20, choices=PUBLICO_CHOICES, blank=True, verbose_name='Público')
+
+    outra_descricao = models.TextField(blank=True, verbose_name='Descrição da metodologia')
+
+    class Meta:
+        verbose_name = 'Delineamento Metodológico'
+        verbose_name_plural = 'Delineamentos Metodológicos'
+
+    def __str__(self):
+        return self.get_metodologia_display()
 
 
 class Fomento(models.Model):

@@ -219,12 +219,20 @@ class RelatoriosTests(SimpleTestCase):
 
 
 class DadosBancoTests(SimpleTestCase):
-    def test_nivel_pelo_subtipo_ou_pelo_grupo(self):
-        stricto = 'Pós Graduação strictu senso (mestrado, doutorado e pós doc)'
-        self.assertEqual(dados_banco.niveis_academicos(stricto, 'Mestrado'), ['Mestrado'])
-        self.assertEqual(dados_banco.niveis_academicos(stricto, 'Pós-doutorado'), ['Pós-doutorado'])
-        self.assertEqual(dados_banco.niveis_academicos(stricto, ''), ['Stricto sensu (sem detalhe)'])
-        self.assertEqual(dados_banco.niveis_academicos('outros', 'Qualquer'), [])
+    def test_nivel_pelo_detalhamento_ou_pelo_grupo(self):
+        from projetos import classificacao as c
+        pos, grad = c.POS_GRADUACAO, c.GRADUACAO
+        self.assertEqual(dados_banco.niveis_academicos(pos, c.MESTRADO), ['Mestrado'])
+        self.assertEqual(dados_banco.niveis_academicos(pos, c.POS_DOUTORADO), ['Pós-doutorado'])
+        self.assertEqual(dados_banco.niveis_academicos(pos, c.ESPECIALIZACAO), ['Especialização'])
+        self.assertEqual(dados_banco.niveis_academicos(pos, ''), ['Pós-graduação (sem detalhe)'])
+        self.assertEqual(dados_banco.niveis_academicos(grad, c.PIC), ['PIC'])
+        self.assertEqual(dados_banco.niveis_academicos(grad, c.PIT), ['PIT'])
+        self.assertEqual(dados_banco.niveis_academicos(grad, c.TCC), ['TCC'])
+        self.assertEqual(dados_banco.niveis_academicos(grad, 'Extensão'), ['Extensão'])
+        self.assertEqual(dados_banco.niveis_academicos(grad, None), ['Graduação (sem detalhe)'])
+        self.assertEqual(dados_banco.niveis_academicos(c.OUTROS, c.DETALHE_OUTROS), [])
+        self.assertEqual(dados_banco.niveis_academicos(c.CLINICA, c.INICIATIVA_DOCENTES), [])
 
 
 class RetratosTests(TestCase):

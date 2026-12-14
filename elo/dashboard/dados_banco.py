@@ -7,10 +7,12 @@ from projetos.models import Fomento, Projeto
 from . import indicadores as ind
 from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
 
-# Nível acadêmico exato, pelo subtipo de pesquisa (ordem importa: "pós-doutorado"
-# antes de "doutorado"). Trecho do nome normalizado -> nível.
+# Nível acadêmico exato, pelo detalhamento da classificação (ordem importa:
+# "pós-doutorado" antes de "doutorado"). Trecho do nome normalizado -> nível.
 NIVEIS_POR_SUBTIPO = [
-    ('inicia', 'Iniciação científica'),
+    ('iniciacao', 'Iniciação científica'),
+    ('- pic', 'PIC'),
+    ('- pit', 'PIT'),
     ('tcc', 'TCC'),
     ('extens', 'Extensão'),
     ('resid', 'Residência'),
@@ -24,12 +26,10 @@ NIVEIS_POR_SUBTIPO = [
     ('doutorad', 'Doutorado'),
 ]
 
-# Sem subtipo, o tipo de pesquisa da planilha dá só o grupo do nível.
+# Sem detalhamento, a classificação institucional dá só o grupo do nível
+# ("pós-graduação" antes de "graduação", que é trecho dela).
 GRUPOS_POR_TIPO = [
-    ('strictu', 'Stricto sensu (sem detalhe)'),
-    ('stricto', 'Stricto sensu (sem detalhe)'),
-    ('latu', 'Lato sensu (sem detalhe)'),
-    ('lato', 'Lato sensu (sem detalhe)'),
+    ('pos-gradua', 'Pós-graduação (sem detalhe)'),
     ('gradua', 'Graduação (sem detalhe)'),
 ]
 
@@ -44,7 +44,7 @@ def _norm(texto):
 
 
 def niveis_academicos(tipo_pesq, sub_tipo_pesq):
-    """Nível exato pelo subtipo; sem ele, o grupo que o tipo de pesquisa indica."""
+    """Nível exato pelo detalhamento; sem ele, o grupo que a classificação indica."""
     sub = _norm(sub_tipo_pesq)
     if sub:
         for trecho, nivel in NIVEIS_POR_SUBTIPO:

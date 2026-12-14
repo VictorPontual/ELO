@@ -5,7 +5,7 @@
 // controles dentro: "[Aprovações ▾] por [ano | trimestre | bimestre]". Cada
 // combinação de escolhas tem uma visão pré-calculada; trocar uma escolha só
 // troca os dados do gráfico. A escolha fica guardada na sessão do navegador,
-// então sobrevive à troca de ano, de tipo de estudo ou de retrato.
+// então sobrevive à troca de ano, de classificação ou de retrato.
 document.addEventListener('DOMContentLoaded', function () {
     const dataElement = document.getElementById('dashboard-charts-data');
     if (!dataElement || typeof Chart === 'undefined') {

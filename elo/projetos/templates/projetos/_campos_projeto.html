@@ -1,0 +1,243 @@
+        <div class="form-section">
+            <h3>Identificação</h3>
+            
+            {% if projeto %}
+            <div class="form-group">
+                <label>SIG ID do Projeto (identificador único)</label>
+                <input type="text" value="{{ projeto.sig_id_projeto }}" class="form-control" disabled>
+            </div>
+            {% else %}
+            <div class="form-group">
+                <label for="{{ form.sig_id_projeto.id_for_label }}">{{ form.sig_id_projeto.label }}</label>
+                {{ form.sig_id_projeto }}
+                {% if form.sig_id_projeto.errors %}
+                    <span class="error">{{ form.sig_id_projeto.errors.0 }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.sig_id_pesq.id_for_label }}">{{ form.sig_id_pesq.label }}</label>
+                {{ form.sig_id_pesq }}
+                {% if form.sig_id_pesq.errors %}
+                    <span class="error">{{ form.sig_id_pesq.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.titulo.id_for_label }}">{{ form.titulo.label }} *</label>
+                {{ form.titulo }}
+                {% if form.titulo.errors %}
+                    <span class="error">{{ form.titulo.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.apelido.id_for_label }}">{{ form.apelido.label }}</label>
+                {{ form.apelido }}
+                {% if form.apelido.errors %}
+                    <span class="error">{{ form.apelido.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Nome curto usado no dia a dia; aparece depois do título e entra na busca.</small>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="{{ form.data_ent_sig.id_for_label }}">{{ form.data_ent_sig.label }}</label>
+                    {{ form.data_ent_sig }}
+                    {% if form.data_ent_sig.errors %}
+                        <span class="error">{{ form.data_ent_sig.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.data_lib_analise.id_for_label }}">{{ form.data_lib_analise.label }}</label>
+                    {{ form.data_lib_analise }}
+                    {% if form.data_lib_analise.errors %}
+                        <span class="error">{{ form.data_lib_analise.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-section">
+            <h3>Classificação</h3>
+
+            <div class="form-group">
+                <label for="{{ form.tipo_pesq.id_for_label }}">{{ form.tipo_pesq.label }}</label>
+                {{ form.tipo_pesq }}
+                {% if form.tipo_pesq.errors %}
+                    <span class="error">{{ form.tipo_pesq.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group" id="grupoDetalhamento">
+                <label for="{{ form.sub_tipo_pesq.id_for_label }}">{{ form.sub_tipo_pesq.label }}</label>
+                {{ form.sub_tipo_pesq }}
+                {% if form.sub_tipo_pesq.errors %}
+                    <span class="error">{{ form.sub_tipo_pesq.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Especifique a classificação. As opções dependem da classificação escolhida; se nenhuma servir, crie uma nova.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.classificacao.id_for_label }}">{{ form.classificacao.label }}</label>
+                {{ form.classificacao }}
+                {% if form.classificacao.errors %}
+                    <span class="error">{{ form.classificacao.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Envolvimento de seres humanos.</small>
+            </div>
+        </div>
+
+        {% include "projetos/_metodologia.html" %}
+
+        <div class="form-section">
+            <h3>Características do Projeto</h3>
+
+            <div class="form-group">
+                <label for="{{ form.desenvolvimento_tecnologico.id_for_label }}">{{ form.desenvolvimento_tecnologico.label }}</label>
+                {{ form.desenvolvimento_tecnologico }}
+                {% if form.desenvolvimento_tecnologico.errors %}
+                    <span class="error">{{ form.desenvolvimento_tecnologico.errors.0 }}</span>
+                {% endif %}
+            </div>
+            
+            <div class="form-check-group">
+                <div class="form-check">
+                    {{ form.multicentrico }}
+                    <label for="{{ form.multicentrico.id_for_label }}">{{ form.multicentrico.label }}</label>
+                </div>
+
+                <div class="form-check">
+                    {{ form.parceria_HUB_UNB }}
+                    <label for="{{ form.parceria_HUB_UNB.id_for_label }}">{{ form.parceria_HUB_UNB.label }}</label>
+                </div>
+
+                <div class="form-check">
+                    {{ form.HUB_proponente }}
+                    <label for="{{ form.HUB_proponente.id_for_label }}">{{ form.HUB_proponente.label }}</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.especialidade_proponente.id_for_label }}">{{ form.especialidade_proponente.label }}</label>
+                {{ form.especialidade_proponente }}
+                {% if form.especialidade_proponente.errors %}
+                    <span class="error">{{ form.especialidade_proponente.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Selecione uma especialidade existente ou crie uma nova</small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.instituicao_proponente.id_for_label }}">{{ form.instituicao_proponente.label }}</label>
+                {{ form.instituicao_proponente }}
+                {% if form.instituicao_proponente.errors %}
+                    <span class="error">{{ form.instituicao_proponente.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Selecione uma instituição existente ou crie uma nova</small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.tipo_fomento.id_for_label }}">{{ form.tipo_fomento.label }}</label>
+                {{ form.tipo_fomento }}
+                {% if form.tipo_fomento.errors %}
+                    <span class="error">{{ form.tipo_fomento.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.provedor_fomento.id_for_label }}">{{ form.provedor_fomento.label }}</label>
+                {{ form.provedor_fomento }}
+                {% if form.provedor_fomento.errors %}
+                    <span class="error">{{ form.provedor_fomento.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Selecione um provedor existente ou crie um novo</small>
+            </div>
+
+            <div class="form-group" id="grupoFormalizacaoInstrumento" style="display: none;">
+                <div class="form-check">
+                    {{ form.formalizacao_instrumento }}
+                    <label for="{{ form.formalizacao_instrumento.id_for_label }}">{{ form.formalizacao_instrumento.label }}</label>
+                </div>
+                {% if form.formalizacao_instrumento.errors %}
+                    <span class="error">{{ form.formalizacao_instrumento.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Marque este campo quando existir alguma fonte de fomento no projeto.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.papel_HUB_multi.id_for_label }}">{{ form.papel_HUB_multi.label }}</label>
+                {{ form.papel_HUB_multi }}
+                {% if form.papel_HUB_multi.errors %}
+                    <span class="error">{{ form.papel_HUB_multi.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.envolve_outro_hu.id_for_label }}">{{ form.envolve_outro_hu.label }}</label>
+                {{ form.envolve_outro_hu }}
+                {% if form.envolve_outro_hu.errors %}
+                    <span class="error">{{ form.envolve_outro_hu.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.linhas_pesq.id_for_label }}">{{ form.linhas_pesq.label }}</label>
+                {{ form.linhas_pesq }}
+                {% if form.linhas_pesq.errors %}
+                    <span class="error">{{ form.linhas_pesq.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Selecione uma linha existente ou crie uma nova</small>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Cronograma e Aprovações</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="{{ form.inicio_coleta.id_for_label }}">{{ form.inicio_coleta.label }}</label>
+                    {{ form.inicio_coleta }}
+                    {% if form.inicio_coleta.errors %}
+                        <span class="error">{{ form.inicio_coleta.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.fim_coleta.id_for_label }}">{{ form.fim_coleta.label }}</label>
+                    {{ form.fim_coleta }}
+                    {% if form.fim_coleta.errors %}
+                        <span class="error">{{ form.fim_coleta.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.data_aprovacao_inst.id_for_label }}">{{ form.data_aprovacao_inst.label }}</label>
+                {{ form.data_aprovacao_inst }}
+                {% if form.data_aprovacao_inst.errors %}
+                    <span class="error">{{ form.data_aprovacao_inst.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="{{ form.parecer_cep.id_for_label }}">{{ form.parecer_cep.label }}</label>
+                    {{ form.parecer_cep }}
+                    {% if form.parecer_cep.errors %}
+                        <span class="error">{{ form.parecer_cep.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.data_parecer_cep.id_for_label }}">{{ form.data_parecer_cep.label }}</label>
+                    {{ form.data_parecer_cep }}
+                    {% if form.data_parecer_cep.errors %}
+                        <span class="error">{{ form.data_parecer_cep.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+

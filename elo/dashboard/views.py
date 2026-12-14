@@ -41,7 +41,7 @@ def _tem_dado(projetos):
 
 
 def _filtro_tipo(request, projetos):
-    """Aplica o filtro ?tipo= (tipo de estudo) e devolve o contexto do seletor."""
+    """Aplica o filtro ?tipo= (classificação institucional) e devolve o contexto do seletor."""
     tipos = indicadores.tipos_de_estudo(projetos)
     tipo = request.GET.get('tipo', '')
     if tipo not in tipos:

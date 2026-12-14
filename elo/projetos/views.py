@@ -4,11 +4,11 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from .models import Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
+from .models import DesenhoEstudo, IntervencaoTestada, TecnicaColeta, DelineamentoMetodologico, Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
 from .notificacoes import obter_lider, FUNCAO_LIDER
 from contas.models import Pesquisador
 from .forms import (
-    ConfiguracaoAlertasForm, ConfiguracaoAvisoForm, EnvolveForm, ParceriaHospitalForm,
+    ConfiguracaoAlertasForm, ConfiguracaoAvisoForm, DelineamentoForm, EnvolveForm, ParceriaHospitalForm,
     ParticipacaoForm, ProjetoEditForm, ProjetoForm, TipoAvisoForm,
     _garantir_funcoes_participacao_iniciais,
 )
@@ -162,45 +162,26 @@ def criar_hospital_ajax(request):
     return JsonResponse({'error': 'Método não permitido'}, status=405)
 
 
-@login_required
-def criar_classificacao_ajax(request):
-    """View AJAX para criar nova classificação institucional"""
-    if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        nome = request.POST.get('nome_classificacao', '').strip()
-        if nome:
-            classificacao, created = ClassificacaoInstitucional.objects.get_or_create(nome_classificacao=nome)
-            return JsonResponse({
-                'success': True,
-                'id': classificacao.pk,
-                'nome': classificacao.nome_classificacao,
-                'created': created
-            })
-        else:
-            return JsonResponse({
-                'success': False,
-                'error': 'Nome da classificação não pode estar vazio'
-            }, status=400)
-    return JsonResponse({'error': 'Método não permitido'}, status=405)
+# Listas da metodologia que aceitam opção nova: nome na URL -> modelo.
+LISTAS_METODOLOGIA = {
+    'desenho': DesenhoEstudo,
+    'intervencao': IntervencaoTestada,
+    'tecnica': TecnicaColeta,
+}
 
 
 @login_required
-def criar_tipo_pesquisa_ajax(request):
-    """View AJAX para criar novo tipo de pesquisa"""
+def criar_opcao_metodologia_ajax(request, lista):
+    """View AJAX para criar uma opção nova numa lista da metodologia."""
+    modelo = LISTAS_METODOLOGIA.get(lista)
+    if modelo is None:
+        return JsonResponse({'success': False, 'error': 'Lista inválida.'}, status=404)
     if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        nome = request.POST.get('nome_tipo', '').strip()
-        if nome:
-            tipo, created = TipoPesquisa.objects.get_or_create(nome_tipo=nome)
-            return JsonResponse({
-                'success': True,
-                'id': tipo.pk,
-                'nome': tipo.nome_tipo,
-                'created': created
-            })
-        else:
-            return JsonResponse({
-                'success': False,
-                'error': 'Nome do tipo de pesquisa não pode estar vazio'
-            }, status=400)
+        nome = request.POST.get('nome', '').strip()
+        if not nome:
+            return JsonResponse({'success': False, 'error': 'O nome não pode estar vazio'}, status=400)
+        obj, created = modelo.objects.get_or_create(nome=nome[:255])
+        return JsonResponse({'success': True, 'id': obj.pk, 'nome': obj.nome, 'created': created})
     return JsonResponse({'error': 'Método não permitido'}, status=405)
 
 
@@ -213,13 +194,13 @@ def criar_sub_tipo_pesquisa_ajax(request):
         if not tipo_nome:
             return JsonResponse({
                 'success': False,
-                'error': 'Selecione primeiro um tipo de pesquisa.'
+                'error': 'Selecione primeiro a classificação institucional.'
             }, status=400)
         tipo = TipoPesquisa.objects.filter(nome_tipo=tipo_nome).first()
         if not tipo:
             return JsonResponse({
                 'success': False,
-                'error': 'Tipo de pesquisa inválido.'
+                'error': 'Classificação institucional inválida.'
             }, status=400)
         if nome:
             sub_tipo, created = SubTipoPesquisa.objects.get_or_create(
@@ -234,7 +215,7 @@ def criar_sub_tipo_pesquisa_ajax(request):
             })
         return JsonResponse({
             'success': False,
-            'error': 'Nome do sub-tipo não pode estar vazio'
+            'error': 'Nome do detalhamento não pode estar vazio'
         }, status=400)
     return JsonResponse({'error': 'Método não permitido'}, status=405)
 
@@ -369,14 +350,14 @@ def criar_funcao_ajax(request):
 def lista_projetos(request):
     # Se o usuário for admin/staff, mostra todos os projetos
     if request.user.is_staff or request.user.is_superuser:
-        projetos = Projeto.objects.prefetch_related('participacao_set__pesquisador__user', 'classificacoes').all()
+        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes').all()
     else:
         # Filtrar apenas projetos em que o usuário logado participa
         try:
             pesquisador = Pesquisador.objects.get(user=request.user)
             projetos = Projeto.objects.filter(
                 participacao__pesquisador=pesquisador
-            ).prefetch_related('participacao_set__pesquisador__user', 'classificacoes').distinct()
+            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes').distinct()
         except Pesquisador.DoesNotExist:
             # Se o usuário não é um pesquisador, não mostra nenhum projeto
             projetos = Projeto.objects.none()
@@ -394,6 +375,8 @@ def lista_projetos(request):
             projeto.data_aprovacao_inst,
         ))
         setattr(projeto, 'lider_principal', _obter_nome_principal(projeto))
+        delineamento = getattr(projeto, 'metodologia', None)  # sem metodologia: None
+        setattr(projeto, 'metodologia_rotulo', delineamento.get_metodologia_display() if delineamento else '')
 
     from .alertas import calcular_alertas
     from .notificacoes import montar_cobranca_email
@@ -449,8 +432,10 @@ def _obter_nome_principal(projeto):
 def cadastro_projeto(request):
     if request.method == 'POST':
         form = ProjetoForm(request.POST)
-        if form.is_valid():
+        met_form = DelineamentoForm(request.POST, obrigatoria=True)
+        if form.is_valid() and met_form.is_valid():
             projeto = form.save()
+            met_form.salvar(projeto)
             
             # Adicionar o usuário atual como pesquisador principal do projeto
             try:
@@ -469,8 +454,9 @@ def cadastro_projeto(request):
             return redirect('lista_projetos')
     else:
         form = ProjetoForm()
-    
-    return render(request, 'projetos/cadastro_projeto.html', {'form': form})
+        met_form = DelineamentoForm(obrigatoria=True)
+
+    return render(request, 'projetos/cadastro_projeto.html', {'form': form, 'met_form': met_form})
 
 @login_required
 def editar_projeto(request, projeto_id):
@@ -481,14 +467,18 @@ def editar_projeto(request, projeto_id):
     
     projeto = get_object_or_404(Projeto, sig_id_projeto=projeto_id)
     
+    delineamento = DelineamentoMetodologico.objects.filter(projeto=projeto).first()
     if request.method == 'POST':
         form = ProjetoEditForm(request.POST, instance=projeto)
-        if form.is_valid():
+        met_form = DelineamentoForm(request.POST, instance=delineamento)
+        if form.is_valid() and met_form.is_valid():
             form.save()
+            met_form.salvar(projeto)
             messages.success(request, 'Projeto atualizado com sucesso!')
             return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
     else:
         form = ProjetoEditForm(instance=projeto)
+        met_form = DelineamentoForm(instance=delineamento)
     
     # Formulários para adicionar vínculos
     participacao_form = ParticipacaoForm(projeto=projeto)
@@ -508,6 +498,7 @@ def editar_projeto(request, projeto_id):
 
     context = {
         'form': form,
+        'met_form': met_form,
         'projeto': projeto,
         'participacao_form': participacao_form,
         'envolve_form': envolve_form,

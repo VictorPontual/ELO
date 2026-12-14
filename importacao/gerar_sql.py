@@ -19,6 +19,11 @@ import datetime as dt
 import os
 import sys
 
+# Tabela de conversão da classificação institucional (sem Django), compartilhada
+# com a migração do app projetos.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'elo'))
+from projetos import classificacao  # noqa: E402
+
 ACENTOS_DE = 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ'
 ACENTOS_PARA = 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'
 
@@ -50,6 +55,10 @@ def valores(linhas, cols, fmt):
 
 def main(limpos, saida):
     projetos = ler(limpos, 'projetos.csv')
+    # Antigo "tipo de pesquisa" -> classificação institucional + detalhamento novos.
+    for p in projetos:
+        tipo, sub = classificacao.converter(p['tipo_pesq'], p.get('sub_tipo_pesq'))
+        p['tipo_pesq'], p['sub_tipo_pesq'] = tipo or '', sub or ''
     pessoas = ler(limpos, 'pesquisadores.csv')
     partic = ler(limpos, 'participacoes.csv')
     unidades = ler(limpos, 'unidades.csv')
@@ -81,7 +90,9 @@ def main(limpos, saida):
     bools = {'multicentrico', 'parceria_HUB_UNB', 'HUB_proponente'}
     pfmt = {c: (lambda v: q(v) + ('::date' if v else '')) if c in datas else (b if c in bools else q) for c in pcols}
     pfmt['envolve_outro_hu'] = b_ou_nulo
-    subtipos = sorted({(p['sub_tipo_pesq'], p['tipo_pesq']) for p in projetos if p['sub_tipo_pesq'] and p['tipo_pesq']})
+    # Só o detalhamento padrão vira opção da lista; um valor antigo fica só no projeto.
+    subtipos = sorted({(p['sub_tipo_pesq'], p['tipo_pesq']) for p in projetos
+                       if classificacao.detalhamento_valido(p['tipo_pesq'], p['sub_tipo_pesq'])})
 
     norm_sql = (f"lower(regexp_replace(btrim(translate({{x}}, '{ACENTOS_DE}', '{ACENTOS_PARA}')), '\\s+', ' ', 'g'))")
     nome_user = norm_sql.format(x="u.first_name || CASE WHEN u.last_name <> '' THEN ' ' || u.last_name ELSE '' END")

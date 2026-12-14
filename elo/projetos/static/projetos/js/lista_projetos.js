@@ -52,13 +52,14 @@ document.addEventListener('DOMContentLoaded', function() {
     // conjunto) ou 'range' (intervalo de/até; subtipo 'data' ou 'numero').
     const CAMPOS = {
         titulo:        { label: 'Título', tipo: 'texto', attr: 'titulo' },
+        apelido:       { label: 'Apelido do estudo', tipo: 'texto', attr: 'apelido' },
         lider:         { label: 'Pesquisador principal', tipo: 'texto', attr: 'lider' },
-        tipo:          { label: 'Tipo de pesquisa', tipo: 'lista', attr: 'tipo' },
-        subtipo:       { label: 'Sub-tipo de pesquisa', tipo: 'lista', attr: 'subtipo' },
+        tipo:          { label: 'Classificação institucional', tipo: 'lista', attr: 'tipo' },
+        subtipo:       { label: 'Detalhamento da classificação', tipo: 'lista', attr: 'subtipo' },
+        metodologia:   { label: 'Metodologia', tipo: 'lista', attr: 'metodologia' },
         especialidade: { label: 'Especialidade', tipo: 'lista', attr: 'especialidade' },
         instituicao:   { label: 'Instituição', tipo: 'lista', attr: 'instituicao' },
-        classificacao: { label: 'Classificação', tipo: 'lista', attr: 'classificacao' },
-        classinst:     { label: 'Classificação institucional', tipo: 'lista', attr: 'classinst' },
+        classificacao: { label: 'Tipo de pesquisa', tipo: 'lista', attr: 'classificacao' },
         fomento:       { label: 'Tipo de fomento', tipo: 'lista', attr: 'fomento' },
         provedor:      { label: 'Provedor de fomento', tipo: 'lista', attr: 'provedor' },
         parecer:       { label: 'Parecer CEP', tipo: 'lista', attr: 'parecer' },
@@ -224,7 +225,7 @@ document.addEventListener('DOMContentLoaded', function() {
             let visiveis = 0;
             linhas.forEach(function (linha) {
                 const alvoBusca = normalizar(
-                    [linha.dataset.titulo, linha.dataset.lider, linha.dataset.tipo].join(' ')
+                    [linha.dataset.titulo, linha.dataset.apelido, linha.dataset.lider, linha.dataset.tipo].join(' ')
                 );
                 const passaBusca = !termo || alvoBusca.indexOf(termo) !== -1;
                 const passaFacetas = linhaPassaFacetas(linha);
@@ -246,7 +247,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const poolSugestoes = (function () {
             const set = new Set();
             linhas.forEach(function (l) {
-                [l.dataset.titulo, l.dataset.lider, l.dataset.tipo].forEach(function (v) {
+                [l.dataset.titulo, l.dataset.apelido, l.dataset.lider, l.dataset.tipo].forEach(function (v) {
                     v = (v || '').trim();
                     if (v) set.add(v);
                 });

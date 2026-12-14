@@ -1,5 +1,6 @@
-// Sub-tipo de pesquisa: filtra as opções pelo tipo selecionado e permite criar
-// novos sub-tipos vinculados ao tipo atual.
+// Detalhamento da classificação institucional: mostra só as opções da
+// classificação escolhida (some quando ela não tem detalhamento) e permite criar
+// opções novas presas à classificação atual.
 document.addEventListener('DOMContentLoaded', function () {
     const tipoSelect = document.getElementById('id_tipo_pesq_select');
     const subSelect = document.getElementById('id_sub_tipo_pesq_select');
@@ -11,17 +12,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const botaoCriar = document.getElementById('botaoCriarSubTipoPesquisa');
     const botaoCancelar = document.getElementById('botaoCancelarSubTipoPesquisa');
 
-    // Opção "+ Novo Sub-tipo" ao final.
+    // Opção "+ Novo detalhamento" ao final.
     const optNovo = document.createElement('option');
     optNovo.value = NEW_VALUE;
-    optNovo.textContent = '+ Novo Sub-tipo';
+    optNovo.textContent = '+ Novo detalhamento';
     optNovo.style.fontWeight = 'bold';
     optNovo.style.color = '#0066cc';
     subSelect.appendChild(optNovo);
 
+    const grupo = document.getElementById('grupoDetalhamento');
+
     function filtrar() {
         const tipo = tipoSelect.value && tipoSelect.value.indexOf('__criar') === -1
             ? tipoSelect.value : '';
+        let visiveis = 0;
         Array.from(subSelect.options).forEach(function (opt) {
             if (opt.value === '' || opt.value === NEW_VALUE) {
                 opt.hidden = false;
@@ -29,9 +33,12 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             const match = opt.getAttribute('data-tipo') === tipo;
             opt.hidden = !match;
+            if (match) visiveis += 1;
             if (!match && subSelect.value === opt.value) subSelect.value = '';
         });
         optNovo.hidden = !tipo;
+        // Classificação sem detalhamento (ex.: pesquisa clínica patrocinada): o campo some.
+        if (grupo) grupo.style.display = tipo && visiveis === 0 ? 'none' : '';
     }
 
     tipoSelect.addEventListener('change', filtrar);
@@ -44,7 +51,7 @@ document.addEventListener('DOMContentLoaded', function () {
             this.value = '';
             const tipo = tipoSelect.value;
             if (!tipo || tipo.indexOf('__criar') !== -1) {
-                alert('Selecione primeiro um tipo de pesquisa.');
+                alert('Selecione primeiro a classificação institucional.');
                 return;
             }
             modal.style.display = 'block';
@@ -68,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const nome = (input.value || '').trim();
         const tipo = tipoSelect.value;
         if (!nome) {
-            alert('Digite o nome do sub-tipo.');
+            alert('Digite o nome do detalhamento.');
             return;
         }
         botaoCriar.disabled = true;
@@ -95,13 +102,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     subSelect.value = data.id;
                     fechar();
                 } else {
-                    alert('Erro ao criar sub-tipo: ' + (data.error || 'Tente novamente'));
+                    alert('Erro ao criar detalhamento: ' + (data.error || 'Tente novamente'));
                 }
             })
             .catch(function () { alert('Erro na comunicação com o servidor'); })
             .finally(function () {
                 botaoCriar.disabled = false;
-                botaoCriar.textContent = 'Criar Sub-tipo';
+                botaoCriar.textContent = 'Criar detalhamento';
             });
     }
 

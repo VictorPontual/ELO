@@ -153,7 +153,7 @@ def dos_projetos(objetos, projetos):
 
 
 def tipos_de_estudo(projetos):
-    """Tipos de pesquisa presentes (para o filtro por tipo de estudo)."""
+    """Classificações institucionais presentes (para o filtro do painel)."""
     return sorted({p.tipo_pesq for p in projetos if p.tipo_pesq})
 
 
@@ -385,18 +385,18 @@ def perfil_projetos(projetos, ano, hoje, tem):
         d = [
             ('situacao', 'Situação dos estudos', 'Estudos', situacao_estudos(lista, hoje),
              'Concluído: fim da coleta já passou. Em tramitação: ainda sem aprovação institucional.'),
-            ('tipo', 'Tipo de pesquisa', 'Estudos',
+            ('tipo', 'Classificação institucional', 'Estudos',
              contar(lista, lambda p: [p.tipo_pesq or NAO_INFORMADO], limite=10), ''),
-            ('classificacao', 'Classificação institucional', 'Estudos', contar(lista, lambda p: p.classificacoes),
-             'Um projeto pode ter mais de uma classificação.'),
+            ('classificacao', 'Tipo de pesquisa', 'Estudos', contar(lista, lambda p: p.classificacoes),
+             'Envolvimento de seres humanos.'),
             ('linhas', 'Linhas de pesquisa', 'Estudos',
              contar(lista, lambda p: parse_linhas_pesquisa(p.linhas_pesq), limite=12),
              'As 12 mais frequentes. Um projeto pode ter várias linhas.'),
         ]
         if tem.get('niveis'):
             d.append(('niveis', 'Níveis acadêmicos', 'Estudos', contar(lista, lambda p: p.niveis_academicos),
-                      'Pelo subtipo de pesquisa, quando informado; sem ele, o grupo que o tipo de pesquisa '
-                      'indica ("sem detalhe").'))
+                      'Pelo detalhamento da classificação, quando informado; sem ele, o grupo que a '
+                      'classificação institucional indica ("sem detalhe").'))
         for chave, titulo, valor_fn, sim, nao in PARES:
             s, nota = _serie_par(lista, valor_fn, sim, nao)
             d.append((chave, titulo, 'Características', s, nota))
@@ -618,7 +618,7 @@ def financeiro(projetos, itens_orcamento):
 
     agrupamentos = [  # (chave, rótulo, grupo de cada item)
         ('fonte', 'fonte', lambda item: item.fonte or NAO_INFORMADO),
-        ('tipo', 'tipo de estudo', lambda item: projeto_por_id[item.projeto_id].tipo_pesq or NAO_INFORMADO),
+        ('tipo', 'classificação institucional', lambda item: projeto_por_id[item.projeto_id].tipo_pesq or NAO_INFORMADO),
         ('provedor', 'provedor', lambda item: projeto_por_id[item.projeto_id].provedor_fomento or NAO_INFORMADO),
     ]
     visoes = {}

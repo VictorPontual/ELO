@@ -1,22 +1,34 @@
 """Formulários e listas de domínio do cadastro de projetos."""
 from django import forms
 
+from . import classificacao as regras_classificacao
 from .models import (
-    ClassificacaoInstitucional, ConfiguracaoAlertas, ConfiguracaoAviso, Envolve,
-    EspecialidadeProponente, FuncaoPesquisador, HospitalHubBrasil, InstituicaoProponente,
+    ClassificacaoInstitucional, ConfiguracaoAlertas, ConfiguracaoAviso,
+    DelineamentoMetodologico, DesenhoEstudo, Envolve, EspecialidadeProponente, FonteDados,
+    FuncaoPesquisador, HospitalHubBrasil, InstituicaoProponente, IntervencaoTestada,
     LinhaPesquisa, ParceriaHospital, Participacao, Projeto, ProvedorFomento,
-    SubTipoPesquisa, TipoAviso, TipoPesquisa, Unidade, VinculoPesquisador,
+    SubTipoPesquisa, TecnicaColeta, TipoAviso, TipoPesquisa, Unidade, VinculoPesquisador,
 )
 
 
-TIPOS_PESQUISA_INICIAIS = [
-    'Graduação (IC, PIT, TC)',
-    'Pós Graduação latu senso (especialização e residência)',
-    'Pós Graduação strictu senso (mestrado, doutorado e pós doc)',
-    'Iniciativa de colaboradores',
-    'Iniciativa de docentes',
-    'pesquisa clínica patrocinada',
-    'outros',
+# Classificação institucional (fixa) e detalhamento: ver projetos/classificacao.py.
+
+DESENHOS_ESTUDO_INICIAIS = [
+    'Coorte', 'Caso-controle', 'Transversal', 'Série de casos', 'Relato de caso', 'Ecológico',
+    'Acurácia diagnóstica', 'Validação de instrumento ou escala', 'Associação genética',
+    'Farmacoepidemiologia', 'Série temporal', 'Outro',
+]
+INTERVENCOES_INICIAIS = [
+    'Medicamento', 'Vacina', 'Dispositivo', 'Procedimento', 'Comportamental',
+    'Dieta ou suplemento', 'Outro',
+]
+TECNICAS_COLETA_INICIAIS = [
+    'Entrevista semiestruturada', 'Entrevista em profundidade', 'Grupo focal',
+    'Observação participante', 'Análise documental', 'Oficina',
+    'Questionário com perguntas abertas', 'Consenso (Delphi)', 'Outros',
+]
+FONTES_DADOS_FIXAS = [
+    'Prontuário eletrônico', 'Questionário', 'Entrevista', 'Amostra biológica', 'Base secundária',
 ]
 
 LINHAS_PESQUISA_INICIAIS = [
@@ -236,9 +248,25 @@ UNIDADES_ORGANIZACIONAIS_INICIAIS = [
 
 
 def _garantir_tipos_pesquisa_iniciais():
-    for nome in TIPOS_PESQUISA_INICIAIS:
-        TipoPesquisa.objects.get_or_create(nome_tipo=nome)
-    TipoPesquisa.objects.exclude(nome_tipo__in=TIPOS_PESQUISA_INICIAIS).delete()
+    """Classificações institucionais (lista fixa) e o detalhamento padrão de cada uma.
+    O detalhamento é aditivo: opções criadas pelos usuários ficam."""
+    for nome in regras_classificacao.CLASSIFICACOES:
+        tipo, _ = TipoPesquisa.objects.get_or_create(nome_tipo=nome)
+        for detalhe in regras_classificacao.DETALHAMENTOS[nome]:
+            SubTipoPesquisa.objects.get_or_create(nome_sub_tipo=detalhe, tipo=tipo)
+    TipoPesquisa.objects.exclude(nome_tipo__in=regras_classificacao.CLASSIFICACOES).delete()
+
+
+def _garantir_listas_metodologia():
+    # Aditivo: nunca remove opções criadas pelos usuários.
+    for modelo, nomes in (
+        (DesenhoEstudo, DESENHOS_ESTUDO_INICIAIS),
+        (IntervencaoTestada, INTERVENCOES_INICIAIS),
+        (TecnicaColeta, TECNICAS_COLETA_INICIAIS),
+        (FonteDados, FONTES_DADOS_FIXAS),
+    ):
+        for nome in nomes:
+            modelo.objects.get_or_create(nome=nome)
 
 
 def _garantir_linhas_pesquisa_iniciais():
@@ -294,9 +322,12 @@ def _rotulo_pesquisador(pesquisador):
     return f'{nome} ({email})' if email else nome
 
 
+VALOR_ANTIGO = '__valor_antigo__'
+
+
 class SubTipoSelect(forms.Select):
-    """Select de sub-tipo que marca cada opção com o tipo pai (data-tipo),
-    permitindo filtrar no navegador conforme o tipo de pesquisa escolhido."""
+    """Select do detalhamento que marca cada opção com a classificação (data-tipo),
+    para filtrar no navegador conforme a classificação escolhida."""
 
     def __init__(self, *args, mapa_tipos=None, **kwargs):
         self.mapa_tipos = mapa_tipos or {}
@@ -311,32 +342,63 @@ class SubTipoSelect(forms.Select):
         return option
 
 
+class DetalhamentoField(forms.ModelChoiceField):
+    """Detalhamento da classificação. Aceita também o "valor antigo" do projeto
+    (texto que não está na lista), para não perdê-lo ao salvar."""
+
+    class _Iterador(forms.models.ModelChoiceIterator):
+        def __iter__(self):
+            yield from super().__iter__()
+            if self.field.valor_antigo:
+                yield (VALOR_ANTIGO, f'{self.field.valor_antigo} (valor antigo)')
+
+        def __len__(self):
+            return super().__len__() + (1 if self.field.valor_antigo else 0)
+
+    iterator = _Iterador
+
+    def __init__(self, *args, valor_antigo=None, **kwargs):
+        self.valor_antigo = valor_antigo
+        super().__init__(*args, **kwargs)
+
+    def to_python(self, value):
+        if value == VALOR_ANTIGO and self.valor_antigo:
+            return VALOR_ANTIGO
+        return super().to_python(value)
+
+    def validate(self, value):
+        if value == VALOR_ANTIGO:
+            return
+        super().validate(value)
+
+
 def _injetar_campo_sub_tipo(form):
-    """Adiciona o campo sub_tipo_pesq (dependente do tipo) a um form de projeto."""
-    mapa = {
-        str(st.pk): st.tipo.nome_tipo
-        for st in SubTipoPesquisa.objects.select_related('tipo')
-    }
-    form.fields['sub_tipo_pesq'] = forms.ModelChoiceField(
-        queryset=SubTipoPesquisa.objects.select_related('tipo').order_by('nome_sub_tipo'),
+    """Adiciona o detalhamento (dependente da classificação) a um form de projeto."""
+    sub_atual = getattr(form.instance, 'sub_tipo_pesq', None)
+    tipo_atual = getattr(form.instance, 'tipo_pesq', None)
+    obj = None
+    if sub_atual and tipo_atual:
+        obj = SubTipoPesquisa.objects.filter(nome_sub_tipo=sub_atual, tipo__nome_tipo=tipo_atual).first()
+    valor_antigo = sub_atual if sub_atual and not obj else None
+
+    mapa = {str(st.pk): st.tipo_id for st in SubTipoPesquisa.objects.all()}
+    if valor_antigo:
+        mapa[VALOR_ANTIGO] = tipo_atual or ''
+    form.fields['sub_tipo_pesq'] = DetalhamentoField(
+        queryset=SubTipoPesquisa.objects.select_related('tipo').order_by('id'),
         required=False,
+        valor_antigo=valor_antigo,
         widget=SubTipoSelect(
             mapa_tipos=mapa,
             attrs={'class': 'form-control', 'id': 'id_sub_tipo_pesq_select'},
         ),
-        label='Sub-tipo de Pesquisa',
-        empty_label='-- Selecionar sub-tipo --',
+        label='Detalhamento da classificação',
+        empty_label='-- Selecionar detalhamento --',
     )
-    sub_atual = getattr(form.instance, 'sub_tipo_pesq', None)
-    tipo_atual = getattr(form.instance, 'tipo_pesq', None)
-    if sub_atual and tipo_atual:
-        obj = (
-            SubTipoPesquisa.objects
-            .filter(nome_sub_tipo=sub_atual, tipo__nome_tipo=tipo_atual)
-            .first()
-        )
-        if obj:
-            form.initial['sub_tipo_pesq'] = obj
+    if obj:
+        form.initial['sub_tipo_pesq'] = obj
+    elif valor_antigo:
+        form.initial['sub_tipo_pesq'] = VALOR_ANTIGO
 
 
 class UnidadeForm(forms.ModelForm):
@@ -377,7 +439,7 @@ CAMPOS_TEXTO_DE_LISTA = {
 }
 
 CAMPOS_PROJETO = [
-    'sig_id_projeto', 'sig_id_pesq', 'titulo', 'data_ent_sig', 'data_lib_analise',
+    'sig_id_projeto', 'sig_id_pesq', 'titulo', 'apelido', 'data_ent_sig', 'data_lib_analise',
     'tipo_pesq', 'desenvolvimento_tecnologico', 'multicentrico',
     'especialidade_proponente', 'instituicao_proponente', 'tipo_fomento',
     'formalizacao_instrumento', 'linhas_pesq', 'inicio_coleta', 'fim_coleta',
@@ -393,6 +455,10 @@ WIDGETS_PROJETO = {
     'sig_id_projeto': forms.TextInput(attrs={'class': 'form-control'}),
     'sig_id_pesq': forms.TextInput(attrs={'class': 'form-control'}),
     'titulo': forms.TextInput(attrs={'class': 'form-control'}),
+    'apelido': forms.TextInput(attrs={
+        'class': 'form-control', 'maxlength': 100,
+        'placeholder': 'Nome usado no dia a dia (opcional)',
+    }),
     'data_ent_sig': forms.DateInput(attrs=_DATA),
     'data_lib_analise': forms.DateInput(attrs=_DATA),
     'desenvolvimento_tecnologico': forms.Select(attrs=_SELECT),
@@ -414,6 +480,7 @@ LABELS_PROJETO = {
     'sig_id_projeto': 'SIG ID do Projeto *',
     'sig_id_pesq': 'SIG ID da Pesquisa',
     'titulo': 'Título do Projeto',
+    'apelido': 'Apelido do estudo',
     'data_ent_sig': 'Data de Entrada no SIG',
     'data_lib_analise': 'Data de Liberação para Análise',
     'desenvolvimento_tecnologico': 'Desenvolvimento Tecnológico',
@@ -435,15 +502,17 @@ LABELS_PROJETO = {
 class _ProjetoFormBase(forms.ModelForm):
     """Campos, regras e gravação comuns ao cadastro e à edição de projeto."""
 
+    # Classificação institucional (gravada em tipo_pesq; ver projetos/models.py).
     tipo_pesq = _escolha_por_nome(
-        TipoPesquisa.objects.none(), 'Tipo de Pesquisa', 'id_tipo_pesq_select',
-        '-- Selecionar tipo --')
+        TipoPesquisa.objects.none(), 'Classificação institucional', 'id_tipo_pesq_select',
+        '-- Selecionar classificação --')
+    # Tipo de pesquisa: seres humanos (gravado em classificacoes).
     classificacao = forms.ModelChoiceField(
         queryset=ClassificacaoInstitucional.objects.none(),
         required=False,
         widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_classificacao_select'}),
-        label='Classificação Institucional',
-        empty_label='-- Selecionar classificação --',
+        label='Tipo de pesquisa',
+        empty_label='-- Selecionar tipo de pesquisa --',
     )
     especialidade_proponente = _escolha_por_nome(
         EspecialidadeProponente.objects.none(), 'Especialidade do Proponente',
@@ -488,6 +557,14 @@ class _ProjetoFormBase(forms.ModelForm):
             if obj:
                 self.initial[campo] = obj
 
+        # Classificações na ordem da Proposta ELO, não alfabética.
+        ordem = {nome: i for i, nome in enumerate(regras_classificacao.CLASSIFICACOES)}
+        tipos = sorted(TipoPesquisa.objects.all(), key=lambda t: ordem.get(t.nome_tipo, 99))
+        self.fields['tipo_pesq'].queryset = TipoPesquisa.objects.filter(
+            pk__in=[t.pk for t in tipos])
+        self.fields['tipo_pesq'].widget.choices = [('', '-- Selecionar classificação --')] + [
+            (t.pk, t.nome_tipo) for t in tipos]
+
         if self.instance and self.instance.pk:
             classificacao_atual = self.instance.classificacoes.first()
             if classificacao_atual:
@@ -495,8 +572,29 @@ class _ProjetoFormBase(forms.ModelForm):
 
         _injetar_campo_sub_tipo(self)
 
+    def _detalhamento_obrigatorio(self, tipo):
+        """O detalhamento é exigido quando a classificação tem opções, menos nos
+        projetos antigos que já tinham essa classificação sem detalhamento."""
+        if tipo is None or not tipo.subtipos.exists():
+            return False
+        antigo_sem_detalhe = (
+            self.instance.pk and self.instance.tipo_pesq == tipo.nome_tipo
+            and not self.instance.sub_tipo_pesq
+        )
+        return not antigo_sem_detalhe
+
     def clean(self):
         cleaned_data = super().clean()
+
+        tipo = cleaned_data.get('tipo_pesq')
+        sub = cleaned_data.get('sub_tipo_pesq')
+        if sub == VALOR_ANTIGO:
+            if tipo is None or tipo.nome_tipo != self.instance.tipo_pesq:
+                self.add_error('sub_tipo_pesq', 'Escolha um detalhamento da classificação selecionada.')
+        elif sub is not None and (tipo is None or sub.tipo_id != tipo.pk):
+            self.add_error('sub_tipo_pesq', 'Este detalhamento não pertence à classificação escolhida.')
+        elif sub is None and self._detalhamento_obrigatorio(tipo):
+            self.add_error('sub_tipo_pesq', 'Escolha o detalhamento da classificação.')
 
         tipo_fomento = cleaned_data.get('tipo_fomento')
         formalizacao_instrumento = cleaned_data.get('formalizacao_instrumento')
@@ -520,7 +618,10 @@ class _ProjetoFormBase(forms.ModelForm):
             setattr(projeto, campo, getattr(obj, nome) if obj else None)
 
         sub_tipo = self.cleaned_data.get('sub_tipo_pesq')
-        projeto.sub_tipo_pesq = sub_tipo.nome_sub_tipo if sub_tipo else None
+        if sub_tipo == VALOR_ANTIGO:
+            pass  # mantém o texto antigo do projeto
+        else:
+            projeto.sub_tipo_pesq = sub_tipo.nome_sub_tipo if sub_tipo else None
         projeto.formalizacao_instrumento = bool(self.cleaned_data.get('formalizacao_instrumento'))
 
         if commit:
@@ -544,6 +645,135 @@ class ProjetoEditForm(_ProjetoFormBase):
     class Meta(_ProjetoFormBase.Meta):
         fields = [c for c in CAMPOS_PROJETO if c != 'sig_id_projeto']
 
+
+
+M = DelineamentoMetodologico
+
+# Campos de cada metodologia e quais deles são obrigatórios (seção 2 da Proposta ELO).
+CAMPOS_POR_METODOLOGIA = {
+    M.OBSERVACIONAL: ['desenho', 'direcao_temporal', 'fontes_dados'],
+    M.ENSAIO: ['fase', 'intervencao', 'intervencao_descricao', 'possui_registro',
+               'base_registro', 'numero_registro'],
+    M.QUALITATIVO: ['tecnica_coleta'],
+    M.SECUNDARIOS: ['natureza_secundarios'],
+    M.DESENVOLVIMENTO: ['natureza_desenvolvimento'],
+    M.ENSINO: ['finalidade', 'publico'],
+    M.OUTRA: ['outra_descricao'],
+}
+OBRIGATORIOS_POR_METODOLOGIA = {
+    M.OBSERVACIONAL: ['desenho', 'direcao_temporal', 'fontes_dados'],
+    M.ENSAIO: ['fase', 'intervencao'],
+    M.SECUNDARIOS: ['natureza_secundarios'],
+    M.DESENVOLVIMENTO: ['natureza_desenvolvimento'],
+    M.OUTRA: ['outra_descricao'],
+}
+_VAZIO_POR_CAMPO = {
+    'desenho': None, 'intervencao': None, 'tecnica_coleta': None, 'possui_registro': None,
+}
+
+
+class DelineamentoForm(forms.ModelForm):
+    """Metodologia do projeto. Usa o prefixo "met" na mesma página do projeto.
+
+    Com obrigatoria=True (cadastro novo) a metodologia tem de ser escolhida; na
+    edição de projetos antigos ela pode ficar vazia. Os campos que não são da
+    metodologia escolhida são limpos ao salvar."""
+
+    metodologia = forms.ChoiceField(
+        choices=[('', '-- Selecionar metodologia --')] + M.METODOLOGIA_CHOICES,
+        required=False,
+        label='Metodologia',
+        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_met_metodologia'}),
+    )
+    possui_registro = forms.TypedChoiceField(
+        choices=[('', '-- Selecionar --'), ('True', 'Sim'), ('False', 'Não')],
+        coerce=lambda v: v == 'True',
+        empty_value=None,
+        required=False,
+        label='Possui registro?',
+        widget=forms.Select(attrs={'class': 'form-control'}),
+    )
+
+    class Meta:
+        model = DelineamentoMetodologico
+        fields = [
+            'metodologia', 'desenho', 'direcao_temporal', 'fontes_dados',
+            'fase', 'intervencao', 'intervencao_descricao', 'possui_registro',
+            'base_registro', 'numero_registro', 'tecnica_coleta',
+            'natureza_secundarios', 'natureza_desenvolvimento',
+            'finalidade', 'publico', 'outra_descricao',
+        ]
+        widgets = {
+            'desenho': forms.Select(attrs={'class': 'form-control', 'id': 'id_met_desenho_select'}),
+            'direcao_temporal': forms.Select(attrs={'class': 'form-control'}),
+            'fontes_dados': forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'}),
+            'fase': forms.Select(attrs={'class': 'form-control'}),
+            'intervencao': forms.Select(attrs={'class': 'form-control', 'id': 'id_met_intervencao_select'}),
+            'intervencao_descricao': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'base_registro': forms.Select(attrs={'class': 'form-control'}),
+            'numero_registro': forms.TextInput(attrs={'class': 'form-control'}),
+            'tecnica_coleta': forms.Select(attrs={'class': 'form-control', 'id': 'id_met_tecnica_select'}),
+            'natureza_secundarios': forms.Select(attrs={'class': 'form-control'}),
+            'natureza_desenvolvimento': forms.Select(attrs={'class': 'form-control'}),
+            'finalidade': forms.Select(attrs={'class': 'form-control'}),
+            'publico': forms.Select(attrs={'class': 'form-control'}),
+            'outra_descricao': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+    def __init__(self, *args, obrigatoria=False, **kwargs):
+        kwargs.setdefault('prefix', 'met')
+        super().__init__(*args, **kwargs)
+        _garantir_listas_metodologia()
+        self.obrigatoria = obrigatoria
+        self.fields['metodologia'].required = obrigatoria
+        self.fields['desenho'].queryset = DesenhoEstudo.objects.order_by('nome')
+        self.fields['intervencao'].queryset = IntervencaoTestada.objects.order_by('nome')
+        self.fields['tecnica_coleta'].queryset = TecnicaColeta.objects.order_by('nome')
+        self.fields['fontes_dados'].queryset = FonteDados.objects.order_by('nome')
+        for nome in ('desenho', 'intervencao', 'tecnica_coleta'):
+            self.fields[nome].empty_label = '-- Selecionar --'
+        if self.instance.pk and self.instance.possui_registro is not None:
+            self.initial['possui_registro'] = str(self.instance.possui_registro)
+
+    def clean(self):
+        dados = super().clean()
+        metodologia = dados.get('metodologia')
+        if not metodologia:
+            return dados
+        for campo in OBRIGATORIOS_POR_METODOLOGIA.get(metodologia, []):
+            valor = dados.get(campo)
+            if valor in (None, '') or (campo == 'fontes_dados' and not valor):
+                self.add_error(campo, 'Campo obrigatório para esta metodologia.')
+        if metodologia == M.ENSAIO and dados.get('possui_registro') and not dados.get('numero_registro'):
+            self.add_error('numero_registro', 'Informe o número do registro.')
+        # Limpa o que não é da metodologia escolhida.
+        proprios = set(CAMPOS_POR_METODOLOGIA.get(metodologia, []))
+        if metodologia == M.ENSAIO and not dados.get('possui_registro'):
+            proprios -= {'base_registro', 'numero_registro'}
+        for campo in self.Meta.fields:
+            if campo == 'metodologia' or campo in proprios:
+                continue
+            if campo == 'fontes_dados':
+                dados[campo] = FonteDados.objects.none()
+            else:
+                dados[campo] = _VAZIO_POR_CAMPO.get(campo, '')
+        return dados
+
+    def _post_clean(self):
+        # Sem metodologia não há o que validar no modelo (o registro será removido).
+        if self.cleaned_data.get('metodologia'):
+            super()._post_clean()
+
+    def salvar(self, projeto):
+        """Grava a metodologia do projeto (ou a remove, se ficou vazia)."""
+        if not self.cleaned_data.get('metodologia'):
+            DelineamentoMetodologico.objects.filter(projeto=projeto).delete()
+            return None
+        delineamento = self.save(commit=False)
+        delineamento.projeto = projeto
+        delineamento.save()
+        self.save_m2m()
+        return delineamento
 
 
 class ParticipacaoForm(forms.ModelForm):

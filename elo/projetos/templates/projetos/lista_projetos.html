@@ -12,6 +12,9 @@
         border-radius: 6px; transition: background-color .15s;
     }
     .alerta-badge:hover { background-color: rgba(0,0,0,.06); }
+    .projeto-apelido { color: #555; font-weight: 600; }
+    .etiqueta-pendente { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
+        font-size: 11px; background: #fff4e5; color: #8a5300; border: 1px solid #f0c27b; white-space: nowrap; }
     .col-alerta .sem-alerta { color: #ccc; }
 
     /* Popup de cobrança */
@@ -148,7 +151,7 @@
     <div class="busca-container">
         <div class="busca-input-wrapper">
             <input type="search" id="busca-projetos" class="busca-input" autocomplete="off"
-                   placeholder="Buscar por título, pesquisador principal ou tipo...">
+                   placeholder="Buscar por título, apelido, pesquisador principal ou classificação...">
             <ul id="busca-sugestoes" class="busca-sugestoes" hidden></ul>
         </div>
         <div class="filtros-menu-wrapper">
@@ -183,7 +186,7 @@
                 <th>ID</th>
                 <th>Nome do Projeto</th>
                 <th>Pesquisador Principal</th>
-                <th>Tipo</th>
+                <th>Classificação</th>
                 <th>Ações</th>
                 <th>Alerta</th>
             </tr>
@@ -192,13 +195,14 @@
             {% for projeto in projetos %}
             <tr class="linha-projeto"
                 data-titulo="{{ projeto.titulo }}"
+                data-apelido="{{ projeto.apelido }}"
+                data-metodologia="{{ projeto.metodologia_rotulo|default:'Não informada' }}"
                 data-lider="{{ projeto.lider_principal }}"
                 data-tipo="{{ projeto.tipo_pesq|default:'' }}"
                 data-subtipo="{{ projeto.sub_tipo_pesq|default:'' }}"
                 data-especialidade="{{ projeto.especialidade_proponente|default:'' }}"
                 data-instituicao="{{ projeto.instituicao_proponente|default:'' }}"
                 data-classificacao="{% for c in projeto.classificacoes.all %}{{ c.nome_classificacao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
-                data-classinst="{{ projeto.class_inst|default:'' }}"
                 data-fomento="{{ projeto.tipo_fomento|default:'' }}"
                 data-provedor="{{ projeto.provedor_fomento|default:'' }}"
                 data-parecer="{{ projeto.get_parecer_cep_display|default:'' }}"
@@ -207,7 +211,7 @@
                 data-aprovacao="{{ projeto.data_aprovacao_inst|date:'Y-m-d' }}"
                 data-parecercep="{{ projeto.data_parecer_cep|date:'Y-m-d' }}">
                 <td class="col-id">{{ projeto.sig_id_projeto }}</td>
-                <td>{{ projeto.titulo }}</td>
+                <td>{{ projeto.titulo }}{% if projeto.apelido %} <span class="projeto-apelido">({{ projeto.apelido }})</span>{% endif %}{% if not projeto.metodologia_rotulo %} <span class="etiqueta-pendente" title="Complete a metodologia na edição do projeto">metodologia não informada</span>{% endif %}</td>
                 <td>{{ projeto.lider_principal|default:"-" }}</td>
                 <td>{{ projeto.tipo_pesq|default:"-" }}</td>
                 <td>
@@ -314,16 +318,24 @@
                         <span>{{ projeto.data_lib_analise|date:"d/m/Y"|default:"-" }}</span>
                     </div>
                     <div class="info-item">
+                        <strong>Apelido do estudo:</strong>
+                        <span>{{ projeto.apelido|default:"-" }}</span>
+                    </div>
+                    <div class="info-item">
                         <strong>Classificação Institucional:</strong>
-                        <span>{{ projeto.class_inst|default:"-" }}</span>
+                        <span>{{ projeto.tipo_pesq|default:"-" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Detalhamento da Classificação:</strong>
+                        <span>{{ projeto.sub_tipo_pesq|default:"-" }}</span>
                     </div>
                     <div class="info-item">
                         <strong>Tipo de Pesquisa:</strong>
-                        <span>{{ projeto.get_tipo_pesq_display|default:"-" }}</span>
+                        <span>{% for c in projeto.classificacoes.all %}{{ c.nome_classificacao }}{% if not forloop.last %}; {% endif %}{% empty %}-{% endfor %}</span>
                     </div>
                     <div class="info-item">
-                        <strong>Sub-tipo de Pesquisa:</strong>
-                        <span>{{ projeto.sub_tipo_pesq|default:"-" }}</span>
+                        <strong>Metodologia:</strong>
+                        <span>{{ projeto.metodologia_rotulo|default:"Não informada" }}</span>
                     </div>
                     <div class="info-item">
                         <strong>Especialidade do Proponente:</strong>

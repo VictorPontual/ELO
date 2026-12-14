@@ -1,15 +1,16 @@
-// Modal para criar nova unidade, tipo de pesquisa e especialidade
+// Modais para criar opções novas nas listas do cadastro de projeto
 document.addEventListener('DOMContentLoaded', function() {
     setupDropdownModal('unidade', 'modalCriarUnidade', 'id_unidade_select', 'nomeUnidadeInput', 'botaoCriarUnidade', 'botaoCancelarUnidade');
     setupDropdownModal('hospital', 'modalCriarHospital', 'id_hospital_select', 'nomeHospitalInput', 'botaoCriarHospital', 'botaoCancelarHospital');
-    setupDropdownModal('classificacao', 'modalCriarClassificacao', 'id_classificacao_select', 'nomeClassificacaoInput', 'botaoCriarClassificacao', 'botaoCancelarClassificacao');
     setupDropdownModal('vinculo', 'modalCriarVinculo', 'id_vinculo_select', 'nomeVinculoInput', 'botaoCriarVinculo', 'botaoCancelarVinculo');
     setupDropdownModal('funcao', 'modalCriarFuncao', 'id_funcao_select', 'nomeFuncaoInput', 'botaoCriarFuncao', 'botaoCancelarFuncao');
-    setupDropdownModal('tipo_pesquisa', 'modalCriarTipoPesquisa', 'id_tipo_pesq_select', 'nomeTipoPesquisaInput', 'botaoCriarTipoPesquisa', 'botaoCancelarTipoPesquisa');
     setupDropdownModal('linha_pesquisa', 'modalCriarLinhaPesquisa', 'id_linha_pesquisa_select', 'nomeLinhaPesquisaInput', 'botaoCriarLinhaPesquisa', 'botaoCancelarLinhaPesquisa');
     setupDropdownModal('especialidade', 'modalCriarEspecialidade', 'id_especialidade_select', 'nomeEspecialidadeInput', 'botaoCriarEspecialidade', 'botaoCancelarEspecialidade');
     setupDropdownModal('instituicao', 'modalCriarInstituicao', 'id_instituicao_select', 'nomeInstituicaoInput', 'botaoCriarInstituicao', 'botaoCancelarInstituicao');
     setupDropdownModal('provedor_fomento', 'modalCriarProvedorFomento', 'id_provedor_fomento_select', 'nomeProvedorFomentoInput', 'botaoCriarProvedorFomento', 'botaoCancelarProvedorFomento');
+    setupDropdownModal('desenho', 'modalCriarDesenho', 'id_met_desenho_select', 'nomeDesenhoInput', 'botaoCriarDesenho', 'botaoCancelarDesenho');
+    setupDropdownModal('intervencao', 'modalCriarIntervencao', 'id_met_intervencao_select', 'nomeIntervencaoInput', 'botaoCriarIntervencao', 'botaoCancelarIntervencao');
+    setupDropdownModal('tecnica', 'modalCriarTecnica', 'id_met_tecnica_select', 'nomeTecnicaInput', 'botaoCriarTecnica', 'botaoCancelarTecnica');
 });
 
 function setupDropdownModal(type, modalId, selectId, inputId, buttonId, cancelButtonId) {
@@ -26,14 +27,15 @@ function setupDropdownModal(type, modalId, selectId, inputId, buttonId, cancelBu
     const labels = {
         unidade: '+ Nova Unidade',
         hospital: '+ Novo Hospital',
-        classificacao: '+ Nova Classificacao',
         vinculo: '+ Novo Vinculo',
         funcao: '+ Nova Funcao',
-        tipo_pesquisa: '+ Novo Tipo de Pesquisa',
         linha_pesquisa: '+ Nova Linha de Pesquisa',
         especialidade: '+ Nova Especialidade',
         instituicao: '+ Nova Instituição',
-        provedor_fomento: '+ Novo Provedor de Fomento'
+        provedor_fomento: '+ Novo Provedor de Fomento',
+        desenho: '+ Novo Desenho do Estudo',
+        intervencao: '+ Nova Intervenção',
+        tecnica: '+ Nova Técnica de Coleta'
     };
     optionCriarNova.textContent = labels[type] || '+ Nova Opção';
     optionCriarNova.style.fontWeight = 'bold';
@@ -109,14 +111,15 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
     const nomes = {
         unidade: 'unidade',
         hospital: 'hospital',
-        classificacao: 'classificacao',
         vinculo: 'vinculo',
         funcao: 'funcao',
-        tipo_pesquisa: 'tipo de pesquisa',
         linha_pesquisa: 'linha de pesquisa',
         especialidade: 'especialidade',
         instituicao: 'instituição',
-        provedor_fomento: 'provedor de fomento'
+        provedor_fomento: 'provedor de fomento',
+        desenho: 'desenho do estudo',
+        intervencao: 'intervenção',
+        tecnica: 'técnica de coleta'
     };
 
     if (!nome) {
@@ -142,10 +145,6 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
         endpoint = window.urlCriarHospital;
         paramName = 'nome_hospital';
         textoBotao = 'Criar Hospital';
-    } else if (type === 'classificacao') {
-        endpoint = window.urlCriarClassificacao;
-        paramName = 'nome_classificacao';
-        textoBotao = 'Criar Classificacao';
     } else if (type === 'vinculo') {
         endpoint = window.urlCriarVinculo;
         paramName = 'nome_vinculo';
@@ -154,10 +153,6 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
         endpoint = window.urlCriarFuncao;
         paramName = 'nome_funcao';
         textoBotao = 'Criar Funcao';
-    } else if (type === 'tipo_pesquisa') {
-        endpoint = window.urlCriarTipoPesquisa;
-        paramName = 'nome_tipo';
-        textoBotao = 'Criar Tipo de Pesquisa';
     } else if (type === 'linha_pesquisa') {
         endpoint = window.urlCriarLinhaPesquisa;
         paramName = 'nome_linha';
@@ -166,6 +161,10 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
         endpoint = window.urlCriarInstituicao;
         paramName = 'nome_instituicao';
         textoBotao = 'Criar Instituição';
+    } else if (['desenho', 'intervencao', 'tecnica'].includes(type)) {
+        endpoint = window.urlCriarOpcaoMetodologia.replace('__lista__', type);
+        paramName = 'nome';
+        textoBotao = 'Criar';
     } else if (type === 'provedor_fomento') {
         endpoint = window.urlCriarProvedorFomento;
         paramName = 'nome_provedor';
@@ -207,14 +206,15 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
             const sucesso = {
                 unidade: 'Unidade criada com sucesso!',
                 hospital: 'Hospital criado com sucesso!',
-                classificacao: 'Classificacao criada com sucesso!',
                 vinculo: 'Vinculo criado com sucesso!',
                 funcao: 'Funcao criada com sucesso!',
-                tipo_pesquisa: 'Tipo de pesquisa criado com sucesso!',
                 linha_pesquisa: 'Linha de pesquisa criada com sucesso!',
                 especialidade: 'Especialidade criada com sucesso!',
                 instituicao: 'Instituição criada com sucesso!',
-                provedor_fomento: 'Provedor de fomento criado com sucesso!'
+                provedor_fomento: 'Provedor de fomento criado com sucesso!',
+                desenho: 'Desenho do estudo criado com sucesso!',
+                intervencao: 'Intervenção criada com sucesso!',
+                tecnica: 'Técnica de coleta criada com sucesso!'
             };
             alert(sucesso[type] || 'Opção criada com sucesso!');
         } else {

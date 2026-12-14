@@ -43,8 +43,8 @@
             <div><dt>Parecer do CEP não se aplica</dt><dd>{{ etica.parecer_na }}</dd></div>
             <div><dt>Não envolvem seres humanos (sem exigência de CEP)</dt><dd>{{ etica.sem_humanos }}</dd></div>
             <div><dt>Aprovados sem parecer do CEP há mais de {{ etica.meses_sem_parecer }} meses</dt><dd{% if etica.sem_parecer_cep %} class="ruim"{% endif %}>{{ etica.sem_parecer_cep }} estudos</dd></div>
-            <div><dt>… dos quais sem classificação (não se sabe se envolvem seres humanos)</dt><dd>{{ etica.sem_parecer_sem_classificacao }}</dd></div>
-            <div><dt>Projetos sem classificação institucional</dt><dd>{{ etica.sem_classificacao }}</dd></div>
+            <div><dt>… dos quais sem tipo de pesquisa (não se sabe se envolvem seres humanos)</dt><dd>{{ etica.sem_parecer_sem_classificacao }}</dd></div>
+            <div><dt>Projetos sem tipo de pesquisa (seres humanos)</dt><dd>{{ etica.sem_classificacao }}</dd></div>
         </dl>
     </article>
     {% include "dashboard/_grafico_dinamico.html" with chave="equipe" %}
