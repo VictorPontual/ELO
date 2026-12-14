@@ -199,14 +199,14 @@
                         {{ f.tipo }}
                         {% if f.tipo.errors %}<span class="error">{{ f.tipo.errors.0 }}</span>{% endif %}
                     </div>
-                    <div class="form-group">
+                    <div class="form-group grupo-fonte">
                         <label for="{{ f.fonte.id_for_label }}">{{ f.fonte.label }}</label>
                         {{ f.fonte }}
                         {% if f.fonte.errors %}<span class="error">{{ f.fonte.errors.0 }}</span>{% endif %}
                     </div>
-                    <div class="form-group form-check remover-fomento">
-                        {{ f.DELETE }}
-                        <label for="{{ f.DELETE.id_for_label }}">Remover</label>
+                    <div class="remover-fomento">
+                        <span class="d-none">{{ f.DELETE }}</span>
+                        <button type="button" class="btn-remover" title="Remover este fomento"><span>&times;</span></button>
                     </div>
                 </div>
                 {% endfor %}
@@ -219,19 +219,19 @@
                         <label for="{{ f.tipo.id_for_label }}">{{ f.tipo.label }}</label>
                         {{ f.tipo }}
                     </div>
-                    <div class="form-group">
+                    <div class="form-group grupo-fonte">
                         <label for="{{ f.fonte.id_for_label }}">{{ f.fonte.label }}</label>
                         {{ f.fonte }}
                     </div>
-                    <div class="form-group form-check remover-fomento">
-                        {{ f.DELETE }}
-                        <label for="{{ f.DELETE.id_for_label }}">Remover</label>
+                    <div class="remover-fomento">
+                        <span class="d-none">{{ f.DELETE }}</span>
+                        <button type="button" class="btn-remover" title="Remover este fomento"><span>&times;</span></button>
                     </div>
                 </div>
                 {% endwith %}
             </template>
             <button type="button" id="botaoAdicionarFomento" class="btn-secondary">+ Adicionar fomento</button>
-            <small class="form-text text-muted">Cada tipo de fomento com a sua fonte. O projeto é patrocinado quando tem algum fomento que não é do próprio pesquisador.</small>
+            <small class="form-text text-muted ajuda-fomento">Cada tipo de fomento com a sua fonte. O projeto é patrocinado quando tem algum fomento que não é do próprio pesquisador.</small>
         </div>
 
         <div class="form-section" id="blocoPatrocinio" data-tipo-proprio="{{ tipo_fomento_proprio|default:'PRÓPRIO PESQUISADOR' }}">

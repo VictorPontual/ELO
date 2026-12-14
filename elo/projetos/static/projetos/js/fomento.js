@@ -28,16 +28,32 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function prepararLinha(linha) {
-        prepararSelectFonte(linha.querySelector('.fomento-fonte'));
+        const fonte = linha.querySelector('.fomento-fonte');
+        prepararSelectFonte(fonte);
         const tipo = linha.querySelector('.fomento-tipo');
-        if (tipo) tipo.addEventListener('change', atualizarBlocos);
+        // Próprio pesquisador não tem fonte: o campo some e o valor é limpo.
+        function ajustarFonte() {
+            const proprio = tipo && tipo.value === tipoProprio;
+            const grupo = linha.querySelector('.grupo-fonte');
+            if (grupo) grupo.classList.toggle('sem-fonte', proprio);
+            if (proprio && fonte) fonte.value = '';
+        }
+        if (tipo) {
+            tipo.addEventListener('change', function () { ajustarFonte(); atualizarBlocos(); });
+            ajustarFonte();
+        }
+        // O "×" marca o DELETE do formset (escondido) e a linha some da tela.
         const remover = linha.querySelector('input[type=checkbox][name$="-DELETE"]');
-        if (remover) {
-            remover.addEventListener('change', function () {
-                linha.classList.toggle('linha-removida', this.checked);
+        const botao = linha.querySelector('.btn-remover');
+        if (botao) {
+            botao.addEventListener('click', function () {
+                if (remover) remover.checked = true;
+                linha.classList.add('linha-removida');
                 atualizarBlocos();
             });
         }
+        // Formulário devolvido com erro: a linha já marcada continua escondida.
+        if (remover && remover.checked) linha.classList.add('linha-removida');
     }
 
     if (linhas) linhas.querySelectorAll('.linha-fomento').forEach(prepararLinha);

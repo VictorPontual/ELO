@@ -497,6 +497,14 @@ CAMPOS_PROJETO = [
 
 _DATA = {'class': 'form-control', 'type': 'date'}
 _SELECT = {'class': 'form-control'}
+
+class SimNaoSelect(forms.NullBooleanSelect):
+    """Sim/Não/Não informado em português (o NullBooleanSelect segue o idioma do site, en-us)."""
+
+    def __init__(self, attrs=None):
+        super().__init__(attrs)
+        self.choices = (('unknown', 'Não informado'), ('true', 'Sim'), ('false', 'Não'))
+
 _CHECK = {'class': 'form-check-input'}
 _DINHEIRO = {'class': 'form-control campo-orcamento', 'step': '0.01', 'min': '0', 'placeholder': 'R$'}
 
@@ -534,7 +542,7 @@ WIDGETS_PROJETO = {
     'parecer_cep': forms.Select(attrs=_SELECT),
     'data_parecer_cep': forms.DateInput(attrs=_DATA),
     'papel_HUB_multi': forms.Select(attrs=_SELECT),
-    'envolve_outro_hu': forms.NullBooleanSelect(attrs=_SELECT),
+    'envolve_outro_hu': SimNaoSelect(attrs=_SELECT),
     'parceria_HUB_UNB': forms.CheckboxInput(attrs=_CHECK),
 }
 
@@ -995,6 +1003,9 @@ class FomentoProjetoForm(forms.ModelForm):
         if (tipo and tipo != Projeto.TIPO_PROPRIO and not cleaned_data.get('fonte')
                 and self.has_changed()):
             self.add_error('fonte', 'Informe a fonte deste fomento.')
+        # Recurso do próprio pesquisador não tem fonte (o campo fica escondido na tela).
+        if tipo == Projeto.TIPO_PROPRIO:
+            cleaned_data['fonte'] = None
         return cleaned_data
 
 

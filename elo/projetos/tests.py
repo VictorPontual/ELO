@@ -670,6 +670,17 @@ class TelasFase2Tests(TestCase):
         self.client.post(reverse('reenviar_nis', args=['Z1']))
         self.assertEqual(len(mail.outbox), 2)
 
+    def test_proprio_pesquisador_nao_guarda_fonte(self):
+        self._cadastrar(desenvolvimento_tecnologico='nao', enviar_nis='', **{'fomentos-1-fonte': 'Pfizer'})
+        proprio = Projeto.objects.get(pk='Z1').fomentos_projeto.get(tipo=Projeto.TIPO_PROPRIO)
+        self.assertIsNone(proprio.fonte)
+
+    def test_fomento_tem_botao_de_remover(self):
+        from django.urls import reverse
+        pagina = self.client.get(reverse('cadastro_projeto'))
+        self.assertContains(pagina, 'class="btn-remover" title="Remover este fomento"')
+        self.assertContains(pagina, 'grupo-fonte')
+
     def test_sem_email_do_nis_avisa_e_nao_marca(self):
         from django.core import mail
         resposta = self._cadastrar()

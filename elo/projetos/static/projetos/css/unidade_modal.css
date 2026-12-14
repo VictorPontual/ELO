@@ -179,8 +179,14 @@
 }
 
 /* Linhas de fomento */
-.linha-fomento { align-items: flex-end; }
-.linha-fomento.linha-removida { opacity: 0.5; }
+.linha-fomento { grid-template-columns: 1fr 1fr auto; align-items: end; padding-bottom: 4px; border-bottom: 1px solid #eef1f4; margin-bottom: 16px; }
+.linha-fomento .remover-fomento { margin-bottom: 20px; }
+.linha-fomento .remover-fomento .btn-remover { height: 40px; }
+.linha-fomento .d-none { display: none; }
+.linha-fomento.linha-removida { display: none; }
+.linha-fomento .grupo-fonte.sem-fonte { visibility: hidden; }
+.ajuda-fomento { display: block; margin-top: 8px; }
+@media (max-width: 768px) { .linha-fomento { grid-template-columns: 1fr; } }
 .nis-status { margin-top: 6px; font-size: 0.9em; }
 
 /* Acompanhamento */
