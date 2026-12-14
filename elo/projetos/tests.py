@@ -670,6 +670,16 @@ class TelasFase2Tests(TestCase):
         self.client.post(reverse('reenviar_nis', args=['Z1']))
         self.assertEqual(len(mail.outbox), 2)
 
+    def test_datas_do_formulario_em_iso_no_portugues(self):
+        # O <input type="date"> só aceita AAAA-MM-DD; em pt-br o padrão do Django seria DD/MM/AAAA.
+        from datetime import date
+        from django.utils import translation
+        from .forms import ProjetoEditForm
+        projeto = Projeto(sig_id_projeto='D1', titulo='D', fim_coleta=date(2027, 3, 5))
+        with translation.override('pt-br'):
+            html = str(ProjetoEditForm(instance=projeto)['fim_coleta'])
+        self.assertIn('value="2027-03-05"', html)
+
     def test_proprio_pesquisador_nao_guarda_fonte(self):
         self._cadastrar(desenvolvimento_tecnologico='nao', enviar_nis='', **{'fomentos-1-fonte': 'Pfizer'})
         proprio = Projeto.objects.get(pk='Z1').fomentos_projeto.get(tipo=Projeto.TIPO_PROPRIO)

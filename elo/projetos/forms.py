@@ -516,8 +516,8 @@ WIDGETS_PROJETO = {
         'class': 'form-control', 'maxlength': 100,
         'placeholder': 'Nome usado no dia a dia (opcional)',
     }),
-    'data_ent_sig': forms.DateInput(attrs=_DATA),
-    'data_lib_analise': forms.DateInput(attrs=_DATA),
+    'data_ent_sig': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
+    'data_lib_analise': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
     'desenvolvimento_tecnologico': forms.Select(attrs=_SELECT),
     'multicentrico': forms.CheckboxInput(attrs=_CHECK),
     'enviar_nis': forms.Select(attrs={'class': 'form-control', 'id': 'id_enviar_nis'}),
@@ -527,8 +527,8 @@ WIDGETS_PROJETO = {
     'formalizacao_instrumento': forms.CheckboxInput(attrs=_CHECK),
     'tipo_instrumento': forms.Select(attrs={'class': 'form-control', 'id': 'id_tipo_instrumento_select'}),
     'fundacao_interveniente': forms.Select(attrs={'class': 'form-control', 'id': 'id_fundacao_select'}),
-    'data_assinatura_instrumento': forms.DateInput(attrs=_DATA),
-    'data_fim_vigencia': forms.DateInput(attrs=_DATA),
+    'data_assinatura_instrumento': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
+    'data_fim_vigencia': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
     'publicacao_dou': forms.TextInput(attrs={'class': 'form-control'}),
     'valor_por_paciente': forms.NumberInput(attrs=_DINHEIRO),
     'n_participantes_previsto': forms.NumberInput(attrs={'class': 'form-control campo-orcamento', 'min': '0'}),
@@ -536,11 +536,11 @@ WIDGETS_PROJETO = {
     'ressarcimento_estimado_hub': forms.NumberInput(attrs=_DINHEIRO),
     'doa_hub': forms.NumberInput(attrs=_DINHEIRO),
     'doa_fundacao': forms.NumberInput(attrs=_DINHEIRO),
-    'inicio_coleta': forms.DateInput(attrs=_DATA),
-    'fim_coleta': forms.DateInput(attrs=_DATA),
-    'data_aprovacao_inst': forms.DateInput(attrs=_DATA),
+    'inicio_coleta': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
+    'fim_coleta': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
+    'data_aprovacao_inst': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
     'parecer_cep': forms.Select(attrs=_SELECT),
-    'data_parecer_cep': forms.DateInput(attrs=_DATA),
+    'data_parecer_cep': forms.DateInput(attrs=_DATA, format='%Y-%m-%d'),
     'papel_HUB_multi': forms.Select(attrs=_SELECT),
     'envolve_outro_hu': SimNaoSelect(attrs=_SELECT),
     'parceria_HUB_UNB': forms.CheckboxInput(attrs=_CHECK),
@@ -1255,7 +1255,7 @@ class PendenciaForm(forms.ModelForm):
 
 
 class RetornoPendenciaForm(forms.Form):
-    retornou_em = forms.DateField(widget=forms.DateInput(attrs=_DATA_HOJE), label='Retornou em')
+    retornou_em = forms.DateField(widget=forms.DateInput(attrs=_DATA_HOJE, format='%Y-%m-%d'), label='Retornou em')
 
     def __init__(self, *args, pendencia=None, **kwargs):
         super().__init__(*args, **kwargs)
