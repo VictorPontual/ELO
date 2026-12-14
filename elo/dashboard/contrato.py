@@ -46,6 +46,16 @@ class DadosProjeto:
     participantes: list = field(default_factory=list)  # ids das pessoas da equipe
     vinculos: list = field(default_factory=list)  # vínculos informados (sem "Não informado")
     niveis_academicos: list = field(default_factory=list)
+    # Fase 5 da Proposta ELO.
+    apelido: str = ''
+    metodologia: str = ''  # rótulo da metodologia; vazio = não informada
+    data_assinatura_instrumento: date | None = None
+    orcamento_global: Decimal | None = None  # valor global estimado (só faz sentido se patrocinado)
+    captado: Decimal = Decimal('0')  # lançamentos de GRU + aquisições
+    produtos_gerados: list = field(default_factory=list)  # um tipo por produto gerado
+    pendencias: list = field(default_factory=list)  # [[devolvido em, retornou em ou ''], ...] em ISO
+    entregas_relatorio: list = field(default_factory=list)  # [{'chave', 'vencimento', 'entregue_em'}] em ISO
+    membro_hu_na_equipe: bool = False  # alguém da equipe tem vínculo que conta como membro do HU
 
 
 @dataclass
@@ -56,6 +66,15 @@ class ItemOrcamento:
 
 
 @dataclass
+class DadosPesquisador:
+    id: int
+    formacao: str = ''  # rótulo (Graduação, Mestrado, Doutorado)
+    vinculo: str = ''  # vazio = não informado
+    membro_hu: bool = False
+
+
+@dataclass
 class DadosDashboard:
     projetos: list
     itens_orcamento: list
+    pesquisadores: list = field(default_factory=list)

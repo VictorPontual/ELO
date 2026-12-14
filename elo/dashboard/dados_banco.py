@@ -2,10 +2,15 @@
 
 import unicodedata
 
-from projetos.models import Fomento, Projeto
+from decimal import Decimal
+
+from contas.models import Pesquisador
+from projetos.models import Fomento, LancamentoFinanceiro, ProdutoCientifico, Projeto
 
 from . import indicadores as ind
-from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
+from .contrato import DadosDashboard, DadosPesquisador, DadosProjeto, ItemOrcamento
+
+CATEGORIAS_CAPTADO = (LancamentoFinanceiro.GRU, LancamentoFinanceiro.AQUISICAO)
 
 # Nível acadêmico exato, pelo detalhamento da classificação (ordem importa:
 # "pós-doutorado" antes de "doutorado"). Trecho do nome normalizado -> nível.
@@ -104,14 +109,39 @@ def _projeto(projeto):
             if pa.pesquisador.vinculo_id and pa.pesquisador.vinculo_id != VINCULO_NAO_INFORMADO
         }),
         niveis_academicos=niveis_academicos(projeto.tipo_pesq, projeto.sub_tipo_pesq),
+        apelido=projeto.apelido or '',
+        metodologia=_metodologia(projeto),
+        data_assinatura_instrumento=projeto.data_assinatura_instrumento,
+        orcamento_global=projeto.valor_global_estimado,
+        captado=sum((l.valor or Decimal('0') for l in projeto.lancamentos.all()
+                     if l.categoria in CATEGORIAS_CAPTADO), Decimal('0')),
+        produtos_gerados=[p.tipo_id for p in projeto.produtos.all() if p.situacao == ProdutoCientifico.GERADO],
+        pendencias=[[p.enviado_em.isoformat(), p.retornou_em.isoformat() if p.retornou_em else '']
+                    for p in projeto.pendencias.all()],
+        entregas_relatorio=[
+            {'chave': e.chave, 'vencimento': e.vencimento.isoformat(), 'entregue_em': e.entregue_em.isoformat()}
+            for e in projeto.entregas_relatorio.all()
+        ],
+        membro_hu_na_equipe=any(
+            pa.pesquisador.vinculo is not None and pa.pesquisador.vinculo.conta_como_membro_hu
+            for pa in participacoes),
     )
+
+
+def _metodologia(projeto):
+    try:
+        met = projeto.metodologia
+    except Projeto.metodologia.RelatedObjectDoesNotExist:
+        return ''
+    return met.get_metodologia_display() if met.metodologia else ''
 
 
 def _projetos():
     projetos = Projeto.objects.prefetch_related(
         'classificacoes', 'hospitais_parceiros', 'unidades', 'fomentos_projeto',
-        'participacao_set__pesquisador__user',
-    ).order_by('sig_id_projeto')
+        'participacao_set__pesquisador__user', 'participacao_set__pesquisador__vinculo',
+        'lancamentos', 'produtos', 'pendencias', 'entregas_relatorio',
+    ).select_related('metodologia').order_by('sig_id_projeto')
     return [_projeto(p) for p in projetos]
 
 
@@ -124,5 +154,15 @@ def _itens_orcamento():
     ]
 
 
+def _pesquisadores():
+    return [
+        DadosPesquisador(
+            id=p.pk, formacao=p.get_formacao_display(), vinculo=p.vinculo_id or '',
+            membro_hu=bool(p.vinculo and p.vinculo.conta_como_membro_hu),
+        )
+        for p in Pesquisador.objects.select_related('vinculo').order_by('pk')
+    ]
+
+
 def carregar():
-    return DadosDashboard(_projetos(), _itens_orcamento())
+    return DadosDashboard(_projetos(), _itens_orcamento(), _pesquisadores())

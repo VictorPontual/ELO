@@ -18,23 +18,26 @@ from datetime import date
 from decimal import Decimal
 
 from . import dados_banco
-from .contrato import DadosDashboard, DadosProjeto, ItemOrcamento
+from .contrato import DadosDashboard, DadosPesquisador, DadosProjeto, ItemOrcamento
 from .models import Retrato
 
 # 2: sem eventos/relatórios de exemplo; projeto com subtipo, outro HU e parceiros.
-VERSAO = 2
+# 3: Proposta ELO (metodologia, orçamento, captado, produtos, pendências,
+#    entregas de relatório e a seção de pesquisadores).
+VERSAO = 3
 LIMITE_LISTA = 30
 
 # Campos guardados como texto ISO que voltam a ser data.
 CAMPOS_DATA = {
     'data_aprovacao_inst', 'inicio_coleta', 'fim_coleta', 'data_ent_sig', 'data_lib_analise',
-    'data_parecer_cep',
+    'data_parecer_cep', 'data_assinatura_instrumento',
 }
-CAMPOS_DECIMAL = {'valor'}
+CAMPOS_DECIMAL = {'valor', 'orcamento_global', 'captado'}
 
 SECOES = {
     'projetos': DadosProjeto,
     'itens_orcamento': ItemOrcamento,
+    'pesquisadores': DadosPesquisador,
 }
 
 

@@ -6,7 +6,7 @@
 {% block hero_subtitulo %}Contados a partir da aprovação institucional: em cada ciclo de {{ ciclo_meses }} meses, um relatório parcial na metade e um anual no fim, enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.{% endblock %}
 
 {% block nota %}
-<p class="nota">Os vencimentos saem das datas do cadastro. O ELO ainda não registra a entrega dos relatórios, então esta tela mostra o que vence, não o que já foi entregue.</p>
+<p class="nota">Os vencimentos saem das datas do cadastro e as entregas, da aba Acompanhamento de cada projeto. Relatório com entrega registrada sai da lista. No prazo e em atraso só contam os que vencem a partir de {{ corte|date:"d/m/Y" }}.</p>
 {% endblock %}
 
 {% block corpo %}
@@ -19,9 +19,22 @@
     </article>
     {% endfor %}
     <article class="kpi-card accent-cyan">
-        <p class="kpi-label">Venceram há até {{ janela_vencidos }} dias</p>
+        <p class="kpi-label">Em atraso</p>
         <h3>{{ vencidos }}</h3>
-        <p class="kpi-footnote">período em que aparecem no alerta da tela de projetos</p>
+        <p class="kpi-footnote">vencidos a partir de {{ corte|date:"d/m/Y" }} e sem entrega: os mesmos do alerta</p>
+    </article>
+</section>
+
+<section class="kpi-grid">
+    <article class="kpi-card accent-green">
+        <p class="kpi-label">Entregues no prazo</p>
+        <h3>{{ entregas.no_prazo }}</h3>
+        <p class="kpi-footnote">{% if entregas.pct_no_prazo is not None %}{{ entregas.pct_no_prazo }}% das entregas{% else %}nenhuma entrega desde o corte{% endif %}</p>
+    </article>
+    <article class="kpi-card accent-orange">
+        <p class="kpi-label">Entregues com atraso</p>
+        <h3>{{ entregas.com_atraso }}</h3>
+        <p class="kpi-footnote">vencidos a partir de {{ corte|date:"d/m/Y" }}</p>
     </article>
 </section>
 
@@ -29,7 +42,7 @@
 
 <article class="table-card">
     <header>
-        <h3>Relatórios que vencem nos próximos {{ janela_lista }} dias ou venceram há até {{ janela_vencidos }}</h3>
+        <h3>Relatórios sem entrega: vencem nos próximos {{ janela_lista }} dias ou estão em atraso</h3>
         <p>Por data de vencimento.</p>
     </header>
     <div class="table-wrapper">

@@ -3,7 +3,7 @@
 
 {% block aba_titulo %}Mais indicadores{% endblock %}
 {% block hero_titulo %}Mais indicadores{% endblock %}
-{% block hero_subtitulo %}Ética, execução, inovação e equipe, a partir do cadastro dos projetos.{% endblock %}
+{% block hero_subtitulo %}Ética, execução, inovação, equipe e produtos, a partir do cadastro dos projetos.{% endblock %}
 
 {% block corpo %}
 <section class="kpi-grid">
@@ -20,7 +20,17 @@
     <article class="kpi-card accent-cyan">
         <p class="kpi-label">Em andamento</p>
         <h3>{{ execucao.em_andamento }}</h3>
-        <p class="kpi-footnote">coleta iniciada e sem encerramento</p>
+        <p class="kpi-footnote">aprovadas e com o fim da coleta ainda não passado</p>
+    </article>
+    <article class="kpi-card accent-green">
+        <p class="kpi-label">Pesquisadores ativos</p>
+        <h3>{{ pesquisadores_ativos }}</h3>
+        <p class="kpi-footnote">nas equipes das pesquisas em andamento; {{ membros_hu_ativos }} conta{{ membros_hu_ativos|pluralize:"m" }} como membro do HU</p>
+    </article>
+    <article class="kpi-card accent-slate">
+        <p class="kpi-label">Produtos gerados</p>
+        <h3>{{ produtos_gerados }}</h3>
+        <p class="kpi-footnote">registrados na aba Acompanhamento</p>
     </article>
     <article class="kpi-card accent-slate">
         <p class="kpi-label">Coletas encerradas</p>

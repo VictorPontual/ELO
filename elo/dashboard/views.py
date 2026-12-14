@@ -81,7 +81,8 @@ def dashboard(request):
 def mais_indicadores(request):
     dados, hoje, contexto_retrato = _retrato(request)
     mais = indicadores.mais_indicadores(
-        dados.projetos, hoje, ConfiguracaoAlertas.carregar().prazo_cep_meses
+        dados.projetos, hoje, ConfiguracaoAlertas.carregar().prazo_cep_meses,
+        dados.pesquisadores,
     )
     context = {
         'aba': 'mais',
