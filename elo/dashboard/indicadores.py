@@ -401,7 +401,8 @@ def perfil_projetos(projetos, ano, hoje, tem):
             s, nota = _serie_par(lista, valor_fn, sim, nao)
             d.append((chave, titulo, 'Características', s, nota))
         d.append(('fomento', 'Tipo de fomento', 'Financiamento',
-                  contar(lista, lambda p: [p.tipo_fomento or NAO_INFORMADO], limite=10), ''))
+                  contar(lista, lambda p: p.tipos_fomento or [NAO_INFORMADO], limite=10),
+                  'Cada tipo marcado no estudo conta.'))
         d.append(('instituicoes', 'Instituição proponente', 'Instituições',
                   serie_com_outros(Counter(_instituicao(p.instituicao_proponente) for p in lista),
                                    LIMITE_INSTITUICOES),
@@ -619,7 +620,7 @@ def financeiro(projetos, itens_orcamento):
     agrupamentos = [  # (chave, rótulo, grupo de cada item)
         ('fonte', 'fonte', lambda item: item.fonte or NAO_INFORMADO),
         ('tipo', 'classificação institucional', lambda item: projeto_por_id[item.projeto_id].tipo_pesq or NAO_INFORMADO),
-        ('provedor', 'provedor', lambda item: projeto_por_id[item.projeto_id].provedor_fomento or NAO_INFORMADO),
+        ('provedor', 'fonte de fomento', lambda item: projeto_por_id[item.projeto_id].provedor_fomento or NAO_INFORMADO),
     ]
     visoes = {}
     for chave, rotulo, grupo_fn in agrupamentos:

@@ -239,3 +239,68 @@ def enviar_aviso_para_lider(projeto, config=None):
         ))
 
     return registros
+
+
+# --- Aviso ao Núcleo de Inovação (UGITS/NIS) -----------------------------------
+
+def _natureza_dt(projeto):
+    from .models import DelineamentoMetodologico
+    met = DelineamentoMetodologico.objects.filter(projeto=projeto).first()
+    if met and met.natureza_desenvolvimento:
+        return met.get_natureza_desenvolvimento_display()
+    return '-'
+
+
+def _texto_aviso_nis(projeto):
+    lider = obter_lider(projeto)
+    if lider:
+        nome_lider = lider.user.get_full_name() or lider.user.username
+        email_lider = lider.user.email or '-'
+    else:
+        nome_lider, email_lider = '-', '-'
+    data_sig = projeto.data_ent_sig.strftime('%d/%m/%Y') if projeto.data_ent_sig else '-'
+    linhas = [
+        'Projeto com desenvolvimento tecnológico enviado para avaliação do NIS.',
+        '',
+        f'SIG: {projeto.sig_id_projeto}',
+        f'Título: {projeto.titulo}',
+        f'Apelido: {projeto.apelido or "-"}',
+        f'Classificação institucional: {projeto.tipo_pesq or "-"}',
+        f'Pesquisador principal: {nome_lider}',
+        f'E-mail do pesquisador principal: {email_lider}',
+        f'Desenvolvimento tecnológico: {projeto.get_desenvolvimento_tecnologico_display() or "-"}',
+        f'Natureza do desenvolvimento tecnológico: {_natureza_dt(projeto)}',
+        f'Data de entrada no SIG: {data_sig}',
+    ]
+    return f'ELO: projeto {projeto.sig_id_projeto} para avaliação do NIS', '\n'.join(linhas)
+
+
+def enviar_aviso_nis(projeto):
+    """Envia o aviso ao NIS e grava nis_enviado_em. Retorna (sucesso, detalhe)."""
+    from django.utils import timezone
+
+    from .models import ConfiguracaoAlertas
+
+    destino = (ConfiguracaoAlertas.carregar().email_nis or '').strip()
+    if not destino:
+        return False, 'E-mail do NIS não configurado em Ajustes; o aviso não foi enviado.'
+    assunto, mensagem = _texto_aviso_nis(projeto)
+    try:
+        send_mail(assunto, mensagem, getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+                  [destino], fail_silently=False)
+    except Exception as exc:  # noqa: BLE001 - qualquer falha de envio vira aviso na tela
+        logger.exception('Falha ao enviar o aviso ao NIS')
+        return False, f'Erro ao enviar o aviso ao NIS: {exc}'
+    projeto.nis_enviado_em = timezone.now()
+    projeto.save(update_fields=['nis_enviado_em'])
+    return True, f'Aviso enviado ao NIS ({destino}).'
+
+
+def notificar_nis_se_preciso(projeto):
+    """Envia o aviso uma única vez, quando o projeto está marcado para o NIS.
+    Retorna (sucesso, detalhe) ou None se não havia nada a enviar."""
+    if projeto.enviar_nis != 'sim' or projeto.nis_enviado_em:
+        return None
+    if projeto.desenvolvimento_tecnologico not in projeto.DT_COM_NIS:
+        return None
+    return enviar_aviso_nis(projeto)

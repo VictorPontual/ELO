@@ -59,9 +59,19 @@ def assinatura(conteudo):
     return hashlib.sha256(texto.encode('utf-8')).hexdigest()
 
 
+# Campos que mudaram de forma: nome antigo -> (nome novo, conversão).
+CAMPOS_RENOMEADOS = {
+    'tipo_fomento': ('tipos_fomento', lambda v: [v] if v else []),
+}
+
+
 def _objeto(classe, registro):
     conhecidos = {f.name for f in fields(classe)}
     valores = {}
+    registro = dict(registro)
+    for antigo, (novo, conversao) in CAMPOS_RENOMEADOS.items():
+        if antigo in registro and novo not in registro and novo in conhecidos:
+            registro[novo] = conversao(registro.pop(antigo))
     for nome, valor in registro.items():
         if nome not in conhecidos:
             continue  # campo de uma versão antiga que saiu do contrato

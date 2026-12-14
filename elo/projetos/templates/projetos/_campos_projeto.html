@@ -103,6 +103,29 @@
                     <span class="error">{{ form.desenvolvimento_tecnologico.errors.0 }}</span>
                 {% endif %}
             </div>
+
+            <div class="form-group" id="grupoNis">
+                <label for="{{ form.enviar_nis.id_for_label }}">{{ form.enviar_nis.label }}</label>
+                {{ form.enviar_nis }}
+                {% if form.enviar_nis.errors %}
+                    <span class="error">{{ form.enviar_nis.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Com "Sim", o NIS recebe um e-mail com os dados do projeto ao salvar (uma vez).</small>
+                {% if projeto.nis_enviado_em %}
+                    <div class="nis-status">
+                        Aviso enviado ao NIS em {{ projeto.nis_enviado_em|date:"d/m/Y H:i" }}.
+                        {% if user.is_staff or user.is_superuser %}
+                            <button type="submit" form="formReenviarNis" class="btn-secondary btn-sm"
+                                    onclick="return confirm('Reenviar o aviso ao NIS?');">Reenviar ao NIS</button>
+                        {% endif %}
+                    </div>
+                {% elif projeto and projeto.enviar_nis == 'sim' and user.is_staff %}
+                    <div class="nis-status">
+                        O aviso ainda não foi enviado.
+                        <button type="submit" form="formReenviarNis" class="btn-secondary btn-sm">Enviar ao NIS</button>
+                    </div>
+                {% endif %}
+            </div>
             
             <div class="form-check-group">
                 <div class="form-check">
@@ -113,11 +136,6 @@
                 <div class="form-check">
                     {{ form.parceria_HUB_UNB }}
                     <label for="{{ form.parceria_HUB_UNB.id_for_label }}">{{ form.parceria_HUB_UNB.label }}</label>
-                </div>
-
-                <div class="form-check">
-                    {{ form.HUB_proponente }}
-                    <label for="{{ form.HUB_proponente.id_for_label }}">{{ form.HUB_proponente.label }}</label>
                 </div>
             </div>
 
@@ -139,33 +157,6 @@
                 <small class="form-text text-muted">Selecione uma instituição existente ou crie uma nova</small>
             </div>
 
-            <div class="form-group">
-                <label for="{{ form.tipo_fomento.id_for_label }}">{{ form.tipo_fomento.label }}</label>
-                {{ form.tipo_fomento }}
-                {% if form.tipo_fomento.errors %}
-                    <span class="error">{{ form.tipo_fomento.errors.0 }}</span>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.provedor_fomento.id_for_label }}">{{ form.provedor_fomento.label }}</label>
-                {{ form.provedor_fomento }}
-                {% if form.provedor_fomento.errors %}
-                    <span class="error">{{ form.provedor_fomento.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione um provedor existente ou crie um novo</small>
-            </div>
-
-            <div class="form-group" id="grupoFormalizacaoInstrumento" style="display: none;">
-                <div class="form-check">
-                    {{ form.formalizacao_instrumento }}
-                    <label for="{{ form.formalizacao_instrumento.id_for_label }}">{{ form.formalizacao_instrumento.label }}</label>
-                </div>
-                {% if form.formalizacao_instrumento.errors %}
-                    <span class="error">{{ form.formalizacao_instrumento.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Marque este campo quando existir alguma fonte de fomento no projeto.</small>
-            </div>
 
             <div class="form-group">
                 <label for="{{ form.papel_HUB_multi.id_for_label }}">{{ form.papel_HUB_multi.label }}</label>
@@ -190,6 +181,189 @@
                     <span class="error">{{ form.linhas_pesq.errors.0 }}</span>
                 {% endif %}
                 <small class="form-text text-muted">Selecione uma linha existente ou crie uma nova</small>
+            </div>
+        </div>
+
+        <div class="form-section" id="blocoFomento">
+            <h3>Fomento</h3>
+            {{ fomento_formset.management_form }}
+            {% if fomento_formset.non_form_errors %}
+                <span class="error">{{ fomento_formset.non_form_errors.0 }}</span>
+            {% endif %}
+            <div id="linhasFomento">
+                {% for f in fomento_formset %}
+                <div class="form-row linha-fomento">
+                    {{ f.id }}
+                    <div class="form-group">
+                        <label for="{{ f.tipo.id_for_label }}">{{ f.tipo.label }}</label>
+                        {{ f.tipo }}
+                        {% if f.tipo.errors %}<span class="error">{{ f.tipo.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ f.fonte.id_for_label }}">{{ f.fonte.label }}</label>
+                        {{ f.fonte }}
+                        {% if f.fonte.errors %}<span class="error">{{ f.fonte.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="form-group form-check remover-fomento">
+                        {{ f.DELETE }}
+                        <label for="{{ f.DELETE.id_for_label }}">Remover</label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <template id="modeloLinhaFomento">
+                {% with f=fomento_formset.empty_form %}
+                <div class="form-row linha-fomento">
+                    {{ f.id }}
+                    <div class="form-group">
+                        <label for="{{ f.tipo.id_for_label }}">{{ f.tipo.label }}</label>
+                        {{ f.tipo }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ f.fonte.id_for_label }}">{{ f.fonte.label }}</label>
+                        {{ f.fonte }}
+                    </div>
+                    <div class="form-group form-check remover-fomento">
+                        {{ f.DELETE }}
+                        <label for="{{ f.DELETE.id_for_label }}">Remover</label>
+                    </div>
+                </div>
+                {% endwith %}
+            </template>
+            <button type="button" id="botaoAdicionarFomento" class="btn-secondary">+ Adicionar fomento</button>
+            <small class="form-text text-muted">Cada tipo de fomento com a sua fonte. O projeto é patrocinado quando tem algum fomento que não é do próprio pesquisador.</small>
+        </div>
+
+        <div class="form-section" id="blocoPatrocinio" data-tipo-proprio="{{ tipo_fomento_proprio|default:'PRÓPRIO PESQUISADOR' }}">
+            <h3>Patrocínio</h3>
+
+            <div class="form-check">
+                {{ form.intermediacao_cro_aro }}
+                <label for="{{ form.intermediacao_cro_aro.id_for_label }}">{{ form.intermediacao_cro_aro.label }}</label>
+            </div>
+            <div class="form-row" id="grupoIntermediacao">
+            <div class="form-group">
+                <label for="{{ form.tipo_intermediadora.id_for_label }}">{{ form.tipo_intermediadora.label }}</label>
+                {{ form.tipo_intermediadora }}
+                {% if form.tipo_intermediadora.errors %}
+                    <span class="error">{{ form.tipo_intermediadora.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.intermediadora.id_for_label }}">{{ form.intermediadora.label }}</label>
+                {{ form.intermediadora }}
+                {% if form.intermediadora.errors %}
+                    <span class="error">{{ form.intermediadora.errors.0 }}</span>
+                {% endif %}
+                <small class="form-text text-muted">Selecione uma organização existente ou crie uma nova</small>
+            </div>
+            </div>
+
+            <div class="form-check">
+                {{ form.formalizacao_instrumento }}
+                <label for="{{ form.formalizacao_instrumento.id_for_label }}">{{ form.formalizacao_instrumento.label }}</label>
+            </div>
+            <div id="grupoInstrumento">
+                <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.tipo_instrumento.id_for_label }}">{{ form.tipo_instrumento.label }}</label>
+                {{ form.tipo_instrumento }}
+                {% if form.tipo_instrumento.errors %}
+                    <span class="error">{{ form.tipo_instrumento.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.fundacao_interveniente.id_for_label }}">{{ form.fundacao_interveniente.label }}</label>
+                {{ form.fundacao_interveniente }}
+                {% if form.fundacao_interveniente.errors %}
+                    <span class="error">{{ form.fundacao_interveniente.errors.0 }}</span>
+                {% endif %}
+            </div>
+                </div>
+                <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.data_assinatura_instrumento.id_for_label }}">{{ form.data_assinatura_instrumento.label }}</label>
+                {{ form.data_assinatura_instrumento }}
+                {% if form.data_assinatura_instrumento.errors %}
+                    <span class="error">{{ form.data_assinatura_instrumento.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.data_fim_vigencia.id_for_label }}">{{ form.data_fim_vigencia.label }}</label>
+                {{ form.data_fim_vigencia }}
+                {% if form.data_fim_vigencia.errors %}
+                    <span class="error">{{ form.data_fim_vigencia.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.publicacao_dou.id_for_label }}">{{ form.publicacao_dou.label }}</label>
+                {{ form.publicacao_dou }}
+                {% if form.publicacao_dou.errors %}
+                    <span class="error">{{ form.publicacao_dou.errors.0 }}</span>
+                {% endif %}
+            </div>
+                </div>
+            </div>
+
+            <h4>Orçamento estimado</h4>
+            <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.valor_por_paciente.id_for_label }}">{{ form.valor_por_paciente.label }}</label>
+                {{ form.valor_por_paciente }}
+                {% if form.valor_por_paciente.errors %}
+                    <span class="error">{{ form.valor_por_paciente.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.n_participantes_previsto.id_for_label }}">{{ form.n_participantes_previsto.label }}</label>
+                {{ form.n_participantes_previsto }}
+                {% if form.n_participantes_previsto.errors %}
+                    <span class="error">{{ form.n_participantes_previsto.errors.0 }}</span>
+                {% endif %}
+            </div>
+                <div class="form-group">
+                    <label>Total estimado das inclusões (R$)</label>
+                    <input type="text" id="totalInclusoes" class="form-control" readonly
+                           value="{% if projeto.total_inclusoes is not None %}{{ projeto.total_inclusoes }}{% endif %}">
+                </div>
+            </div>
+            <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.taxas_hub.id_for_label }}">{{ form.taxas_hub.label }}</label>
+                {{ form.taxas_hub }}
+                {% if form.taxas_hub.errors %}
+                    <span class="error">{{ form.taxas_hub.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.ressarcimento_estimado_hub.id_for_label }}">{{ form.ressarcimento_estimado_hub.label }}</label>
+                {{ form.ressarcimento_estimado_hub }}
+                {% if form.ressarcimento_estimado_hub.errors %}
+                    <span class="error">{{ form.ressarcimento_estimado_hub.errors.0 }}</span>
+                {% endif %}
+            </div>
+            </div>
+            <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.doa_hub.id_for_label }}">{{ form.doa_hub.label }}</label>
+                {{ form.doa_hub }}
+                {% if form.doa_hub.errors %}
+                    <span class="error">{{ form.doa_hub.errors.0 }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.doa_fundacao.id_for_label }}">{{ form.doa_fundacao.label }}</label>
+                {{ form.doa_fundacao }}
+                {% if form.doa_fundacao.errors %}
+                    <span class="error">{{ form.doa_fundacao.errors.0 }}</span>
+                {% endif %}
+            </div>
+            </div>
+            <div class="form-group">
+                <label>Valor global estimado (R$)</label>
+                <input type="text" id="valorGlobalEstimado" class="form-control" readonly
+                       value="{% if projeto.valor_global_estimado is not None %}{{ projeto.valor_global_estimado }}{% endif %}">
+                <small class="form-text text-muted">Inclusões + taxas + ressarcimento + DOA do HUB. O DOA da fundação não entra.</small>
             </div>
         </div>
 

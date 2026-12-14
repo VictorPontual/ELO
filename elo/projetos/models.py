@@ -89,8 +89,8 @@ class ProvedorFomento(models.Model):
         return self.nome_provedor
 
     class Meta:
-        verbose_name = 'Provedor de Fomento'
-        verbose_name_plural = 'Provedores de Fomento'
+        verbose_name = 'Fonte de Fomento'
+        verbose_name_plural = 'Fontes de Fomento'
 
 
 class HospitalHubBrasil(models.Model):
@@ -125,6 +125,42 @@ class FuncaoPesquisador(models.Model):
         verbose_name = 'Função do Pesquisador'
         verbose_name_plural = 'Funções do Pesquisador'
 
+class _ListaDeDominio(models.Model):
+    """Lista de opções com botão de criar (o nome é a chave)."""
+    nome = models.CharField(max_length=255, primary_key=True)
+
+    class Meta:
+        abstract = True
+        ordering = ['nome']
+
+    def __str__(self):
+        return self.nome
+
+
+class OrganizacaoIntermediadora(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Organização Intermediadora (CRO/ARO)'
+        verbose_name_plural = 'Organizações Intermediadoras (CRO/ARO)'
+
+
+class TipoInstrumento(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Tipo de Instrumento Jurídico'
+        verbose_name_plural = 'Tipos de Instrumento Jurídico'
+
+
+class FundacaoInterveniente(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Fundação Interveniente'
+        verbose_name_plural = 'Fundações Intervenientes'
+
+
+def proponente_e_hub(instituicao):
+    """'HUB/EBSERH', 'HUB-UnB', 'Hub' etc. contam como o próprio HUB."""
+    texto = (instituicao or '').strip().upper()
+    return texto == 'HUB' or texto.startswith(('HUB/', 'HUB-', 'HUB ', 'HUB–'))
+
+
 class Projeto(models.Model):
     DESENVOLVIMENTO_TECNOLOGICO_CHOICES = [
         ('sim', 'Sim'),
@@ -145,6 +181,21 @@ class Projeto(models.Model):
         ('PRIVADO NACIONAL', 'PRIVADO NACIONAL'),
         ('PRÓPRIO PESQUISADOR', 'PRÓPRIO PESQUISADOR'),
         ('OUTRA', 'OUTRA'),
+    ]
+
+    TIPO_PROPRIO = 'PRÓPRIO PESQUISADOR'
+
+    # A pergunta do NIS aparece com desenvolvimento tecnológico "sim" ou "em dúvida".
+    DT_COM_NIS = ('sim', 'duvida')
+
+    ENVIAR_NIS_CHOICES = [
+        ('sim', 'Sim'),
+        ('na', 'N/A'),
+    ]
+
+    TIPO_INTERMEDIADORA_CHOICES = [
+        ('CRO', 'CRO'),
+        ('ARO', 'ARO'),
     ]
 
     PAPEL_HUB_CHOICES = [
@@ -174,8 +225,6 @@ class Projeto(models.Model):
     multicentrico = models.BooleanField(default=False)
     especialidade_proponente = models.CharField(max_length=255, blank=True, null=True)
     instituicao_proponente = models.CharField(max_length=255, blank=True, null=True)
-    tipo_fomento = models.CharField(max_length=50, choices=TIPO_FOMENTO_CHOICES, blank=True, null=True)
-    provedor_fomento = models.CharField(max_length=255, blank=True, null=True)
     formalizacao_instrumento = models.BooleanField(default=False)
     linhas_pesq = models.TextField(blank=True, null=True)
     inicio_coleta = models.DateField(blank=True, null=True)
@@ -190,7 +239,49 @@ class Projeto(models.Model):
         null=True,
     )
     parceria_HUB_UNB = models.BooleanField(default=False)
-    HUB_proponente = models.BooleanField(default=False)
+
+    # Aviso ao Núcleo de Inovação (UGITS/NIS), quando há desenvolvimento tecnológico.
+    enviar_nis = models.CharField(
+        max_length=5, choices=ENVIAR_NIS_CHOICES, blank=True, null=True,
+        verbose_name='Enviar para avaliação pelo Núcleo de Inovação (UGITS/NIS)?')
+    nis_enviado_em = models.DateTimeField(null=True, blank=True, verbose_name='Aviso ao NIS enviado em')
+
+    # Patrocínio (só para projeto patrocinado: algum fomento que não é do próprio pesquisador).
+    intermediacao_cro_aro = models.BooleanField(default=False, verbose_name='Intermediação por CRO/ARO')
+    tipo_intermediadora = models.CharField(
+        max_length=3, choices=TIPO_INTERMEDIADORA_CHOICES, blank=True, default='',
+        verbose_name='CRO ou ARO')
+    intermediadora = models.ForeignKey(
+        OrganizacaoIntermediadora, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Organização intermediadora')
+    tipo_instrumento = models.ForeignKey(
+        TipoInstrumento, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Tipo de instrumento jurídico')
+    fundacao_interveniente = models.ForeignKey(
+        FundacaoInterveniente, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Fundação interveniente')
+    data_assinatura_instrumento = models.DateField(
+        null=True, blank=True, verbose_name='Data da assinatura do instrumento jurídico')
+    data_fim_vigencia = models.DateField(null=True, blank=True, verbose_name='Data final da vigência')
+    publicacao_dou = models.CharField(
+        max_length=255, blank=True, default='', verbose_name='Publicação no DOU (número)')
+
+    # Orçamento estimado (R$). Totais são calculados, nunca digitados.
+    valor_por_paciente = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        verbose_name='Valor estimado por paciente incluído')
+    n_participantes_previsto = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name='Número previsto de participantes')
+    taxas_hub = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True, verbose_name='Valor das taxas para o HUB')
+    ressarcimento_estimado_hub = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        verbose_name='Ressarcimento estimado para o HUB (ressarcimento + equipamentos ou manutenções)')
+    doa_hub = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True, verbose_name='DOA estimado para o HUB')
+    doa_fundacao = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        verbose_name='DOA estimado para a fundação interveniente')
     # Coluna "Envolve outro HU da Rede Ebserh" da planilha (existe de 2024 em
     # diante). Vazio = não informado, para não contar os anos antigos como "não".
     envolve_outro_hu = models.BooleanField(
@@ -206,18 +297,31 @@ class Projeto(models.Model):
     def __str__(self):
         return self.titulo
 
+    @property
+    def hub_proponente(self):
+        """O HUB é o proponente quando a instituição proponente é o HUB/EBSERH."""
+        return proponente_e_hub(self.instituicao_proponente)
 
+    @property
+    def patrocinado(self):
+        """Tem algum fomento que não é do próprio pesquisador."""
+        return any(f.tipo != self.TIPO_PROPRIO for f in self.fomentos_projeto.all())
 
-class _ListaDeDominio(models.Model):
-    """Lista de opções com botão de criar (o nome é a chave)."""
-    nome = models.CharField(max_length=255, primary_key=True)
+    @property
+    def total_inclusoes(self):
+        """Valor por paciente x número previsto de participantes."""
+        if self.valor_por_paciente is None or self.n_participantes_previsto is None:
+            return None
+        return self.valor_por_paciente * self.n_participantes_previsto
 
-    class Meta:
-        abstract = True
-        ordering = ['nome']
+    @property
+    def valor_global_estimado(self):
+        """Inclusões + taxas + ressarcimento + DOA do HUB (o DOA da fundação não entra)."""
+        partes = [self.total_inclusoes, self.taxas_hub, self.ressarcimento_estimado_hub, self.doa_hub]
+        if all(p is None for p in partes):
+            return None
+        return sum(p for p in partes if p is not None)
 
-    def __str__(self):
-        return self.nome
 
 
 class DesenhoEstudo(_ListaDeDominio):
@@ -361,6 +465,22 @@ class DelineamentoMetodologico(models.Model):
         return self.get_metodologia_display()
 
 
+class FomentoProjeto(models.Model):
+    """Um tipo de fomento do projeto e a fonte dele (o projeto pode ter vários)."""
+    projeto = models.ForeignKey('Projeto', on_delete=models.CASCADE, related_name='fomentos_projeto')
+    tipo = models.CharField(max_length=50, choices=Projeto.TIPO_FOMENTO_CHOICES, verbose_name='Tipo de fomento')
+    fonte = models.ForeignKey(
+        ProvedorFomento, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Fonte de fomento')
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'Fomento do Projeto'
+        verbose_name_plural = 'Fomentos do Projeto'
+
+    def __str__(self):
+        return f'{self.get_tipo_display()} — {self.fonte or "sem fonte"}'
+
+
 class Fomento(models.Model):
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='fomentos')
     valor = models.DecimalField(max_digits=10, decimal_places=2)
@@ -482,6 +602,12 @@ class ConfiguracaoAlertas(models.Model):
     )
     assunto_relatorio = models.CharField(max_length=255, default=ASSUNTO_RELATORIO_PADRAO)
     mensagem_relatorio = models.TextField(default=MENSAGEM_RELATORIO_PADRAO)
+
+    email_nis = models.EmailField(
+        blank=True, default='',
+        verbose_name='E-mail do Núcleo de Inovação (UGITS/NIS)',
+        help_text='Recebe o aviso dos projetos com desenvolvimento tecnológico marcados para avaliação.',
+    )
 
     atualizado_em = models.DateTimeField(auto_now=True)
 

@@ -251,6 +251,30 @@ class RetratosTests(TestCase):
         self.assertEqual(dados_antigos.projetos[0].envolve_outro_hu, None)
         self.assertEqual(dados_antigos.itens_orcamento[0].valor, Decimal('10'))
 
+    def test_retrato_com_tipo_de_fomento_unico_vira_lista(self):
+        antigo = {'projetos': [
+            {'sig_id_projeto': 'X', 'titulo': 'A', 'tipo_fomento': 'PRIVADO NACIONAL'},
+            {'sig_id_projeto': 'Y', 'titulo': 'B', 'tipo_fomento': None},
+        ]}
+        projetos = retratos.desserializar(antigo).projetos
+        self.assertEqual([p.tipos_fomento for p in projetos], [['PRIVADO NACIONAL'], []])
+
+
+class FomentoNoPainelTests(TestCase):
+    def test_varios_tipos_e_fontes_por_projeto(self):
+        from projetos.models import FomentoProjeto, ProvedorFomento
+        p = Projeto.objects.create(sig_id_projeto='F-1', titulo='F', instituicao_proponente='HUB/EBSERH')
+        cnpq = ProvedorFomento.objects.get_or_create(nome_provedor='CNPq')[0]
+        FomentoProjeto.objects.create(projeto=p, tipo='PÚBLICO NACIONAL', fonte=cnpq)
+        FomentoProjeto.objects.create(projeto=p, tipo=Projeto.TIPO_PROPRIO)
+        dados = dados_banco.carregar().projetos[0]
+        self.assertEqual(dados.tipos_fomento, ['PÚBLICO NACIONAL', Projeto.TIPO_PROPRIO])
+        self.assertEqual(dados.provedor_fomento, 'CNPq')
+        self.assertTrue(dados.patrocinado)
+        self.assertTrue(dados.hub_proponente)
+        serie = ind.contar([dados, _projeto('Z')], lambda x: x.tipos_fomento or ['Não informado'])
+        self.assertEqual(sum(serie['values']), 3)
+
 
 class ViewsTests(TestCase):
     TELAS = ('dashboard', 'dashboard_mais', 'dashboard_tempo', 'dashboard_financeiro', 'dashboard_relatorios')

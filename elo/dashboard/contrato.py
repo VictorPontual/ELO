@@ -20,7 +20,8 @@ class DadosProjeto:
     titulo: str
     tipo_pesq: str | None = None
     sub_tipo_pesq: str = ''
-    tipo_fomento: str | None = None
+    tipos_fomento: list = field(default_factory=list)  # um projeto pode ter vários
+    patrocinado: bool = False  # algum fomento que não é do próprio pesquisador
     multicentrico: bool = False
     desenvolvimento_tecnologico: str | None = None
     parceria_HUB_UNB: bool = False
@@ -38,8 +39,8 @@ class DadosProjeto:
     parecer_cep: str | None = None  # 'sim', 'na' ou vazio
     data_parecer_cep: date | None = None
     instituicao_proponente: str = ''
-    hub_proponente: bool = False
-    provedor_fomento: str = ''
+    hub_proponente: bool = False  # instituição proponente é o HUB
+    provedor_fomento: str = ''  # fontes de fomento, separadas por " | "
     coordenacao: str = ''
     unidades: list = field(default_factory=list)  # unidades do hospital envolvidas
     participantes: list = field(default_factory=list)  # ids das pessoas da equipe

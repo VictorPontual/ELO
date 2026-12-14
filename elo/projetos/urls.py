@@ -17,6 +17,7 @@ urlpatterns = [
     path('editar/<str:projeto_id>/remover-hospital/<int:parceria_id>/', views.remover_hospital, name='remover_hospital'),
     path('editar/<str:projeto_id>/avisos/salvar/', views.salvar_config_aviso, name='salvar_config_aviso'),
     path('alertas/<str:projeto_id>/cobrar/<str:tipo>/', views.enviar_cobranca_alerta, name='enviar_cobranca_alerta'),
+    path('projeto/<str:projeto_id>/reenviar-nis/', views.reenviar_nis, name='reenviar_nis'),
     path('ajax/criar-unidade/', views.criar_unidade_ajax, name='criar_unidade_ajax'),
     path('ajax/criar-hospital/', views.criar_hospital_ajax, name='criar_hospital_ajax'),
     path('ajax/criar-opcao-metodologia/<str:lista>/', views.criar_opcao_metodologia_ajax, name='criar_opcao_metodologia_ajax'),

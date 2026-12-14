@@ -5,10 +5,12 @@ from . import classificacao as regras_classificacao
 from .models import (
     ClassificacaoInstitucional, ConfiguracaoAlertas, ConfiguracaoAviso,
     DelineamentoMetodologico, DesenhoEstudo, Envolve, EspecialidadeProponente, FonteDados,
-    FuncaoPesquisador, HospitalHubBrasil, InstituicaoProponente, IntervencaoTestada,
-    LinhaPesquisa, ParceriaHospital, Participacao, Projeto, ProvedorFomento,
-    SubTipoPesquisa, TecnicaColeta, TipoAviso, TipoPesquisa, Unidade, VinculoPesquisador,
+    FomentoProjeto, FuncaoPesquisador, FundacaoInterveniente, HospitalHubBrasil,
+    InstituicaoProponente, IntervencaoTestada, LinhaPesquisa, OrganizacaoIntermediadora,
+    ParceriaHospital, Participacao, Projeto, ProvedorFomento, SubTipoPesquisa, TecnicaColeta,
+    TipoAviso, TipoInstrumento, TipoPesquisa, Unidade, VinculoPesquisador,
 )
+from . import hospitais_rede
 
 
 # Classificação institucional (fixa) e detalhamento: ver projetos/classificacao.py.
@@ -30,6 +32,12 @@ TECNICAS_COLETA_INICIAIS = [
 FONTES_DADOS_FIXAS = [
     'Prontuário eletrônico', 'Questionário', 'Entrevista', 'Amostra biológica', 'Base secundária',
 ]
+
+TIPOS_INSTRUMENTO_INICIAIS = [
+    'Contrato de Pesquisa Clínica', 'Acordo de Parceria para PD&I', 'Convênio de PD&I',
+    'Acordo de Cooperação Técnica', 'Outros',
+]
+FUNDACOES_INICIAIS = ['FINATEC', 'FUNDMED']
 
 LINHAS_PESQUISA_INICIAIS = [
     'Doenças cardiovasculares',
@@ -269,6 +277,18 @@ def _garantir_listas_metodologia():
             modelo.objects.get_or_create(nome=nome)
 
 
+def _garantir_listas_patrocinio():
+    for nome in TIPOS_INSTRUMENTO_INICIAIS:
+        TipoInstrumento.objects.get_or_create(nome=nome)
+    for nome in FUNDACOES_INICIAIS:
+        FundacaoInterveniente.objects.get_or_create(nome=nome)
+
+
+def _garantir_hospitais_rede():
+    for sigla, nome in hospitais_rede.HOSPITAIS:
+        HospitalHubBrasil.objects.get_or_create(nome_hospital=hospitais_rede.rotulo(sigla, nome))
+
+
 def _garantir_linhas_pesquisa_iniciais():
     for nome in LINHAS_PESQUISA_INICIAIS:
         LinhaPesquisa.objects.get_or_create(nome_linha=nome)
@@ -435,21 +455,39 @@ CAMPOS_TEXTO_DE_LISTA = {
     'linhas_pesq': (LinhaPesquisa, 'nome_linha'),
     'especialidade_proponente': (EspecialidadeProponente, 'nome_especialidade'),
     'instituicao_proponente': (InstituicaoProponente, 'nome_instituicao'),
-    'provedor_fomento': (ProvedorFomento, 'nome_provedor'),
 }
+
+# Bloco de patrocínio: aparece só quando o projeto é patrocinado (algum fomento que
+# não é do próprio pesquisador). Escondido, os valores ficam guardados.
+CAMPOS_INTERMEDIACAO = ['tipo_intermediadora', 'intermediadora']
+CAMPOS_INSTRUMENTO = [
+    'tipo_instrumento', 'fundacao_interveniente', 'data_assinatura_instrumento',
+    'data_fim_vigencia', 'publicacao_dou',
+]
+CAMPOS_ORCAMENTO = [
+    'valor_por_paciente', 'n_participantes_previsto', 'taxas_hub',
+    'ressarcimento_estimado_hub', 'doa_hub', 'doa_fundacao',
+]
+CAMPOS_PATROCINIO = (
+    ['intermediacao_cro_aro'] + CAMPOS_INTERMEDIACAO
+    + ['formalizacao_instrumento'] + CAMPOS_INSTRUMENTO + CAMPOS_ORCAMENTO
+)
 
 CAMPOS_PROJETO = [
     'sig_id_projeto', 'sig_id_pesq', 'titulo', 'apelido', 'data_ent_sig', 'data_lib_analise',
     'tipo_pesq', 'desenvolvimento_tecnologico', 'multicentrico',
-    'especialidade_proponente', 'instituicao_proponente', 'tipo_fomento',
-    'formalizacao_instrumento', 'linhas_pesq', 'inicio_coleta', 'fim_coleta',
+    'especialidade_proponente', 'instituicao_proponente', 'enviar_nis',
+    'linhas_pesq', 'inicio_coleta', 'fim_coleta',
     'data_aprovacao_inst', 'parecer_cep', 'data_parecer_cep', 'papel_HUB_multi',
-    'envolve_outro_hu', 'parceria_HUB_UNB', 'HUB_proponente',
-]
+    'envolve_outro_hu', 'parceria_HUB_UNB',
+] + CAMPOS_PATROCINIO
+
+
 
 _DATA = {'class': 'form-control', 'type': 'date'}
 _SELECT = {'class': 'form-control'}
 _CHECK = {'class': 'form-check-input'}
+_DINHEIRO = {'class': 'form-control campo-orcamento', 'step': '0.01', 'min': '0', 'placeholder': 'R$'}
 
 WIDGETS_PROJETO = {
     'sig_id_projeto': forms.TextInput(attrs={'class': 'form-control'}),
@@ -463,8 +501,22 @@ WIDGETS_PROJETO = {
     'data_lib_analise': forms.DateInput(attrs=_DATA),
     'desenvolvimento_tecnologico': forms.Select(attrs=_SELECT),
     'multicentrico': forms.CheckboxInput(attrs=_CHECK),
-    'tipo_fomento': forms.Select(attrs=_SELECT),
+    'enviar_nis': forms.Select(attrs={'class': 'form-control', 'id': 'id_enviar_nis'}),
+    'intermediacao_cro_aro': forms.CheckboxInput(attrs=_CHECK),
+    'tipo_intermediadora': forms.Select(attrs=_SELECT),
+    'intermediadora': forms.Select(attrs={'class': 'form-control', 'id': 'id_intermediadora_select'}),
     'formalizacao_instrumento': forms.CheckboxInput(attrs=_CHECK),
+    'tipo_instrumento': forms.Select(attrs={'class': 'form-control', 'id': 'id_tipo_instrumento_select'}),
+    'fundacao_interveniente': forms.Select(attrs={'class': 'form-control', 'id': 'id_fundacao_select'}),
+    'data_assinatura_instrumento': forms.DateInput(attrs=_DATA),
+    'data_fim_vigencia': forms.DateInput(attrs=_DATA),
+    'publicacao_dou': forms.TextInput(attrs={'class': 'form-control'}),
+    'valor_por_paciente': forms.NumberInput(attrs=_DINHEIRO),
+    'n_participantes_previsto': forms.NumberInput(attrs={'class': 'form-control campo-orcamento', 'min': '0'}),
+    'taxas_hub': forms.NumberInput(attrs=_DINHEIRO),
+    'ressarcimento_estimado_hub': forms.NumberInput(attrs=_DINHEIRO),
+    'doa_hub': forms.NumberInput(attrs=_DINHEIRO),
+    'doa_fundacao': forms.NumberInput(attrs=_DINHEIRO),
     'inicio_coleta': forms.DateInput(attrs=_DATA),
     'fim_coleta': forms.DateInput(attrs=_DATA),
     'data_aprovacao_inst': forms.DateInput(attrs=_DATA),
@@ -473,7 +525,6 @@ WIDGETS_PROJETO = {
     'papel_HUB_multi': forms.Select(attrs=_SELECT),
     'envolve_outro_hu': forms.NullBooleanSelect(attrs=_SELECT),
     'parceria_HUB_UNB': forms.CheckboxInput(attrs=_CHECK),
-    'HUB_proponente': forms.CheckboxInput(attrs=_CHECK),
 }
 
 LABELS_PROJETO = {
@@ -485,8 +536,22 @@ LABELS_PROJETO = {
     'data_lib_analise': 'Data de Liberação para Análise',
     'desenvolvimento_tecnologico': 'Desenvolvimento Tecnológico',
     'multicentrico': 'Multicêntrico',
-    'tipo_fomento': 'Tipo de Fomento',
-    'formalizacao_instrumento': 'Formalização de Fomento',
+    'enviar_nis': 'Enviar para avaliação pelo Núcleo de Inovação (UGITS/NIS)?',
+    'intermediacao_cro_aro': 'Há intermediação por CRO/ARO?',
+    'tipo_intermediadora': 'CRO ou ARO',
+    'intermediadora': 'Organização intermediadora',
+    'formalizacao_instrumento': 'Há formalização por instrumento jurídico?',
+    'tipo_instrumento': 'Tipo de instrumento jurídico',
+    'fundacao_interveniente': 'Fundação interveniente',
+    'data_assinatura_instrumento': 'Data da assinatura',
+    'data_fim_vigencia': 'Data final da vigência',
+    'publicacao_dou': 'Publicação no DOU (número)',
+    'valor_por_paciente': 'Valor estimado por paciente incluído (R$)',
+    'n_participantes_previsto': 'Número previsto de participantes',
+    'taxas_hub': 'Valor das taxas para o HUB (R$)',
+    'ressarcimento_estimado_hub': 'Ressarcimento estimado para o HUB (R$)',
+    'doa_hub': 'DOA estimado para o HUB (R$)',
+    'doa_fundacao': 'DOA estimado para a fundação interveniente (R$)',
     'inicio_coleta': 'Início da Coleta',
     'fim_coleta': 'Fim da Coleta',
     'data_aprovacao_inst': 'Data de Aprovação Institucional',
@@ -495,7 +560,6 @@ LABELS_PROJETO = {
     'papel_HUB_multi': 'Papel do HUB',
     'envolve_outro_hu': 'Envolve outro HU da Rede Ebserh',
     'parceria_HUB_UNB': 'Parceria HUB/UNB',
-    'HUB_proponente': 'HUB Proponente',
 }
 
 
@@ -523,9 +587,6 @@ class _ProjetoFormBase(forms.ModelForm):
     linhas_pesq = _escolha_por_nome(
         LinhaPesquisa.objects.none(), 'Linhas de Pesquisa', 'id_linha_pesquisa_select',
         '-- Selecionar linha --')
-    provedor_fomento = _escolha_por_nome(
-        ProvedorFomento.objects.none(), 'Provedor de Fomento', 'id_provedor_fomento_select',
-        '-- Selecionar provedor --')
 
     class Meta:
         model = Projeto
@@ -540,7 +601,15 @@ class _ProjetoFormBase(forms.ModelForm):
         _garantir_classificacoes_fixas()
         _garantir_especialidades_iniciais()
         _garantir_instituicoes_iniciais()
-        _garantir_provedores_fomento_iniciais()
+        _garantir_listas_patrocinio()
+
+        for campo, vazio in (('intermediadora', '-- Selecionar organização --'),
+                             ('tipo_instrumento', '-- Selecionar instrumento --'),
+                             ('fundacao_interveniente', '-- Selecionar fundação --')):
+            self.fields[campo].empty_label = vazio
+        self.fields['tipo_intermediadora'].choices = (
+            [('', '-- Selecionar --')] + Projeto.TIPO_INTERMEDIADORA_CHOICES)
+        self.fields['enviar_nis'].choices = [('', '-- Selecionar --')] + Projeto.ENVIAR_NIS_CHOICES
 
         self.fields['classificacao'].queryset = (
             ClassificacaoInstitucional.objects.all().order_by('nome_classificacao'))
@@ -596,19 +665,44 @@ class _ProjetoFormBase(forms.ModelForm):
         elif sub is None and self._detalhamento_obrigatorio(tipo):
             self.add_error('sub_tipo_pesq', 'Escolha o detalhamento da classificação.')
 
-        tipo_fomento = cleaned_data.get('tipo_fomento')
-        formalizacao_instrumento = cleaned_data.get('formalizacao_instrumento')
-
-        if tipo_fomento and not formalizacao_instrumento:
-            self.add_error(
-                'formalizacao_instrumento',
-                'Marque este campo quando houver fonte de fomento informada.',
-            )
-
-        if not tipo_fomento:
-            cleaned_data['formalizacao_instrumento'] = False
-
+        self._limpar_nis(cleaned_data)
+        self._limpar_patrocinio(cleaned_data)
         return cleaned_data
+
+    def _limpar_nis(self, cleaned_data):
+        """A pergunta do NIS só vale com desenvolvimento tecnológico sim ou em dúvida."""
+        dt = cleaned_data.get('desenvolvimento_tecnologico')
+        if dt not in Projeto.DT_COM_NIS:
+            cleaned_data['enviar_nis'] = None
+            return
+        mudou_dt = 'desenvolvimento_tecnologico' in self.changed_data
+        if not cleaned_data.get('enviar_nis') and (not self.instance.pk or mudou_dt):
+            self.add_error('enviar_nis', 'Informe se o projeto vai para avaliação do NIS.')
+
+    def _limpar_patrocinio(self, cleaned_data):
+        if cleaned_data.get('intermediacao_cro_aro'):
+            for campo in CAMPOS_INTERMEDIACAO:
+                if not cleaned_data.get(campo):
+                    self.add_error(campo, 'Obrigatório quando há intermediação por CRO/ARO.')
+        else:
+            cleaned_data['tipo_intermediadora'] = ''
+            cleaned_data['intermediadora'] = None
+
+        if cleaned_data.get('formalizacao_instrumento'):
+            if not cleaned_data.get('tipo_instrumento'):
+                self.add_error('tipo_instrumento', 'Obrigatório quando há instrumento jurídico.')
+        else:
+            for campo in CAMPOS_INSTRUMENTO:
+                cleaned_data[campo] = '' if campo == 'publicacao_dou' else None
+
+        inicio, fim = cleaned_data.get('data_assinatura_instrumento'), cleaned_data.get('data_fim_vigencia')
+        if inicio and fim and fim < inicio:
+            self.add_error('data_fim_vigencia', 'A vigência não pode terminar antes da assinatura.')
+
+        for campo in CAMPOS_ORCAMENTO:
+            valor = cleaned_data.get(campo)
+            if valor is not None and valor < 0:
+                self.add_error(campo, 'O valor não pode ser negativo.')
 
     def save(self, commit=True):
         projeto = super().save(commit=False)
@@ -859,12 +953,76 @@ class ParceriaHospitalForm(forms.Form):
     def __init__(self, *args, projeto=None, **kwargs):
         super().__init__(*args, **kwargs)
 
-        queryset = HospitalHubBrasil.objects.all().order_by('nome_hospital')
+        _garantir_hospitais_rede()
+        # O próprio HUB não é parceiro de si mesmo.
+        queryset = HospitalHubBrasil.objects.exclude(
+            nome_hospital__istartswith=hospitais_rede.HUB).order_by('nome_hospital')
         if projeto:
             hospitais_ids = ParceriaHospital.objects.filter(projeto=projeto).values_list('hospital_id', flat=True)
             queryset = queryset.exclude(pk__in=hospitais_ids)
 
         self.fields['hospital'].queryset = queryset
+
+
+class FomentoProjetoForm(forms.ModelForm):
+    """Uma linha de fomento: tipo + fonte."""
+
+    class Meta:
+        model = FomentoProjeto
+        fields = ['tipo', 'fonte']
+        widgets = {
+            'tipo': forms.Select(attrs={'class': 'form-control fomento-tipo'}),
+            'fonte': forms.Select(attrs={'class': 'form-control fomento-fonte'}),
+        }
+        labels = {'tipo': 'Tipo de fomento', 'fonte': 'Fonte de fomento'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['tipo'].choices = [('', '-- Selecionar tipo --')] + Projeto.TIPO_FOMENTO_CHOICES
+        self.fields['fonte'].queryset = ProvedorFomento.objects.order_by('nome_provedor')
+        self.fields['fonte'].empty_label = '-- Selecionar fonte --'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        tipo = cleaned_data.get('tipo')
+        # Linhas antigas sem fonte continuam válidas enquanto ninguém mexe nelas.
+        if (tipo and tipo != Projeto.TIPO_PROPRIO and not cleaned_data.get('fonte')
+                and self.has_changed()):
+            self.add_error('fonte', 'Informe a fonte deste fomento.')
+        return cleaned_data
+
+
+class _FomentoFormSetBase(forms.BaseInlineFormSet):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _garantir_provedores_fomento_iniciais()
+
+    def clean(self):
+        super().clean()
+        vistos = set()
+        for form in self.forms:
+            if not hasattr(form, 'cleaned_data') or not form.cleaned_data:
+                continue
+            if form.cleaned_data.get('DELETE') or not form.cleaned_data.get('tipo'):
+                continue
+            chave = (form.cleaned_data['tipo'], getattr(form.cleaned_data.get('fonte'), 'pk', None))
+            if chave in vistos:
+                raise forms.ValidationError('Há um fomento repetido (mesmo tipo e mesma fonte).')
+            vistos.add(chave)
+
+    def tipos_validos(self):
+        """Tipos que ficam no projeto depois de salvar (para saber se é patrocinado)."""
+        return [
+            f.cleaned_data['tipo'] for f in self.forms
+            if getattr(f, 'cleaned_data', None) and f.cleaned_data.get('tipo')
+            and not f.cleaned_data.get('DELETE')
+        ]
+
+
+FomentoFormSet = forms.inlineformset_factory(
+    Projeto, FomentoProjeto, form=FomentoProjetoForm, formset=_FomentoFormSetBase,
+    extra=1, can_delete=True,
+)
 
 
 class ConfiguracaoAvisoForm(forms.ModelForm):
@@ -893,6 +1051,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
         fields = [
             'cep_ativo', 'prazo_cep_meses', 'assunto_cep', 'mensagem_cep',
             'relatorio_ativo', 'prazo_relatorio_meses', 'assunto_relatorio', 'mensagem_relatorio',
+            'email_nis',
         ]
         widgets = {
             'cep_ativo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -903,6 +1062,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'prazo_relatorio_meses': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
             'assunto_relatorio': forms.TextInput(attrs={'class': 'form-control'}),
             'mensagem_relatorio': forms.Textarea(attrs={'class': 'form-control', 'rows': 8}),
+            'email_nis': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'nis@exemplo.gov.br'}),
         }
         labels = {
             'cep_ativo': 'Ativar alerta de parecer do CEP',
@@ -913,6 +1073,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'prazo_relatorio_meses': 'Ciclo dos relatórios (meses após a aprovação institucional)',
             'assunto_relatorio': 'Assunto do e-mail (relatório)',
             'mensagem_relatorio': 'Mensagem do alerta de relatório',
+            'email_nis': 'E-mail do Núcleo de Inovação (UGITS/NIS)',
         }
 
 

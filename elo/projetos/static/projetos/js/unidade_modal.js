@@ -7,10 +7,13 @@ document.addEventListener('DOMContentLoaded', function() {
     setupDropdownModal('linha_pesquisa', 'modalCriarLinhaPesquisa', 'id_linha_pesquisa_select', 'nomeLinhaPesquisaInput', 'botaoCriarLinhaPesquisa', 'botaoCancelarLinhaPesquisa');
     setupDropdownModal('especialidade', 'modalCriarEspecialidade', 'id_especialidade_select', 'nomeEspecialidadeInput', 'botaoCriarEspecialidade', 'botaoCancelarEspecialidade');
     setupDropdownModal('instituicao', 'modalCriarInstituicao', 'id_instituicao_select', 'nomeInstituicaoInput', 'botaoCriarInstituicao', 'botaoCancelarInstituicao');
-    setupDropdownModal('provedor_fomento', 'modalCriarProvedorFomento', 'id_provedor_fomento_select', 'nomeProvedorFomentoInput', 'botaoCriarProvedorFomento', 'botaoCancelarProvedorFomento');
+    // A fonte de fomento fica em cada linha de fomento: ver fomento.js.
     setupDropdownModal('desenho', 'modalCriarDesenho', 'id_met_desenho_select', 'nomeDesenhoInput', 'botaoCriarDesenho', 'botaoCancelarDesenho');
     setupDropdownModal('intervencao', 'modalCriarIntervencao', 'id_met_intervencao_select', 'nomeIntervencaoInput', 'botaoCriarIntervencao', 'botaoCancelarIntervencao');
     setupDropdownModal('tecnica', 'modalCriarTecnica', 'id_met_tecnica_select', 'nomeTecnicaInput', 'botaoCriarTecnica', 'botaoCancelarTecnica');
+    setupDropdownModal('intermediadora', 'modalCriarIntermediadora', 'id_intermediadora_select', 'nomeIntermediadoraInput', 'botaoCriarIntermediadora', 'botaoCancelarIntermediadora');
+    setupDropdownModal('instrumento', 'modalCriarInstrumento', 'id_tipo_instrumento_select', 'nomeInstrumentoInput', 'botaoCriarInstrumento', 'botaoCancelarInstrumento');
+    setupDropdownModal('fundacao', 'modalCriarFundacao', 'id_fundacao_select', 'nomeFundacaoInput', 'botaoCriarFundacao', 'botaoCancelarFundacao');
 });
 
 function setupDropdownModal(type, modalId, selectId, inputId, buttonId, cancelButtonId) {
@@ -32,8 +35,10 @@ function setupDropdownModal(type, modalId, selectId, inputId, buttonId, cancelBu
         linha_pesquisa: '+ Nova Linha de Pesquisa',
         especialidade: '+ Nova Especialidade',
         instituicao: '+ Nova Instituição',
-        provedor_fomento: '+ Novo Provedor de Fomento',
         desenho: '+ Novo Desenho do Estudo',
+        intermediadora: '+ Nova Organização',
+        instrumento: '+ Novo Tipo de Instrumento',
+        fundacao: '+ Nova Fundação',
         intervencao: '+ Nova Intervenção',
         tecnica: '+ Nova Técnica de Coleta'
     };
@@ -116,8 +121,10 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
         linha_pesquisa: 'linha de pesquisa',
         especialidade: 'especialidade',
         instituicao: 'instituição',
-        provedor_fomento: 'provedor de fomento',
         desenho: 'desenho do estudo',
+        intermediadora: 'organização intermediadora',
+        instrumento: 'tipo de instrumento',
+        fundacao: 'fundação',
         intervencao: 'intervenção',
         tecnica: 'técnica de coleta'
     };
@@ -161,14 +168,10 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
         endpoint = window.urlCriarInstituicao;
         paramName = 'nome_instituicao';
         textoBotao = 'Criar Instituição';
-    } else if (['desenho', 'intervencao', 'tecnica'].includes(type)) {
+    } else if (['desenho', 'intervencao', 'tecnica', 'intermediadora', 'instrumento', 'fundacao'].includes(type)) {
         endpoint = window.urlCriarOpcaoMetodologia.replace('__lista__', type);
         paramName = 'nome';
         textoBotao = 'Criar';
-    } else if (type === 'provedor_fomento') {
-        endpoint = window.urlCriarProvedorFomento;
-        paramName = 'nome_provedor';
-        textoBotao = 'Criar Provedor';
     } else {
         endpoint = window.urlCriarEspecialidade;
         paramName = 'nome_especialidade';
@@ -211,7 +214,9 @@ function criarNovaOpcao(type, modalId, selectId, inputId, buttonId) {
                 linha_pesquisa: 'Linha de pesquisa criada com sucesso!',
                 especialidade: 'Especialidade criada com sucesso!',
                 instituicao: 'Instituição criada com sucesso!',
-                provedor_fomento: 'Provedor de fomento criado com sucesso!',
+                intermediadora: 'Organização criada com sucesso!',
+                instrumento: 'Tipo de instrumento criado com sucesso!',
+                fundacao: 'Fundação criada com sucesso!',
                 desenho: 'Desenho do estudo criado com sucesso!',
                 intervencao: 'Intervenção criada com sucesso!',
                 tecnica: 'Técnica de coleta criada com sucesso!'

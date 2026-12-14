@@ -68,12 +68,14 @@ def _coordenacao(participacoes):
 
 def _projeto(projeto):
     participacoes = list(projeto.participacao_set.all())
+    fomentos = list(projeto.fomentos_projeto.all())
     return DadosProjeto(
         sig_id_projeto=projeto.sig_id_projeto,
         titulo=projeto.titulo,
         tipo_pesq=projeto.tipo_pesq,
         sub_tipo_pesq=projeto.sub_tipo_pesq or '',
-        tipo_fomento=projeto.tipo_fomento,
+        tipos_fomento=list(dict.fromkeys(f.tipo for f in fomentos)),
+        patrocinado=any(f.tipo != Projeto.TIPO_PROPRIO for f in fomentos),
         multicentrico=projeto.multicentrico,
         desenvolvimento_tecnologico=projeto.desenvolvimento_tecnologico,
         parceria_HUB_UNB=projeto.parceria_HUB_UNB,
@@ -91,8 +93,8 @@ def _projeto(projeto):
         parecer_cep=projeto.parecer_cep,
         data_parecer_cep=projeto.data_parecer_cep,
         instituicao_proponente=projeto.instituicao_proponente or '',
-        hub_proponente=projeto.HUB_proponente,
-        provedor_fomento=projeto.provedor_fomento or '',
+        hub_proponente=projeto.hub_proponente,
+        provedor_fomento=' | '.join(dict.fromkeys(f.fonte_id for f in fomentos if f.fonte_id)),
         coordenacao=_coordenacao(participacoes),
         unidades=[u.nome_unidade for u in projeto.unidades.all()],
         participantes=[pa.pesquisador_id for pa in participacoes],
@@ -106,7 +108,7 @@ def _projeto(projeto):
 
 def _projetos():
     projetos = Projeto.objects.prefetch_related(
-        'classificacoes', 'hospitais_parceiros', 'unidades',
+        'classificacoes', 'hospitais_parceiros', 'unidades', 'fomentos_projeto',
         'participacao_set__pesquisador__user',
     ).order_by('sig_id_projeto')
     return [_projeto(p) for p in projetos]

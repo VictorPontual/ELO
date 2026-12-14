@@ -203,8 +203,9 @@
                 data-especialidade="{{ projeto.especialidade_proponente|default:'' }}"
                 data-instituicao="{{ projeto.instituicao_proponente|default:'' }}"
                 data-classificacao="{% for c in projeto.classificacoes.all %}{{ c.nome_classificacao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
-                data-fomento="{{ projeto.tipo_fomento|default:'' }}"
-                data-provedor="{{ projeto.provedor_fomento|default:'' }}"
+                data-fomento="{{ projeto.tipos_fomento_texto }}"
+                data-provedor="{{ projeto.fontes_fomento_texto }}"
+                data-patrocinado="{{ projeto.e_patrocinado|yesno:'Sim,Não' }}"
                 data-parecer="{{ projeto.get_parecer_cep_display|default:'' }}"
                 data-multicentrico="{{ projeto.multicentrico|yesno:'Sim,Não' }}"
                 data-alerta="{% if projeto.alerta_cep %}Parecer do CEP pendente{% endif %}{% if projeto.alerta_cep and projeto.alerta_relatorio %} | {% endif %}{% if projeto.alerta_relatorio %}Relatório pendente{% endif %}{% if not projeto.alerta_cep and not projeto.alerta_relatorio %}Sem alerta{% endif %}"
@@ -361,19 +362,19 @@
                     </div>
                     <div class="info-item">
                         <strong>HUB Proponente:</strong>
-                        <span>{{ projeto.HUB_proponente|yesno:"Sim,Não" }}</span>
+                        <span>{{ projeto.hub_proponente|yesno:"Sim,Não" }}</span>
                     </div>
                     <div class="info-item">
                         <strong>Papel do HUB no Multicêntrico:</strong>
                         <span>{{ projeto.papel_HUB_multi|default:"-" }}</span>
                     </div>
                     <div class="info-item">
-                        <strong>Tipo de Fomento:</strong>
-                        <span>{{ projeto.tipo_fomento|default:"-" }}</span>
+                        <strong>Fomento:</strong>
+                        <span>{% for f in projeto.fomentos_projeto.all %}{{ f.tipo }}{% if f.fonte %} ({{ f.fonte }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}-{% endfor %}</span>
                     </div>
                     <div class="info-item">
-                        <strong>Provedor de Fomento:</strong>
-                        <span>{{ projeto.provedor_fomento|default:"-" }}</span>
+                        <strong>Patrocinado:</strong>
+                        <span>{{ projeto.e_patrocinado|yesno:"Sim,Não" }}</span>
                     </div>
                 </div>
             </div>

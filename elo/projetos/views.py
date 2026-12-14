@@ -4,11 +4,12 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from .models import DesenhoEstudo, IntervencaoTestada, TecnicaColeta, DelineamentoMetodologico, Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
-from .notificacoes import obter_lider, FUNCAO_LIDER
+from .models import FundacaoInterveniente, OrganizacaoIntermediadora, TipoInstrumento, DesenhoEstudo, IntervencaoTestada, TecnicaColeta, DelineamentoMetodologico, Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
+from .notificacoes import enviar_aviso_nis, notificar_nis_se_preciso, obter_lider, FUNCAO_LIDER
 from contas.models import Pesquisador
 from .forms import (
-    ConfiguracaoAlertasForm, ConfiguracaoAvisoForm, DelineamentoForm, EnvolveForm, ParceriaHospitalForm,
+    ConfiguracaoAlertasForm, ConfiguracaoAvisoForm, DelineamentoForm, EnvolveForm, FomentoFormSet,
+    ParceriaHospitalForm,
     ParticipacaoForm, ProjetoEditForm, ProjetoForm, TipoAvisoForm,
     _garantir_funcoes_participacao_iniciais,
 )
@@ -163,10 +164,14 @@ def criar_hospital_ajax(request):
 
 
 # Listas da metodologia que aceitam opção nova: nome na URL -> modelo.
+# Listas de domínio simples (campo "nome") com botão de criar no formulário do projeto.
 LISTAS_METODOLOGIA = {
     'desenho': DesenhoEstudo,
     'intervencao': IntervencaoTestada,
     'tecnica': TecnicaColeta,
+    'intermediadora': OrganizacaoIntermediadora,
+    'instrumento': TipoInstrumento,
+    'fundacao': FundacaoInterveniente,
 }
 
 
@@ -350,14 +355,14 @@ def criar_funcao_ajax(request):
 def lista_projetos(request):
     # Se o usuário for admin/staff, mostra todos os projetos
     if request.user.is_staff or request.user.is_superuser:
-        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes').all()
+        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte').all()
     else:
         # Filtrar apenas projetos em que o usuário logado participa
         try:
             pesquisador = Pesquisador.objects.get(user=request.user)
             projetos = Projeto.objects.filter(
                 participacao__pesquisador=pesquisador
-            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes').distinct()
+            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte').distinct()
         except Pesquisador.DoesNotExist:
             # Se o usuário não é um pesquisador, não mostra nenhum projeto
             projetos = Projeto.objects.none()
@@ -377,6 +382,10 @@ def lista_projetos(request):
         setattr(projeto, 'lider_principal', _obter_nome_principal(projeto))
         delineamento = getattr(projeto, 'metodologia', None)  # sem metodologia: None
         setattr(projeto, 'metodologia_rotulo', delineamento.get_metodologia_display() if delineamento else '')
+        fomentos = list(projeto.fomentos_projeto.all())
+        projeto.tipos_fomento_texto = ' | '.join(dict.fromkeys(f.tipo for f in fomentos))
+        projeto.fontes_fomento_texto = ' | '.join(dict.fromkeys(f.fonte_id for f in fomentos if f.fonte_id))
+        projeto.e_patrocinado = projeto.patrocinado
 
     from .alertas import calcular_alertas
     from .notificacoes import montar_cobranca_email
@@ -429,13 +438,24 @@ def _obter_nome_principal(projeto):
     return user.get_full_name() or user.username
 
 @login_required
+def _avisar_resultado_nis(request, resultado):
+    if resultado is None:
+        return
+    sucesso, detalhe = resultado
+    (messages.success if sucesso else messages.warning)(request, detalhe)
+
+
 def cadastro_projeto(request):
     if request.method == 'POST':
         form = ProjetoForm(request.POST)
         met_form = DelineamentoForm(request.POST, obrigatoria=True)
-        if form.is_valid() and met_form.is_valid():
+        fomento_formset = FomentoFormSet(request.POST, instance=Projeto(), prefix='fomentos')
+        validos = [form.is_valid(), met_form.is_valid(), fomento_formset.is_valid()]
+        if all(validos):
             projeto = form.save()
             met_form.salvar(projeto)
+            fomento_formset.instance = projeto
+            fomento_formset.save()
             
             # Adicionar o usuário atual como pesquisador principal do projeto
             try:
@@ -451,12 +471,16 @@ def cadastro_projeto(request):
                 messages.warning(request, 'Projeto criado, mas você não possui um perfil de pesquisador.')
             
             messages.success(request, 'Projeto cadastrado com sucesso!')
+            _avisar_resultado_nis(request, notificar_nis_se_preciso(projeto))
             return redirect('lista_projetos')
     else:
         form = ProjetoForm()
         met_form = DelineamentoForm(obrigatoria=True)
+        fomento_formset = FomentoFormSet(instance=Projeto(), prefix='fomentos')
 
-    return render(request, 'projetos/cadastro_projeto.html', {'form': form, 'met_form': met_form})
+    return render(request, 'projetos/cadastro_projeto.html', {
+        'form': form, 'met_form': met_form, 'fomento_formset': fomento_formset,
+    })
 
 @login_required
 def editar_projeto(request, projeto_id):
@@ -471,14 +495,19 @@ def editar_projeto(request, projeto_id):
     if request.method == 'POST':
         form = ProjetoEditForm(request.POST, instance=projeto)
         met_form = DelineamentoForm(request.POST, instance=delineamento)
-        if form.is_valid() and met_form.is_valid():
+        fomento_formset = FomentoFormSet(request.POST, instance=projeto, prefix='fomentos')
+        validos = [form.is_valid(), met_form.is_valid(), fomento_formset.is_valid()]
+        if all(validos):
             form.save()
             met_form.salvar(projeto)
+            fomento_formset.save()
             messages.success(request, 'Projeto atualizado com sucesso!')
+            _avisar_resultado_nis(request, notificar_nis_se_preciso(projeto))
             return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
     else:
         form = ProjetoEditForm(instance=projeto)
         met_form = DelineamentoForm(instance=delineamento)
+        fomento_formset = FomentoFormSet(instance=projeto, prefix='fomentos')
     
     # Formulários para adicionar vínculos
     participacao_form = ParticipacaoForm(projeto=projeto)
@@ -499,6 +528,7 @@ def editar_projeto(request, projeto_id):
     context = {
         'form': form,
         'met_form': met_form,
+        'fomento_formset': fomento_formset,
         'projeto': projeto,
         'participacao_form': participacao_form,
         'envolve_form': envolve_form,
@@ -512,6 +542,21 @@ def editar_projeto(request, projeto_id):
     }
 
     return render(request, 'projetos/editar_projeto.html', context)
+
+
+@login_required
+@require_POST
+def reenviar_nis(request, projeto_id):
+    """Reenvia o aviso ao NIS (só administrador)."""
+    if not _somente_admin(request):
+        messages.error(request, 'Só administradores podem reenviar o aviso ao NIS.')
+        return redirect('lista_projetos')
+    projeto = get_object_or_404(Projeto, sig_id_projeto=projeto_id)
+    if projeto.desenvolvimento_tecnologico not in Projeto.DT_COM_NIS or projeto.enviar_nis != 'sim':
+        messages.error(request, 'Este projeto não está marcado para avaliação do NIS.')
+    else:
+        _avisar_resultado_nis(request, enviar_aviso_nis(projeto))
+    return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
 
 
 @login_required

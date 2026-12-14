@@ -83,6 +83,18 @@
             </div>
         </div>
 
+        <div class="form-section">
+            <h3>Núcleo de Inovação (UGITS/NIS)</h3>
+            <p class="form-text text-muted">
+                Projetos com desenvolvimento tecnológico marcados para avaliação do NIS mandam um e-mail para este endereço ao salvar.
+            </p>
+            <div class="form-group">
+                <label for="{{ form.email_nis.id_for_label }}">{{ form.email_nis.label }}</label>
+                {{ form.email_nis }}
+                {% if form.email_nis.errors %}<span class="error">{{ form.email_nis.errors.0 }}</span>{% endif %}
+            </div>
+        </div>
+
         <div class="form-actions">
             <button type="submit" class="btn-salvar">Salvar Ajustes</button>
         </div>

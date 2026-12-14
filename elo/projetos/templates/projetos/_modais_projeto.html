@@ -47,13 +47,13 @@
     <div id="modalCriarProvedorFomento" class="modal">
         <div class="modal-content">
             <span class="close">&times;</span>
-            <h2>Criar Novo Provedor de Fomento</h2>
+            <h2>Criar Nova Fonte de Fomento</h2>
             <div class="form-group">
-                <label for="nomeProvedorFomentoInput">Nome do Provedor *</label>
+                <label for="nomeProvedorFomentoInput">Nome da fonte *</label>
                 <input type="text" id="nomeProvedorFomentoInput" placeholder="Ex: Fundação XYZ" autocomplete="off">
             </div>
             <div class="modal-buttons">
-                <button type="button" id="botaoCriarProvedorFomento" class="btn-primary">Criar Provedor</button>
+                <button type="button" id="botaoCriarProvedorFomento" class="btn-primary">Criar fonte</button>
                 <button type="button" id="botaoCancelarProvedorFomento" class="btn-secondary">Cancelar</button>
             </div>
         </div>
@@ -115,6 +115,51 @@
             <div class="modal-buttons">
                 <button type="button" id="botaoCriarTecnica" class="btn-primary">Criar</button>
                 <button type="button" id="botaoCancelarTecnica" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarIntermediadora" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Nova Organização Intermediadora (CRO/ARO)</h2>
+            <div class="form-group">
+                <label for="nomeIntermediadoraInput">Nome da organização *</label>
+                <input type="text" id="nomeIntermediadoraInput" placeholder="Ex: IQVIA" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarIntermediadora" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarIntermediadora" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarInstrumento" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Novo Tipo de Instrumento Jurídico</h2>
+            <div class="form-group">
+                <label for="nomeInstrumentoInput">Nome do instrumento *</label>
+                <input type="text" id="nomeInstrumentoInput" placeholder="Ex: Termo de Execução Descentralizada" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarInstrumento" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarInstrumento" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarFundacao" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Nova Fundação Interveniente</h2>
+            <div class="form-group">
+                <label for="nomeFundacaoInput">Nome da fundação *</label>
+                <input type="text" id="nomeFundacaoInput" placeholder="Ex: FUNDEP" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarFundacao" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarFundacao" class="btn-secondary">Cancelar</button>
             </div>
         </div>
     </div>

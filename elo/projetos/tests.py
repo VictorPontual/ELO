@@ -7,6 +7,12 @@ from .alertas import (
 )
 from .models import ClassificacaoInstitucional, ConfiguracaoAlertas, Projeto
 
+# Formset de fomento vazio (o formulário do projeto sempre o envia).
+FOMENTO_VAZIO = {
+    'fomentos-TOTAL_FORMS': '0', 'fomentos-INITIAL_FORMS': '0',
+    'fomentos-MIN_NUM_FORMS': '0', 'fomentos-MAX_NUM_FORMS': '1000',
+}
+
 HOJE = date(2026, 10, 19)
 COM_HUMANOS = 'Pesquisa com seres humanos SEM intervenção'
 SEM_HUMANOS = 'Pesquisa QUE NÃO ENVOLVE seres humanos'
@@ -85,7 +91,7 @@ class FormulariosProjetoTests(TestCase):
     def _dados(self, **extra):
         from .models import (
             EspecialidadeProponente, InstituicaoProponente, LinhaPesquisa,
-            ProvedorFomento, SubTipoPesquisa, TipoPesquisa,
+            SubTipoPesquisa, TipoInstrumento, TipoPesquisa,
         )
         from .forms import _garantir_tipos_pesquisa_iniciais
         _garantir_tipos_pesquisa_iniciais()
@@ -94,14 +100,14 @@ class FormulariosProjetoTests(TestCase):
         linha = LinhaPesquisa.objects.get_or_create(nome_linha='Cardiologia')[0]
         esp = EspecialidadeProponente.objects.get_or_create(nome_especialidade='Cardiologia')[0]
         inst = InstituicaoProponente.objects.get_or_create(nome_instituicao='HUB/EBSERH')[0]
-        prov = ProvedorFomento.objects.get_or_create(nome_provedor='CNPq')[0]
+        instrumento = TipoInstrumento.objects.get_or_create(nome='Convênio de PD&I')[0]
         classif = ClassificacaoInstitucional.objects.get_or_create(nome_classificacao=COM_HUMANOS)[0]
         dados = {
             'sig_id_projeto': 'F1', 'titulo': 'Projeto F1',
             'tipo_pesq': tipo.pk, 'sub_tipo_pesq': sub.pk, 'linhas_pesq': linha.pk,
             'especialidade_proponente': esp.pk, 'instituicao_proponente': inst.pk,
-            'provedor_fomento': prov.pk, 'classificacao': classif.pk,
-            'tipo_fomento': 'PRIVADO NACIONAL', 'formalizacao_instrumento': 'on',
+            'classificacao': classif.pk,
+            'formalizacao_instrumento': 'on', 'tipo_instrumento': instrumento.pk,
             'desenvolvimento_tecnologico': 'nao', 'parecer_cep': '', 'papel_HUB_multi': '',
             'envolve_outro_hu': 'unknown',
         }
@@ -114,8 +120,9 @@ class FormulariosProjetoTests(TestCase):
         self.assertEqual(projeto.linhas_pesq, 'Cardiologia')
         self.assertEqual(projeto.especialidade_proponente, 'Cardiologia')
         self.assertEqual(projeto.instituicao_proponente, 'HUB/EBSERH')
-        self.assertEqual(projeto.provedor_fomento, 'CNPq')
+        self.assertTrue(projeto.hub_proponente)
         self.assertTrue(projeto.formalizacao_instrumento)
+        self.assertEqual(projeto.tipo_instrumento_id, 'Convênio de PD&I')
         self.assertEqual([c.pk for c in projeto.classificacoes.all()], [COM_HUMANOS])
 
     def test_cadastro_grava_os_campos_de_lista_como_texto(self):
@@ -142,13 +149,13 @@ class FormulariosProjetoTests(TestCase):
         html = str(ProjetoEditForm(instance=projeto)['linhas_pesq'])
         self.assertIn('Cardiologia', html)
 
-    def test_fomento_sem_formalizacao_e_recusado(self):
+    def test_instrumento_marcado_exige_o_tipo(self):
         from .forms import ProjetoForm
         dados = self._dados()
-        dados.pop('formalizacao_instrumento')
+        dados.pop('tipo_instrumento')
         form = ProjetoForm(data=dados)
         self.assertFalse(form.is_valid())
-        self.assertIn('formalizacao_instrumento', form.errors)
+        self.assertIn('tipo_instrumento', form.errors)
 
 
 class TelasProjetoTests(TestCase):
@@ -168,7 +175,7 @@ class TelasProjetoTests(TestCase):
         self.assertContains(resposta, 'value="Cardiologia" selected')
         self.client.post(url, {
             'titulo': 'Tela editada', 'linhas_pesq': 'Cardiologia',
-            'envolve_outro_hu': 'unknown',
+            'envolve_outro_hu': 'unknown', **FOMENTO_VAZIO,
         })
         projeto.refresh_from_db()
         self.assertEqual(projeto.titulo, 'Tela editada')
@@ -376,7 +383,7 @@ class TelasFase1Tests(TestCase):
         from django.urls import reverse
         from . import classificacao as c
         dados = {'sig_id_projeto': 'C1', 'titulo': 'Cadastro', 'apelido': 'APX',
-                 'tipo_pesq': c.CLINICA_PATROCINADA, 'envolve_outro_hu': 'unknown'}
+                 'tipo_pesq': c.CLINICA_PATROCINADA, 'envolve_outro_hu': 'unknown', **FOMENTO_VAZIO}
         dados.update(extra)
         return self.client.post(reverse('cadastro_projeto'), dados)
 
@@ -404,7 +411,7 @@ class TelasFase1Tests(TestCase):
         Projeto.objects.create(sig_id_projeto='E1', titulo='Antigo')
         url = reverse('editar_projeto', args=['E1'])
         self.assertContains(self.client.get(url), 'id="blocoMetodologia"')
-        base = {'titulo': 'Antigo', 'envolve_outro_hu': 'unknown'}
+        base = {'titulo': 'Antigo', 'envolve_outro_hu': 'unknown', **FOMENTO_VAZIO}
         self.assertEqual(self.client.post(url, base).status_code, 302)
         self.assertFalse(DelineamentoMetodologico.objects.exists())
         self.client.post(url, dict(base, **{'met-metodologia': 'outra', 'met-outra_descricao': 'Estudo misto'}))
@@ -420,3 +427,256 @@ class TelasFase1Tests(TestCase):
         resposta = self.client.post(reverse('criar_opcao_metodologia_ajax', args=['xyz']), {'nome': 'a'},
                                     HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(resposta.status_code, 404)
+
+
+# --- Fase 2: perguntas-chave, NIS, hospitais, fomento, patrocínio e orçamento ---
+
+class HospitaisRedeTests(SimpleTestCase):
+    def test_lista_e_correspondencia(self):
+        from . import hospitais_rede as h
+        self.assertEqual(len(h.HOSPITAIS), 42)
+        self.assertEqual(len({s for s, _ in h.HOSPITAIS}), 42)
+        self.assertEqual(h.correspondente('hc-ufg'), 'HC-UFG – Hospital das Clínicas da UFG')
+        self.assertEqual(h.correspondente('Hospital Universitario Julio Muller'),
+                         'HUJM-UFMT – Hospital Universitário Júlio Müller')
+        self.assertEqual(h.correspondente('HC-UFG - Hospital das Clínicas'),
+                         'HC-UFG – Hospital das Clínicas da UFG')
+        self.assertIsNone(h.correspondente('Hospital Sírio-Libanês'))
+        self.assertIsNone(h.correspondente(''))
+        self.assertTrue(h.eh_hub('HUB-UnB – Hospital Universitário de Brasília'))
+
+
+class MigracaoFomentoHospitaisTests(TransactionTestCase):
+    antes = [('projetos', '0031_proposta_patrocinio_nis')]
+    depois = [('projetos', '0032_converter_fomento_hospitais')]
+
+    def test_converte_fomento_e_hospitais(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.antes)
+        apps = executor.loader.project_state(self.antes).apps
+        Projeto_ = apps.get_model('projetos', 'Projeto')
+        Hospital = apps.get_model('projetos', 'HospitalHubBrasil')
+        Parceria = apps.get_model('projetos', 'ParceriaHospital')
+        a = Projeto_.objects.create(sig_id_projeto='A', titulo='A', tipo_fomento='PRIVADO NACIONAL',
+                                    provedor_fomento='Pfizer')
+        Projeto_.objects.create(sig_id_projeto='B', titulo='B', tipo_fomento='PRÓPRIO PESQUISADOR')
+        Projeto_.objects.create(sig_id_projeto='C', titulo='C')
+        antigo = Hospital.objects.create(nome_hospital='HC-UFG')
+        Hospital.objects.create(nome_hospital='Hospital Estranho')
+        Parceria.objects.create(hospital=antigo, projeto=a)
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(self.depois)
+        apps = executor.loader.project_state(self.depois).apps
+        Fomento_ = apps.get_model('projetos', 'FomentoProjeto')
+        Hospital = apps.get_model('projetos', 'HospitalHubBrasil')
+        Parceria = apps.get_model('projetos', 'ParceriaHospital')
+
+        fomentos = sorted((f.projeto_id, f.tipo, f.fonte_id) for f in Fomento_.objects.all())
+        self.assertEqual(fomentos, [('A', 'PRIVADO NACIONAL', 'Pfizer'), ('B', 'PRÓPRIO PESQUISADOR', None)])
+        nomes = set(Hospital.objects.values_list('nome_hospital', flat=True))
+        self.assertIn('HC-UFG – Hospital das Clínicas da UFG', nomes)
+        self.assertIn('Hospital Estranho', nomes)
+        self.assertNotIn('HC-UFG', nomes)
+        self.assertEqual(Hospital.objects.count(), 43)
+        self.assertEqual(list(Parceria.objects.values_list('hospital_id', flat=True)),
+                         ['HC-UFG – Hospital das Clínicas da UFG'])
+        self.assertEqual(apps.get_model('projetos', 'TipoInstrumento').objects.count(), 5)
+        self.assertEqual(apps.get_model('projetos', 'FundacaoInterveniente').objects.count(), 2)
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+
+class PropriedadesPatrocinioTests(TestCase):
+    def test_patrocinado_hub_proponente_e_orcamento(self):
+        from decimal import Decimal
+        from .models import FomentoProjeto
+        p = Projeto.objects.create(sig_id_projeto='P', titulo='P', instituicao_proponente='HUB/EBSERH')
+        self.assertTrue(p.hub_proponente)
+        self.assertFalse(p.patrocinado)
+        FomentoProjeto.objects.create(projeto=p, tipo=Projeto.TIPO_PROPRIO)
+        self.assertFalse(p.patrocinado)
+        FomentoProjeto.objects.create(projeto=p, tipo='PRIVADO INTERNACIONAL')
+        self.assertTrue(p.patrocinado)
+        self.assertIsNone(p.total_inclusoes)
+        self.assertIsNone(p.valor_global_estimado)
+        p.valor_por_paciente, p.n_participantes_previsto = Decimal('1500.50'), 10
+        p.taxas_hub, p.doa_hub, p.doa_fundacao = Decimal('1000'), Decimal('200'), Decimal('999')
+        self.assertEqual(p.total_inclusoes, Decimal('15005.00'))
+        self.assertEqual(p.valor_global_estimado, Decimal('16205.00'))
+        p.instituicao_proponente = 'UnB'
+        self.assertFalse(p.hub_proponente)
+
+
+class FormularioFase2Tests(TestCase):
+    def _dados(self, **extra):
+        dados = {'sig_id_projeto': 'N1', 'titulo': 'N1', 'envolve_outro_hu': 'unknown',
+                 'desenvolvimento_tecnologico': 'nao'}
+        dados.update(extra)
+        return dados
+
+    def test_nis_obrigatorio_com_dt_e_limpo_sem_dt(self):
+        from .forms import ProjetoForm
+        form = ProjetoForm(data=self._dados(desenvolvimento_tecnologico='duvida'))
+        self.assertFalse(form.is_valid())
+        self.assertIn('enviar_nis', form.errors)
+        form = ProjetoForm(data=self._dados(desenvolvimento_tecnologico='nao', enviar_nis='sim'))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsNone(form.save().enviar_nis)
+
+    def test_projeto_antigo_com_dt_salva_sem_responder_nis(self):
+        from .forms import ProjetoEditForm
+        p = Projeto.objects.create(sig_id_projeto='V', titulo='V', desenvolvimento_tecnologico='sim')
+        dados = self._dados(desenvolvimento_tecnologico='sim')
+        dados.pop('sig_id_projeto')
+        self.assertTrue(ProjetoEditForm(data=dados, instance=p).is_valid())
+
+    def test_intermediacao_exige_campos_e_desmarcar_limpa(self):
+        from .forms import ProjetoForm
+        from .models import OrganizacaoIntermediadora
+        form = ProjetoForm(data=self._dados(intermediacao_cro_aro='on'))
+        self.assertFalse(form.is_valid())
+        self.assertIn('tipo_intermediadora', form.errors)
+        self.assertIn('intermediadora', form.errors)
+        OrganizacaoIntermediadora.objects.create(nome='IQVIA')
+        form = ProjetoForm(data=self._dados(tipo_intermediadora='CRO', intermediadora='IQVIA'))
+        self.assertTrue(form.is_valid(), form.errors)
+        p = form.save()
+        self.assertEqual((p.tipo_intermediadora, p.intermediadora_id), ('', None))
+
+    def test_vigencia_e_valores(self):
+        from .forms import ProjetoForm
+        form = ProjetoForm(data=self._dados(
+            formalizacao_instrumento='on', tipo_instrumento='Outros',
+            data_assinatura_instrumento='2027-02-01', data_fim_vigencia='2027-01-01', taxas_hub='-1'))
+        self.assertFalse(form.is_valid())
+        self.assertIn('data_fim_vigencia', form.errors)
+        self.assertIn('taxas_hub', form.errors)
+
+    def test_formset_exige_fonte_e_recusa_repetido(self):
+        from .forms import FomentoFormSet
+        from .models import ProvedorFomento
+        ProvedorFomento.objects.get_or_create(nome_provedor='CNPq')
+        base = dict(FOMENTO_VAZIO)
+
+        def fs(*linhas):
+            dados = dict(base, **{'fomentos-TOTAL_FORMS': str(len(linhas))})
+            for i, (tipo, fonte) in enumerate(linhas):
+                dados[f'fomentos-{i}-tipo'] = tipo
+                dados[f'fomentos-{i}-fonte'] = fonte
+            return FomentoFormSet(dados, instance=Projeto(), prefix='fomentos')
+
+        self.assertFalse(fs(('PRIVADO NACIONAL', '')).is_valid())
+        self.assertTrue(fs((Projeto.TIPO_PROPRIO, '')).is_valid())
+        repetido = fs(('PÚBLICO NACIONAL', 'CNPq'), ('PÚBLICO NACIONAL', 'CNPq'))
+        self.assertFalse(repetido.is_valid())
+        self.assertTrue(fs(('PÚBLICO NACIONAL', 'CNPq'), (Projeto.TIPO_PROPRIO, '')).is_valid())
+
+    def test_hospitais_parceiros_sem_o_hub(self):
+        from .forms import ParceriaHospitalForm
+        nomes = [h.nome_hospital for h in ParceriaHospitalForm().fields['hospital'].queryset]
+        self.assertEqual(len([n for n in nomes if n.startswith('HC-UFG')]), 1)
+        self.assertFalse([n for n in nomes if n.startswith('HUB-UnB')])
+
+
+class TelasFase2Tests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from contas.models import Pesquisador
+        self.admin = User.objects.create_superuser('adm2', 'adm2@exemplo.org', 'x', first_name='Ana')
+        Pesquisador.objects.get_or_create(user=self.admin)
+        self.client.force_login(self.admin)
+
+    def _cadastrar(self, **extra):
+        from django.urls import reverse
+        from .models import ProvedorFomento
+        ProvedorFomento.objects.get_or_create(nome_provedor='Pfizer')
+        dados = {
+            'sig_id_projeto': 'Z1', 'titulo': 'Estudo Z', 'apelido': 'ZETA', 'envolve_outro_hu': 'unknown',
+            'desenvolvimento_tecnologico': 'sim', 'enviar_nis': 'sim',
+            'met-metodologia': 'outra', 'met-outra_descricao': 'x',
+            'fomentos-TOTAL_FORMS': '2', 'fomentos-INITIAL_FORMS': '0',
+            'fomentos-MIN_NUM_FORMS': '0', 'fomentos-MAX_NUM_FORMS': '1000',
+            'fomentos-0-tipo': 'PRIVADO INTERNACIONAL', 'fomentos-0-fonte': 'Pfizer',
+            'fomentos-1-tipo': Projeto.TIPO_PROPRIO, 'fomentos-1-fonte': '',
+            'valor_por_paciente': '100', 'n_participantes_previsto': '3',
+        }
+        dados.update(extra)
+        return self.client.post(reverse('cadastro_projeto'), dados)
+
+    def test_cadastro_com_fomentos_envia_nis_uma_vez(self):
+        from django.core import mail
+        from django.urls import reverse
+        config = ConfiguracaoAlertas.carregar()
+        config.email_nis = 'nis@exemplo.org'
+        config.save()
+
+        resposta = self._cadastrar()
+        self.assertEqual(resposta.status_code, 302)
+        projeto = Projeto.objects.get(pk='Z1')
+        self.assertEqual(projeto.fomentos_projeto.count(), 2)
+        self.assertTrue(projeto.patrocinado)
+        self.assertIsNotNone(projeto.nis_enviado_em)
+        self.assertEqual(len(mail.outbox), 1)
+        corpo = mail.outbox[0].body
+        for trecho in ('Z1', 'Estudo Z', 'ZETA', 'Ana', 'adm2@exemplo.org'):
+            self.assertIn(trecho, corpo)
+        self.assertEqual(mail.outbox[0].to, ['nis@exemplo.org'])
+
+        # Editar de novo não reenvia; o botão do administrador reenvia.
+        url = reverse('editar_projeto', args=['Z1'])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'Reenviar ao NIS')
+        self.assertContains(pagina, 'id="blocoPatrocinio"')
+        fs = pagina.context['fomento_formset']
+        dados = {'titulo': 'Estudo Z', 'envolve_outro_hu': 'unknown', 'desenvolvimento_tecnologico': 'sim',
+                 'enviar_nis': 'sim', 'fomentos-TOTAL_FORMS': '2', 'fomentos-INITIAL_FORMS': '2',
+                 'fomentos-MIN_NUM_FORMS': '0', 'fomentos-MAX_NUM_FORMS': '1000'}
+        for i, f in enumerate(fs.forms[:2]):
+            dados[f'fomentos-{i}-id'] = f.instance.pk
+            dados[f'fomentos-{i}-tipo'] = f.instance.tipo
+            dados[f'fomentos-{i}-fonte'] = f.instance.fonte_id or ''
+        dados['fomentos-1-DELETE'] = 'on'
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(projeto.fomentos_projeto.count(), 1)
+
+        self.client.post(reverse('reenviar_nis', args=['Z1']))
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_sem_email_do_nis_avisa_e_nao_marca(self):
+        from django.core import mail
+        resposta = self._cadastrar()
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIsNone(Projeto.objects.get(pk='Z1').nis_enviado_em)
+        self.assertEqual(len(mail.outbox), 0)
+        mensagens = [str(m) for m in resposta.wsgi_request._messages]
+        self.assertTrue(any('não configurado' in m for m in mensagens))
+
+    def test_lista_mostra_fomentos(self):
+        from django.urls import reverse
+        self._cadastrar(desenvolvimento_tecnologico='nao', enviar_nis='')
+        lista = self.client.get(reverse('lista_projetos'))
+        self.assertContains(lista, f'data-fomento="PRIVADO INTERNACIONAL | {Projeto.TIPO_PROPRIO}"')
+        self.assertContains(lista, 'data-provedor="Pfizer"')
+        self.assertContains(lista, 'data-patrocinado="Sim"')
+
+    def test_criar_fundacao_pela_lista_generica(self):
+        from django.urls import reverse
+        from .models import FundacaoInterveniente
+        url = reverse('criar_opcao_metodologia_ajax', args=['fundacao'])
+        resposta = self.client.post(url, {'nome': 'FUNDEP'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertTrue(resposta.json()['success'])
+        self.assertTrue(FundacaoInterveniente.objects.filter(nome='FUNDEP').exists())
+
+    def test_ajustes_grava_email_do_nis(self):
+        from django.urls import reverse
+        dados = {'prazo_cep_meses': 6, 'prazo_relatorio_meses': 6, 'assunto_cep': 'a', 'mensagem_cep': 'b',
+                 'assunto_relatorio': 'c', 'mensagem_relatorio': 'd', 'email_nis': 'nis@exemplo.org'}
+        self.client.post(reverse('ajustes'), dados)
+        self.assertEqual(ConfiguracaoAlertas.carregar().email_nis, 'nis@exemplo.org')

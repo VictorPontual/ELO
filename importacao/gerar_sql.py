@@ -83,11 +83,11 @@ def main(limpos, saida):
 
     pcols = ['sig_id_projeto', 'data_ent_sig', 'data_lib_analise', 'titulo', 'tipo_pesq', 'sub_tipo_pesq',
              'envolve_outro_hu', 'desenvolvimento_tecnologico', 'multicentrico', 'especialidade_proponente',
-             'instituicao_proponente', 'tipo_fomento', 'provedor_fomento', 'linhas_pesq',
+             'instituicao_proponente', 'linhas_pesq',
              'inicio_coleta', 'fim_coleta', 'data_aprovacao_inst', 'parecer_cep', 'data_parecer_cep',
-             'parceria_HUB_UNB', 'HUB_proponente']
+             'parceria_HUB_UNB']
     datas = {'data_ent_sig', 'data_lib_analise', 'inicio_coleta', 'fim_coleta', 'data_aprovacao_inst', 'data_parecer_cep'}
-    bools = {'multicentrico', 'parceria_HUB_UNB', 'HUB_proponente'}
+    bools = {'multicentrico', 'parceria_HUB_UNB'}
     pfmt = {c: (lambda v: q(v) + ('::date' if v else '')) if c in datas else (b if c in bools else q) for c in pcols}
     pfmt['envolve_outro_hu'] = b_ou_nulo
     # Só o detalhamento padrão vira opção da lista; um valor antigo fica só no projeto.
@@ -122,7 +122,9 @@ def main(limpos, saida):
     w('-- 2) projetos novos (SIG já existente é ignorado, com tudo o que depende dele)')
     w('CREATE TEMP TABLE _novos (sig varchar(100) PRIMARY KEY) ON COMMIT DROP;')
     cols_sql = ', '.join(f'"{c}"' if c != c.lower() else c for c in pcols)
-    w(f'WITH ins AS (\n  INSERT INTO projetos_projeto ({cols_sql}, formalizacao_instrumento)\n  SELECT v.*, FALSE FROM (VALUES\n'
+    fixas = ("formalizacao_instrumento, apelido, intermediacao_cro_aro, tipo_intermediadora, publicacao_dou",
+             "FALSE, '', FALSE, '', ''")
+    w(f'WITH ins AS (\n  INSERT INTO projetos_projeto ({cols_sql}, {fixas[0]})\n  SELECT v.*, {fixas[1]} FROM (VALUES\n'
       + valores(projetos, pcols, pfmt)
       + f'\n  ) AS v({cols_sql})\n  ON CONFLICT (sig_id_projeto) DO NOTHING\n  RETURNING sig_id_projeto\n)\n'
       + 'INSERT INTO _novos SELECT sig_id_projeto FROM ins;')
@@ -187,6 +189,12 @@ ON CONFLICT (user_id) DO NOTHING;""")
     w('')
 
     w('-- 4) vínculos dos projetos novos')
+    com_fomento = [p for p in projetos if p.get('tipo_fomento')]
+    if com_fomento:
+        w('INSERT INTO projetos_fomentoprojeto (projeto_id, tipo, fonte_id)\nSELECT v.sig, v.tipo, v.fonte FROM (VALUES\n'
+          + ',\n'.join(f"  ({q(p['sig_id_projeto'])}, {q(p['tipo_fomento'])}, "
+                       f"{q(p['provedor_fomento']) if p.get('provedor_fomento') else 'NULL'})" for p in com_fomento)
+          + '\n) AS v(sig, tipo, fonte) JOIN _novos n ON n.sig = v.sig;')
     w("""INSERT INTO projetos_participacao (pesquisador_id, projeto_id, funcao_id, vinculo_id)
 SELECT p.user_id, t.sig, t.funcao, 'Não informado'
 FROM _partic t JOIN _novos n ON n.sig = t.sig JOIN _pessoas p ON p.chave = t.chave
