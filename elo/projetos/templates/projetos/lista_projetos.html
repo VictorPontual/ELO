@@ -15,6 +15,8 @@
     .projeto-apelido { color: #555; font-weight: 600; }
     .etiqueta-pendente { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
         font-size: 11px; background: #fff4e5; color: #8a5300; border: 1px solid #f0c27b; white-space: nowrap; }
+    .etiqueta-info { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
+        font-size: 11px; background: #e8f1fb; color: #1d4f85; border: 1px solid #9cc0e6; white-space: nowrap; }
     .col-alerta .sem-alerta { color: #ccc; }
 
     /* Popup de cobrança */
@@ -210,9 +212,10 @@
                 data-multicentrico="{{ projeto.multicentrico|yesno:'Sim,Não' }}"
                 data-alerta="{% if projeto.alerta_cep %}Parecer do CEP pendente{% endif %}{% if projeto.alerta_cep and projeto.alerta_relatorio %} | {% endif %}{% if projeto.alerta_relatorio %}Relatório pendente{% endif %}{% if not projeto.alerta_cep and not projeto.alerta_relatorio %}Sem alerta{% endif %}"
                 data-aprovacao="{{ projeto.data_aprovacao_inst|date:'Y-m-d' }}"
-                data-parecercep="{{ projeto.data_parecer_cep|date:'Y-m-d' }}">
+                data-parecercep="{{ projeto.data_parecer_cep|date:'Y-m-d' }}"
+                data-situacao="{% if projeto.pendencia_aberta %}Aguardando pesquisador{% endif %}{% if projeto.pendencia_aberta and projeto.tem_prorrogacao %} | {% endif %}{% if projeto.tem_prorrogacao %}Prorrogado{% endif %}">
                 <td class="col-id">{{ projeto.sig_id_projeto }}</td>
-                <td>{{ projeto.titulo }}{% if projeto.apelido %} <span class="projeto-apelido">({{ projeto.apelido }})</span>{% endif %}{% if not projeto.metodologia_rotulo %} <span class="etiqueta-pendente" title="Complete a metodologia na edição do projeto">metodologia não informada</span>{% endif %}</td>
+                <td>{{ projeto.titulo }}{% if projeto.apelido %} <span class="projeto-apelido">({{ projeto.apelido }})</span>{% endif %}{% if not projeto.metodologia_rotulo %} <span class="etiqueta-pendente" title="Complete a metodologia na edição do projeto">metodologia não informada</span>{% endif %}{% if projeto.tem_prorrogacao %} <span class="etiqueta-info" title="O fim da coleta foi alterado">Prorrogado</span>{% endif %}{% if projeto.pendencia_aberta %} <span class="etiqueta-pendente" title="Devolvido ao pesquisador para correção">Aguardando pesquisador</span>{% endif %}</td>
                 <td>{{ projeto.lider_principal|default:"-" }}</td>
                 <td>{{ projeto.tipo_pesq|default:"-" }}</td>
                 <td>

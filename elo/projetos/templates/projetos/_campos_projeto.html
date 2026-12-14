@@ -388,6 +388,14 @@
                 </div>
             </div>
 
+            {% if form.motivo_prorrogacao %}
+            <div class="form-group" id="grupoProrrogacao" data-fim-original="{{ projeto.fim_coleta|date:'Y-m-d' }}">
+                <label for="id_motivo_prorrogacao">{{ form.motivo_prorrogacao.label }}</label>
+                {{ form.motivo_prorrogacao }}
+                <small class="form-text text-muted">O fim da coleta mudou: a alteração fica registrada como prorrogação.</small>
+            </div>
+            {% endif %}
+
             <div class="form-group">
                 <label for="{{ form.data_aprovacao_inst.id_for_label }}">{{ form.data_aprovacao_inst.label }}</label>
                 {{ form.data_aprovacao_inst }}

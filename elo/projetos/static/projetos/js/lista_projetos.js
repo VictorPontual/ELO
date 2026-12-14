@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
         tipo:          { label: 'Classificação institucional', tipo: 'lista', attr: 'tipo' },
         subtipo:       { label: 'Detalhamento da classificação', tipo: 'lista', attr: 'subtipo' },
         metodologia:   { label: 'Metodologia', tipo: 'lista', attr: 'metodologia' },
+        situacao:      { label: 'Situação (prorrogado / aguardando pesquisador)', tipo: 'lista', attr: 'situacao' },
         especialidade: { label: 'Especialidade', tipo: 'lista', attr: 'especialidade' },
         instituicao:   { label: 'Instituição', tipo: 'lista', attr: 'instituicao' },
         classificacao: { label: 'Tipo de pesquisa', tipo: 'lista', attr: 'classificacao' },

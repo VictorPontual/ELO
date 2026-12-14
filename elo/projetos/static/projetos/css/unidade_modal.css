@@ -182,3 +182,12 @@
 .linha-fomento { align-items: flex-end; }
 .linha-fomento.linha-removida { opacity: 0.5; }
 .nis-status { margin-top: 6px; font-size: 0.9em; }
+
+/* Acompanhamento */
+.aviso-pendencia { background: #fff4e5; border: 1px solid #f0c27b; color: #8a5300; padding: 6px 10px; border-radius: 6px; }
+.etiqueta-cinza { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 12px; background: #eee; color: #555; }
+.form-entrega { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.form-entrega .form-control { width: auto; min-width: 140px; }
+.lista-checkbox ul { list-style: none; padding: 0; columns: 2; }
+.sugestoes-produtos form { display: inline-block; margin: 0 6px 6px 0; }
+.valor-antigo { color: #888; text-decoration: line-through; }

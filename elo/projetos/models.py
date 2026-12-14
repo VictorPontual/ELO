@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from contas.models import Pesquisador
 
@@ -297,6 +298,8 @@ class Projeto(models.Model):
     hospitais_parceiros = models.ManyToManyField(HospitalHubBrasil, through='ParceriaHospital', blank=True)
     classificacoes = models.ManyToManyField(
         ClassificacaoInstitucional, blank=True, verbose_name='Tipo de pesquisa')
+    demandas = models.ManyToManyField(
+        'DemandaCentro', blank=True, verbose_name='Demandas ao centro de pesquisa')
 
     def __str__(self):
         return self.titulo
@@ -677,3 +680,185 @@ class AvisoEnviado(models.Model):
 
     def __str__(self):
         return f'Aviso para {self.pesquisador} em {self.data_envio:%d/%m/%Y %H:%M}'
+
+
+# --- Acompanhamento (fase 4 da Proposta ELO) ------------------------------------
+
+_USUARIO = dict(on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+
+class DemandaCentro(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Demanda ao Centro de Pesquisa'
+        verbose_name_plural = 'Demandas ao Centro de Pesquisa'
+
+
+class TipoProduto(_ListaDeDominio):
+    class Meta(_ListaDeDominio.Meta):
+        verbose_name = 'Tipo de Produto Científico'
+        verbose_name_plural = 'Tipos de Produto Científico'
+
+
+class ProdutoCientifico(models.Model):
+    ESPERADO = 'esperado'
+    GERADO = 'gerado'
+    SITUACAO_CHOICES = [(ESPERADO, 'Esperado'), (GERADO, 'Gerado')]
+
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='produtos')
+    tipo = models.ForeignKey(TipoProduto, on_delete=models.PROTECT, verbose_name='Tipo de produto')
+    titulo = models.CharField(max_length=500, blank=True, default='', verbose_name='Título')
+    data = models.DateField(null=True, blank=True, verbose_name='Data')
+    link = models.CharField(max_length=500, blank=True, default='', verbose_name='Link ou DOI')
+    situacao = models.CharField(max_length=10, choices=SITUACAO_CHOICES, default=GERADO,
+                                verbose_name='Situação')
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, **_USUARIO)
+    registrado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['situacao', 'tipo_id', 'id']
+        verbose_name = 'Produto Científico'
+        verbose_name_plural = 'Produtos Científicos'
+
+    def __str__(self):
+        return f'{self.tipo_id}: {self.titulo or "(sem título)"}'
+
+
+class SugestaoProdutoEsperado(models.Model):
+    """Produtos que se esperam de cada detalhamento (só sugestão; nada é criado sozinho)."""
+    subtipo = models.ForeignKey(SubTipoPesquisa, on_delete=models.CASCADE, related_name='produtos_sugeridos')
+    tipo_produto = models.ForeignKey(TipoProduto, on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ('subtipo', 'tipo_produto')
+        verbose_name = 'Produto Esperado por Detalhamento'
+        verbose_name_plural = 'Produtos Esperados por Detalhamento'
+
+
+class EntregaRelatorio(models.Model):
+    """Entrega de um relatório previsto (ver projetos/alertas.py).
+
+    A chave identifica o relatório: "<tipo>:<vencimento>" para parcial e anual e
+    "final" para o final, que muda de data quando a coleta é prorrogada."""
+    PARCIAL, ANUAL, FINAL = 'parcial', 'anual', 'final'
+    TIPO_CHOICES = [(PARCIAL, 'Parcial'), (ANUAL, 'Anual'), (FINAL, 'Final')]
+
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='entregas_relatorio')
+    chave = models.CharField(max_length=30)
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
+    vencimento = models.DateField(verbose_name='Vencimento')
+    entregue_em = models.DateField(verbose_name='Entregue em')
+    observacao = models.TextField(blank=True, default='', verbose_name='Observação')
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, **_USUARIO)
+    registrado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('projeto', 'chave')
+        ordering = ['vencimento']
+        verbose_name = 'Entrega de Relatório'
+        verbose_name_plural = 'Entregas de Relatório'
+
+    @property
+    def no_prazo(self):
+        return self.entregue_em <= self.vencimento
+
+
+class LancamentoFinanceiro(models.Model):
+    """Financeiro realizado de um estudo patrocinado; os totais saem da soma."""
+    RECRUTAMENTO = 'recrutamento'
+    AQUISICAO = 'aquisicao'
+    RESSARCIMENTO = 'ressarcimento'
+    RESIDUO = 'residuo'
+    GRU = 'gru'
+    CATEGORIA_CHOICES = [
+        (RECRUTAMENTO, 'Recrutamento realizado (pacientes incluídos)'),
+        (AQUISICAO, 'Aquisições e equipamentos'),
+        (RESSARCIMENTO, 'Ressarcimentos realizados'),
+        (RESIDUO, 'Resíduos e rendimentos devolvidos ao HUB'),
+        (GRU, 'Valor captado pelo HUB (GRU)'),
+    ]
+
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='lancamentos')
+    categoria = models.CharField(max_length=20, choices=CATEGORIA_CHOICES, verbose_name='Categoria')
+    data = models.DateField(verbose_name='Data')
+    valor = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, verbose_name='Valor (R$)')
+    quantidade = models.PositiveIntegerField(null=True, blank=True, verbose_name='Pacientes incluídos')
+    item = models.CharField(max_length=255, blank=True, default='', verbose_name='Item')
+    observacao = models.TextField(blank=True, default='', verbose_name='Observação')
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, **_USUARIO)
+    registrado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['categoria', 'data', 'id']
+        verbose_name = 'Lançamento Financeiro'
+        verbose_name_plural = 'Lançamentos Financeiros'
+
+
+class PendenciaPesquisador(models.Model):
+    """Projeto devolvido ao pesquisador para correção."""
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='pendencias')
+    enviado_em = models.DateField(verbose_name='Devolvido em')
+    motivo = models.TextField(verbose_name='Motivo')
+    retornou_em = models.DateField(null=True, blank=True, verbose_name='Retornou em')
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, **_USUARIO)
+
+    class Meta:
+        ordering = ['-enviado_em', '-id']
+        verbose_name = 'Pendência com o Pesquisador'
+        verbose_name_plural = 'Pendências com o Pesquisador'
+
+    @property
+    def aberta(self):
+        return self.retornou_em is None
+
+    @property
+    def dias(self):
+        """Dias parado esperando o pesquisador (até hoje, se ainda aberta)."""
+        from datetime import date
+        return ((self.retornou_em or date.today()) - self.enviado_em).days
+
+
+class ProrrogacaoColeta(models.Model):
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='prorrogacoes')
+    fim_anterior = models.DateField(verbose_name='Fim anterior')
+    fim_novo = models.DateField(verbose_name='Fim novo')
+    motivo = models.TextField(blank=True, default='', verbose_name='Motivo')
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, **_USUARIO)
+    registrado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-registrado_em', '-id']
+        verbose_name = 'Prorrogação da Coleta'
+        verbose_name_plural = 'Prorrogações da Coleta'
+
+
+class EventoProjeto(models.Model):
+    """Histórico do projeto: cada campo alterado e cada evento (projetos/historico.py)."""
+    ALTERACAO = 'alteracao'
+    TIPO_CHOICES = [
+        ('criacao', 'Cadastro'),
+        (ALTERACAO, 'Alteração'),
+        ('nis', 'Aviso ao NIS'),
+        ('prorrogacao', 'Prorrogação'),
+        ('pendencia', 'Pendência'),
+        ('relatorio', 'Relatório'),
+        ('parecer', 'Parecer do CEP'),
+        ('equipe', 'Equipe'),
+        ('vinculo', 'Unidade ou hospital'),
+        ('produto', 'Produto'),
+        ('lancamento', 'Financeiro'),
+        ('demanda', 'Demandas'),
+    ]
+
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name='eventos')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, **_USUARIO)
+    em = models.DateTimeField(auto_now_add=True)
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default=ALTERACAO)
+    campo = models.CharField(max_length=255, blank=True, default='')
+    valor_antigo = models.TextField(blank=True, default='')
+    valor_novo = models.TextField(blank=True, default='')
+    descricao = models.TextField(blank=True, default='')
+
+    class Meta:
+        ordering = ['-em', '-id']
+        verbose_name = 'Evento do Projeto'
+        verbose_name_plural = 'Eventos do Projeto'

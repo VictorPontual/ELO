@@ -124,10 +124,10 @@ def _registrar(projeto, pesquisador, canal, destino, assunto, mensagem, sucesso,
 
 def renderizar_mensagem_alerta(template, pesquisador, projeto, config):
     """Renderiza a mensagem de um alerta (CEP/relatório) com suas variáveis."""
-    from .alertas import ultimo_relatorio_vencido
+    from .alertas import relatorio_para_cobrar
 
     nome = pesquisador.user.get_full_name() or pesquisador.user.username
-    relatorio = ultimo_relatorio_vencido(projeto, config.prazo_relatorio_meses, date.today())
+    relatorio = relatorio_para_cobrar(projeto, config.prazo_relatorio_meses, date.today())
     contexto = {
         'nome': nome,
         'titulo': projeto.titulo,
@@ -275,7 +275,7 @@ def _texto_aviso_nis(projeto):
     return f'ELO: projeto {projeto.sig_id_projeto} para avaliação do NIS', '\n'.join(linhas)
 
 
-def enviar_aviso_nis(projeto):
+def enviar_aviso_nis(projeto, usuario=None):
     """Envia o aviso ao NIS e grava nis_enviado_em. Retorna (sucesso, detalhe)."""
     from django.utils import timezone
 
@@ -291,16 +291,20 @@ def enviar_aviso_nis(projeto):
     except Exception as exc:  # noqa: BLE001 - qualquer falha de envio vira aviso na tela
         logger.exception('Falha ao enviar o aviso ao NIS')
         return False, f'Erro ao enviar o aviso ao NIS: {exc}'
+    reenvio = projeto.nis_enviado_em is not None
     projeto.nis_enviado_em = timezone.now()
     projeto.save(update_fields=['nis_enviado_em'])
+    from . import historico
+    historico.registrar(projeto, 'nis', usuario=usuario,
+                        descricao=f'Aviso {"reenviado" if reenvio else "enviado"} ao NIS ({destino}).')
     return True, f'Aviso enviado ao NIS ({destino}).'
 
 
-def notificar_nis_se_preciso(projeto):
+def notificar_nis_se_preciso(projeto, usuario=None):
     """Envia o aviso uma única vez, quando o projeto está marcado para o NIS.
     Retorna (sucesso, detalhe) ou None se não havia nada a enviar."""
     if projeto.enviar_nis != 'sim' or projeto.nis_enviado_em:
         return None
     if projeto.desenvolvimento_tecnologico not in projeto.DT_COM_NIS:
         return None
-    return enviar_aviso_nis(projeto)
+    return enviar_aviso_nis(projeto, usuario=usuario)

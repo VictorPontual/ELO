@@ -747,6 +747,11 @@ class ProjetoForm(_ProjetoFormBase):
 class ProjetoEditForm(_ProjetoFormBase):
     """Edição de projeto: não permite alterar sig_id_projeto (chave primária)."""
 
+    # Pedido quando o fim da coleta, já preenchido, muda (vira uma prorrogação).
+    motivo_prorrogacao = forms.CharField(
+        required=False, max_length=1000, label='Motivo da prorrogação (opcional)',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'id': 'id_motivo_prorrogacao'}))
+
     class Meta(_ProjetoFormBase.Meta):
         fields = [c for c in CAMPOS_PROJETO if c != 'sig_id_projeto']
 
@@ -1094,3 +1099,171 @@ class TipoAvisoForm(forms.ModelForm):
             'mensagem': 'Mensagem',
             'ativo': 'Ativo',
         }
+
+
+# --- Acompanhamento (fase 4) ------------------------------------------------------
+
+from datetime import date as _date  # noqa: E402
+
+from . import acompanhamento as listas_acompanhamento  # noqa: E402
+from .models import (  # noqa: E402
+    DemandaCentro, EntregaRelatorio, LancamentoFinanceiro, PendenciaPesquisador,
+    ProdutoCientifico, TipoProduto,
+)
+
+_DATA_HOJE = {'class': 'form-control', 'type': 'date'}
+
+
+def _garantir_listas_acompanhamento():
+    for nome in listas_acompanhamento.DEMANDAS_INICIAIS:
+        DemandaCentro.objects.get_or_create(nome=nome)
+    for nome in listas_acompanhamento.TIPOS_PRODUTO_INICIAIS:
+        TipoProduto.objects.get_or_create(nome=nome)
+
+
+class EntregaRelatorioForm(forms.ModelForm):
+    class Meta:
+        model = EntregaRelatorio
+        fields = ['entregue_em', 'observacao']
+        widgets = {
+            'entregue_em': forms.DateInput(attrs=_DATA_HOJE, format='%Y-%m-%d'),
+            'observacao': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Observação (opcional)'}),
+        }
+
+    def clean_entregue_em(self):
+        data = self.cleaned_data['entregue_em']
+        if data > _date.today():
+            raise forms.ValidationError('A entrega não pode estar no futuro.')
+        return data
+
+
+class DemandasForm(forms.Form):
+    demandas = forms.ModelMultipleChoiceField(
+        queryset=DemandaCentro.objects.none(), required=False,
+        widget=forms.CheckboxSelectMultiple, label='Demandas ao centro de pesquisa')
+    outra = forms.CharField(
+        max_length=255, required=False, label='Outra demanda',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Outra demanda (cria na lista)'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _garantir_listas_acompanhamento()
+        self.fields['demandas'].queryset = DemandaCentro.objects.order_by('nome')
+
+
+class ProdutoForm(forms.ModelForm):
+    """Produto científico. Só administradores escolhem a situação (esperado/gerado)."""
+    novo_tipo = forms.CharField(
+        max_length=255, required=False, label='Outro tipo',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Novo tipo (cria na lista)'}))
+
+    class Meta:
+        model = ProdutoCientifico
+        fields = ['tipo', 'titulo', 'data', 'link', 'situacao']
+        widgets = {
+            'tipo': forms.Select(attrs={'class': 'form-control'}),
+            'titulo': forms.TextInput(attrs={'class': 'form-control'}),
+            'data': forms.DateInput(attrs=_DATA_HOJE, format='%Y-%m-%d'),
+            'link': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'https://... ou 10.xxxx/...'}),
+            'situacao': forms.Select(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, admin=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        _garantir_listas_acompanhamento()
+        self.admin = admin
+        self.fields['tipo'].queryset = TipoProduto.objects.order_by('nome')
+        self.fields['tipo'].required = False
+        self.fields['tipo'].empty_label = '-- Selecionar tipo --'
+        if not admin:
+            del self.fields['situacao']
+
+    def clean(self):
+        cleaned_data = super().clean()
+        novo = (cleaned_data.get('novo_tipo') or '').strip()
+        if novo:
+            cleaned_data['tipo'] = TipoProduto.objects.get_or_create(nome=novo[:255])[0]
+        if not cleaned_data.get('tipo'):
+            self.add_error('tipo', 'Escolha o tipo do produto ou digite um novo.')
+        situacao = cleaned_data.get('situacao', ProdutoCientifico.GERADO)
+        if situacao == ProdutoCientifico.GERADO and not (cleaned_data.get('titulo') or '').strip():
+            self.add_error('titulo', 'Informe o título do produto gerado.')
+        return cleaned_data
+
+    def save(self, commit=True):
+        produto = super().save(commit=False)
+        produto.tipo = self.cleaned_data['tipo']
+        if not self.admin:
+            produto.situacao = ProdutoCientifico.GERADO
+        if commit:
+            produto.save()
+        return produto
+
+
+class LancamentoForm(forms.ModelForm):
+    class Meta:
+        model = LancamentoFinanceiro
+        fields = ['categoria', 'data', 'valor', 'quantidade', 'item', 'observacao']
+        widgets = {
+            'categoria': forms.Select(attrs={'class': 'form-control', 'id': 'id_lanc_categoria'}),
+            'data': forms.DateInput(attrs=_DATA_HOJE, format='%Y-%m-%d'),
+            'valor': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'quantidade': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+            'item': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Item adquirido'}),
+            'observacao': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Observação (opcional)'}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        categoria = cleaned_data.get('categoria')
+        valor = cleaned_data.get('valor')
+        if categoria == LancamentoFinanceiro.RECRUTAMENTO:
+            if not cleaned_data.get('quantidade'):
+                self.add_error('quantidade', 'Informe quantos pacientes foram incluídos.')
+        elif categoria:
+            if valor is None:
+                self.add_error('valor', 'Informe o valor.')
+            elif valor < 0:
+                self.add_error('valor', 'O valor não pode ser negativo.')
+        if categoria == LancamentoFinanceiro.AQUISICAO and not (cleaned_data.get('item') or '').strip():
+            self.add_error('item', 'Informe o item adquirido.')
+        if categoria != LancamentoFinanceiro.AQUISICAO:
+            cleaned_data['item'] = ''
+        return cleaned_data
+
+
+class PendenciaForm(forms.ModelForm):
+    class Meta:
+        model = PendenciaPesquisador
+        fields = ['enviado_em', 'motivo']
+        widgets = {
+            'enviado_em': forms.DateInput(attrs=_DATA_HOJE, format='%Y-%m-%d'),
+            'motivo': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+        labels = {'enviado_em': 'Devolvido em', 'motivo': 'O que o pesquisador precisa corrigir'}
+
+
+class RetornoPendenciaForm(forms.Form):
+    retornou_em = forms.DateField(widget=forms.DateInput(attrs=_DATA_HOJE), label='Retornou em')
+
+    def __init__(self, *args, pendencia=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pendencia = pendencia
+
+    def clean_retornou_em(self):
+        data = self.cleaned_data['retornou_em']
+        if self.pendencia and data < self.pendencia.enviado_em:
+            raise forms.ValidationError('O retorno não pode ser antes da devolução.')
+        return data
+
+
+class ProdutosEsperadosForm(forms.Form):
+    """Ajustes › Produtos esperados de um detalhamento (só sugestão)."""
+    tipos = forms.ModelMultipleChoiceField(
+        queryset=TipoProduto.objects.none(), required=False,
+        widget=forms.CheckboxSelectMultiple, label='Produtos esperados')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _garantir_listas_acompanhamento()
+        self.fields['tipos'].queryset = TipoProduto.objects.order_by('nome')

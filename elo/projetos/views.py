@@ -7,6 +7,9 @@ from django.views.decorators.http import require_POST
 from .models import FundacaoInterveniente, OrganizacaoIntermediadora, TipoInstrumento, DesenhoEstudo, IntervencaoTestada, TecnicaColeta, DelineamentoMetodologico, Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
 from .notificacoes import enviar_aviso_nis, notificar_nis_se_preciso, obter_lider, FUNCAO_LIDER
 from contas.models import Pesquisador
+from . import historico
+from django.db.models import Exists, OuterRef
+from .models import PendenciaPesquisador, ProrrogacaoColeta
 from .forms import (
     ConfiguracaoAlertasForm, ConfiguracaoAvisoForm, DelineamentoForm, EnvolveForm, FomentoFormSet,
     ParceriaHospitalForm,
@@ -334,14 +337,18 @@ def criar_funcao_ajax(request):
 def lista_projetos(request):
     # Se o usuário for admin/staff, mostra todos os projetos
     if request.user.is_staff or request.user.is_superuser:
-        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte').all()
+        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte', 'entregas_relatorio').annotate(
+            tem_prorrogacao=Exists(ProrrogacaoColeta.objects.filter(projeto=OuterRef('pk'))),
+            pendencia_aberta=Exists(PendenciaPesquisador.objects.filter(projeto=OuterRef('pk'), retornou_em__isnull=True))).all()
     else:
         # Filtrar apenas projetos em que o usuário logado participa
         try:
             pesquisador = Pesquisador.objects.get(user=request.user)
             projetos = Projeto.objects.filter(
                 participacao__pesquisador=pesquisador
-            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte').distinct()
+            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte', 'entregas_relatorio').annotate(
+            tem_prorrogacao=Exists(ProrrogacaoColeta.objects.filter(projeto=OuterRef('pk'))),
+            pendencia_aberta=Exists(PendenciaPesquisador.objects.filter(projeto=OuterRef('pk'), retornou_em__isnull=True))).distinct()
         except Pesquisador.DoesNotExist:
             # Se o usuário não é um pesquisador, não mostra nenhum projeto
             projetos = Projeto.objects.none()
@@ -416,7 +423,21 @@ def _obter_nome_principal(projeto):
     user = principal.pesquisador.user
     return user.get_full_name() or user.username
 
-@login_required
+def _registrar_prorrogacao(projeto, fim_anterior, motivo, usuario):
+    """Mudar um fim de coleta que já estava preenchido conta como prorrogação."""
+    if not fim_anterior or not projeto.fim_coleta or projeto.fim_coleta == fim_anterior:
+        return None
+    motivo = (motivo or '').strip()
+    prorrogacao = ProrrogacaoColeta.objects.create(
+        projeto=projeto, fim_anterior=fim_anterior, fim_novo=projeto.fim_coleta, motivo=motivo,
+        registrado_por=usuario if usuario.is_authenticated else None)
+    historico.registrar(
+        projeto, 'prorrogacao', usuario=usuario,
+        descricao=f'Fim da coleta de {fim_anterior:%d/%m/%Y} para {projeto.fim_coleta:%d/%m/%Y}.'
+                  + (f' Motivo: {motivo}' if motivo else ''))
+    return prorrogacao
+
+
 def _avisar_resultado_nis(request, resultado):
     if resultado is None:
         return
@@ -424,6 +445,7 @@ def _avisar_resultado_nis(request, resultado):
     (messages.success if sucesso else messages.warning)(request, detalhe)
 
 
+@login_required
 def cadastro_projeto(request):
     if request.method == 'POST':
         form = ProjetoForm(request.POST)
@@ -449,8 +471,9 @@ def cadastro_projeto(request):
             except Pesquisador.DoesNotExist:
                 messages.warning(request, 'Projeto criado, mas você não possui um perfil de pesquisador.')
             
+            historico.registrar(projeto, 'criacao', usuario=request.user, descricao='Projeto cadastrado no ELO.')
             messages.success(request, 'Projeto cadastrado com sucesso!')
-            _avisar_resultado_nis(request, notificar_nis_se_preciso(projeto))
+            _avisar_resultado_nis(request, notificar_nis_se_preciso(projeto, usuario=request.user))
             return redirect('lista_projetos')
     else:
         form = ProjetoForm()
@@ -475,13 +498,18 @@ def editar_projeto(request, projeto_id):
         form = ProjetoEditForm(request.POST, instance=projeto)
         met_form = DelineamentoForm(request.POST, instance=delineamento)
         fomento_formset = FomentoFormSet(request.POST, instance=projeto, prefix='fomentos')
+        antes = historico.foto(projeto)
+        fim_anterior = Projeto.objects.filter(pk=projeto.pk).values_list('fim_coleta', flat=True).first()
         validos = [form.is_valid(), met_form.is_valid(), fomento_formset.is_valid()]
         if all(validos):
             form.save()
             met_form.salvar(projeto)
             fomento_formset.save()
+            _registrar_prorrogacao(projeto, fim_anterior, form.cleaned_data.get('motivo_prorrogacao', ''),
+                                   request.user)
+            historico.registrar_diferencas(projeto, antes, request.user)
             messages.success(request, 'Projeto atualizado com sucesso!')
-            _avisar_resultado_nis(request, notificar_nis_se_preciso(projeto))
+            _avisar_resultado_nis(request, notificar_nis_se_preciso(projeto, usuario=request.user))
             return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
     else:
         form = ProjetoEditForm(instance=projeto)
@@ -518,7 +546,10 @@ def editar_projeto(request, projeto_id):
         'aviso_form': aviso_form,
         'avisos_enviados': avisos_enviados,
         'lider_aviso': lider,
+        'pendencia_aberta': next((p for p in projeto.pendencias.all() if p.aberta), None),
     }
+    from .views_acompanhamento import contexto_acompanhamento
+    context.update(contexto_acompanhamento(projeto, request.user))
 
     return render(request, 'projetos/editar_projeto.html', context)
 
@@ -534,7 +565,7 @@ def reenviar_nis(request, projeto_id):
     if projeto.desenvolvimento_tecnologico not in Projeto.DT_COM_NIS or projeto.enviar_nis != 'sim':
         messages.error(request, 'Este projeto não está marcado para avaliação do NIS.')
     else:
-        _avisar_resultado_nis(request, enviar_aviso_nis(projeto))
+        _avisar_resultado_nis(request, enviar_aviso_nis(projeto, usuario=request.user))
     return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
 
 
@@ -605,6 +636,9 @@ def adicionar_pesquisador(request, projeto_id):
             participacao.projeto = projeto
             try:
                 participacao.save()
+                historico.registrar(projeto, 'equipe', usuario=request.user, descricao=(
+                    f'{participacao.pesquisador} entrou na equipe'
+                    + (f' como {participacao.funcao_id}' if participacao.funcao_id else '') + '.'))
                 messages.success(request, f'Pesquisador adicionado com sucesso!')
             except Exception as e:
                 messages.error(request, f'Erro ao adicionar pesquisador: {str(e)}')
@@ -625,6 +659,7 @@ def remover_pesquisador(request, projeto_id, participacao_id):
     
     pesquisador_nome = participacao.pesquisador.user.get_full_name() or participacao.pesquisador.user.username
     participacao.delete()
+    historico.registrar(projeto, 'equipe', usuario=request.user, descricao=f'{pesquisador_nome} saiu da equipe.')
     messages.success(request, f'Pesquisador {pesquisador_nome} removido do projeto.')
     
     return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
@@ -645,6 +680,8 @@ def adicionar_unidade(request, projeto_id):
             unidade = form.cleaned_data['unidade']
             try:
                 Envolve.objects.create(projeto=projeto, unidade=unidade)
+                historico.registrar(projeto, 'vinculo', usuario=request.user,
+                                    descricao=f'Unidade {unidade} incluída.')
                 messages.success(request, 'Unidade adicionada com sucesso!')
             except Exception as e:
                 messages.error(request, f'Erro ao adicionar unidade: {str(e)}')
@@ -666,6 +703,7 @@ def remover_unidade(request, projeto_id, envolve_id):
 
     unidade_nome = envolve.unidade.nome_unidade
     envolve.delete()
+    historico.registrar(projeto, 'vinculo', usuario=request.user, descricao=f'Unidade {unidade_nome} removida.')
     messages.success(request, f'Unidade {unidade_nome} removida do projeto.')
 
     return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
@@ -686,6 +724,8 @@ def adicionar_hospital(request, projeto_id):
             hospital = form.cleaned_data['hospital']
             try:
                 ParceriaHospital.objects.create(projeto=projeto, hospital=hospital)
+                historico.registrar(projeto, 'vinculo', usuario=request.user,
+                                    descricao=f'Hospital parceiro {hospital} incluído.')
                 messages.success(request, 'Hospital adicionado com sucesso!')
             except Exception as e:
                 messages.error(request, f'Erro ao adicionar hospital: {str(e)}')
@@ -707,6 +747,8 @@ def remover_hospital(request, projeto_id, parceria_id):
 
     hospital_nome = parceria.hospital.nome_hospital
     parceria.delete()
+    historico.registrar(projeto, 'vinculo', usuario=request.user,
+                        descricao=f'Hospital parceiro {hospital_nome} removido.')
     messages.success(request, f'Hospital {hospital_nome} removido do projeto.')
 
     return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)

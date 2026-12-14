@@ -12,6 +12,7 @@
 {% block content %}
 <div class="cadastro-container">
     <h2>Editar Projeto: {{ projeto.titulo }}</h2>
+    {% if pendencia_aberta %}<p class="aviso-pendencia">Aguardando pesquisador desde {{ pendencia_aberta.enviado_em|date:"d/m/Y" }}.</p>{% endif %}
     
     {% if messages %}
         {% for message in messages %}
@@ -23,6 +24,8 @@
 
     <div class="tabs-nav">
         <button type="button" class="tab-link active" data-tab="aba-detalhes">Detalhes do Projeto</button>
+        <button type="button" class="tab-link" data-tab="aba-acompanhamento">Acompanhamento{% if pendencia_aberta %} ⚠{% endif %}</button>
+        <button type="button" class="tab-link" data-tab="aba-historico">Histórico</button>
         <button type="button" class="tab-link" data-tab="aba-avisos">Avisos</button>
     </div>
 
@@ -373,6 +376,8 @@
         </div>
     </div><!-- /aba-avisos -->
 
+    {% include "projetos/_aba_acompanhamento.html" %}
+
 </div>
 {% endblock %}
 
@@ -383,6 +388,7 @@
 <script src="{% static 'projetos/js/sub_tipo.js' %}"></script>
 <script src="{% static 'projetos/js/metodologia.js' %}"></script>
 <script src="{% static 'projetos/js/fomento.js' %}"></script>
+<script src="{% static 'projetos/js/acompanhamento.js' %}"></script>
 {% include "projetos/_urls_projeto.html" %}
 <script>
     // Passar URLs dos endpoints AJAX para o JavaScript

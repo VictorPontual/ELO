@@ -10,6 +10,7 @@
 {% block content %}
 <div class="cadastro-container">
     <h2>Ajustes do Sistema</h2>
+    <p><a href="{% url 'produtos_esperados' %}">Produtos esperados por detalhamento →</a></p>
 
     {% if messages %}
         {% for message in messages %}

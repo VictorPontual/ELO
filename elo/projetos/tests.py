@@ -71,18 +71,39 @@ class AlertasTests(TestCase):
         self._projeto('RECENTE', self.com, data_aprovacao_inst=date(2026, 9, 1))
         self.assertEqual(self._alertas('cep'), {'COM', 'SEM-CLASSIF'})
 
-    def test_relatorio_so_ate_30_dias_depois_do_vencimento(self):
-        # Parcial venceu em 05/10/2026: 14 dias atrás, aparece.
-        self._projeto('RECENTE', data_aprovacao_inst=date(2026, 4, 5))
-        # Parcial venceu em 05/08/2026: mais de 30 dias, não aparece.
+    def test_relatorio_a_partir_do_corte_ate_a_entrega(self):
+        from .models import EntregaRelatorio
+        hoje = date(2027, 6, 1)
+        # Vencimentos antes de 01/03/2027: "sem registro", sem alerta.
         self._projeto('ANTIGO', data_aprovacao_inst=date(2026, 2, 5))
-        # Final: coleta terminou em 10/09/2026, vence em 10/10/2026.
-        self._projeto('FINAL', data_aprovacao_inst=date(2025, 1, 2), fim_coleta=date(2026, 9, 10))
-        self.assertEqual(self._alertas('relatorio'), {'RECENTE', 'FINAL'})
-        alerta_final = next(a for a in calcular_alertas(Projeto.objects.filter(pk='FINAL'), self.config, HOJE)
-                            if a['tipo'] == 'relatorio')
-        self.assertEqual(alerta_final['titulo'], 'Relatório final pendente')
-        self.assertEqual(alerta_final['data_limite'], date(2026, 10, 10))
+        # Parcial venceu em 01/03/2027 (92 dias): alerta sem janela de 30 dias.
+        self._projeto('ATRASADO', data_aprovacao_inst=date(2026, 9, 1))
+        entregue = self._projeto('ENTREGUE', data_aprovacao_inst=date(2026, 9, 1))
+        EntregaRelatorio.objects.create(projeto=entregue, chave='parcial:2027-03-01', tipo='parcial',
+                                        vencimento=date(2027, 3, 1), entregue_em=date(2027, 3, 10))
+        # Final: coleta terminou em 01/04/2027, vence em 01/05/2027.
+        self._projeto('FINAL', data_aprovacao_inst=date(2026, 12, 1), fim_coleta=date(2027, 4, 1))
+        projetos = Projeto.objects.prefetch_related('classificacoes', 'entregas_relatorio')
+        alertas = {a['projeto'].sig_id_projeto: a for a in calcular_alertas(projetos, self.config, hoje)
+                   if a['tipo'] == 'relatorio'}
+        self.assertEqual(set(alertas), {'ATRASADO', 'FINAL'})
+        self.assertEqual(alertas['FINAL']['titulo'], 'Relatório final pendente')
+        self.assertEqual(alertas['FINAL']['data_limite'], date(2027, 5, 1))
+        self.assertEqual(alertas['ATRASADO']['dias_atraso'], 92)
+
+    def test_situacao_dos_relatorios(self):
+        from .alertas import situacao_relatorios
+        projeto = self._projeto('S', data_aprovacao_inst=date(2026, 2, 5))
+        situacoes = [(r['tipo'], r['prazo'], r['situacao']) for r in situacao_relatorios(projeto, 12, date(2027, 6, 1))]
+        self.assertEqual(situacoes, [
+            (PARCIAL, date(2026, 8, 5), 'sem registro'),
+            (ANUAL, date(2027, 2, 5), 'sem registro'),
+            (PARCIAL, date(2027, 8, 5), 'a vencer'),
+        ])
+
+    def test_antes_do_corte_nao_ha_alerta_de_relatorio(self):
+        self._projeto('RECENTE', data_aprovacao_inst=date(2026, 4, 5))
+        self.assertEqual(self._alertas('relatorio'), set())
 
 
 class FormulariosProjetoTests(TestCase):
@@ -755,3 +776,194 @@ class EquipeFase3Tests(TestCase):
         resposta = self.client.get(reverse('editar_projeto', args=['EQ']))
         self.assertContains(resposta, '<td>Graduando</td>', html=False)
         self.assertNotContains(resposta, 'modalCriarVinculo')
+
+
+# --- Fase 4: acompanhamento, pendências, prorrogação e histórico ---
+
+class Fase4Base(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.admin = User.objects.create_superuser('adm5', 'adm5@exemplo.org', 'x', first_name='Lia')
+        self.client.force_login(self.admin)
+        self.projeto = Projeto.objects.create(
+            sig_id_projeto='A4', titulo='Acompanhado', data_aprovacao_inst=date(2026, 9, 1),
+            fim_coleta=date(2027, 12, 31), envolve_outro_hu=None)
+
+    def _url(self, nome, *args):
+        from django.urls import reverse
+        return reverse(nome, args=['A4', *args])
+
+    def _editar(self, **campos):
+        dados = {'titulo': self.projeto.titulo, 'envolve_outro_hu': 'unknown',
+                 'data_aprovacao_inst': '2026-09-01', 'fim_coleta': '2027-12-31', **FOMENTO_VAZIO}
+        dados.update(campos)
+        return self.client.post(self._url('editar_projeto'), dados)
+
+
+class HistoricoTests(Fase4Base):
+    def test_edicao_grava_cada_campo_alterado(self):
+        from .models import EventoProjeto
+        resposta = self._editar(titulo='Novo título', parecer_cep='sim', data_parecer_cep='2026-11-03',
+                                **{'met-metodologia': 'outra', 'met-outra_descricao': 'Misto'})
+        self.assertEqual(resposta.status_code, 302)
+        eventos = {(e.campo, e.valor_antigo, e.valor_novo, e.tipo) for e in EventoProjeto.objects.all()}
+        self.assertIn(('Título do Projeto', 'Acompanhado', 'Novo título', 'alteracao'), eventos)
+        self.assertIn(('Data do Parecer CEP', '', '03/11/2026', 'parecer'), eventos)
+        self.assertIn(('Metodologia', '', 'Outra', 'alteracao'), eventos)
+        self.assertTrue(all(e.usuario_id == self.admin.pk for e in EventoProjeto.objects.all()))
+        # Salvar sem mudar nada não grava nada.
+        n = EventoProjeto.objects.count()
+        self._editar(titulo='Novo título', parecer_cep='sim', data_parecer_cep='2026-11-03',
+                     **{'met-metodologia': 'outra', 'met-outra_descricao': 'Misto'})
+        self.assertEqual(EventoProjeto.objects.count(), n)
+
+    def test_aba_historico_e_eventos_de_equipe(self):
+        from django.contrib.auth.models import User
+        from contas.models import Pesquisador
+        pessoa = Pesquisador.objects.create(user=User.objects.create(username='zeca', first_name='Zeca'))
+        self.client.post(self._url('adicionar_pesquisador'), {'pesquisador': pessoa.pk})
+        pagina = self.client.get(self._url('editar_projeto'))
+        self.assertContains(pagina, 'id="aba-historico"')
+        self.assertContains(pagina, 'Zeca entrou na equipe')
+
+    def test_cadastro_exige_login(self):
+        from django.urls import reverse
+        self.client.logout()
+        resposta = self.client.get(reverse('cadastro_projeto'))
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(resposta['Location'].startswith(reverse('login') + '?next='))
+
+
+class ProrrogacaoTests(Fase4Base):
+    def test_mudar_fim_preenchido_registra_prorrogacao(self):
+        from django.urls import reverse
+        from .models import EventoProjeto, ProrrogacaoColeta
+        self._editar(fim_coleta='2028-06-30', motivo_prorrogacao='Recrutamento lento')
+        p = ProrrogacaoColeta.objects.get()
+        self.assertEqual((p.fim_anterior, p.fim_novo, p.motivo),
+                         (date(2027, 12, 31), date(2028, 6, 30), 'Recrutamento lento'))
+        self.assertTrue(EventoProjeto.objects.filter(tipo='prorrogacao').exists())
+        self.assertContains(self.client.get(reverse('lista_projetos')), '>Prorrogado</span>')
+
+    def test_preencher_fim_vazio_nao_e_prorrogacao(self):
+        from .models import ProrrogacaoColeta
+        Projeto.objects.filter(pk='A4').update(fim_coleta=None)
+        self._editar(fim_coleta='2028-01-31')
+        self.assertFalse(ProrrogacaoColeta.objects.exists())
+
+
+class PendenciaTests(Fase4Base):
+    def test_devolver_e_registrar_retorno(self):
+        from django.urls import reverse
+        from .models import PendenciaPesquisador
+        self.client.post(self._url('abrir_pendencia'), {'enviado_em': '2026-10-01', 'motivo': 'Falta TCLE'})
+        self.assertContains(self.client.get(reverse('lista_projetos')), 'Aguardando pesquisador')
+        # Não abre uma segunda enquanto a primeira está aberta.
+        self.client.post(self._url('abrir_pendencia'), {'enviado_em': '2026-10-02', 'motivo': 'Outra'})
+        self.assertEqual(PendenciaPesquisador.objects.count(), 1)
+        pend = PendenciaPesquisador.objects.get()
+        self.client.post(self._url('fechar_pendencia', pend.pk), {'retornou_em': '2026-09-01'})
+        pend.refresh_from_db()
+        self.assertIsNone(pend.retornou_em)  # antes da devolução: recusado
+        self.client.post(self._url('fechar_pendencia', pend.pk), {'retornou_em': '2026-10-11'})
+        pend.refresh_from_db()
+        self.assertEqual(pend.dias, 10)
+        self.assertNotContains(self.client.get(reverse('lista_projetos')), 'Aguardando pesquisador')
+
+
+class RelatorioEntregaTests(Fase4Base):
+    def test_registrar_e_desfazer_entrega(self):
+        from .models import EntregaRelatorio, EventoProjeto
+        pagina = self.client.get(self._url('editar_projeto'))
+        chave = pagina.context['relatorios'][0]['chave']
+        self.assertEqual(chave, 'parcial:2027-03-01')
+        self.client.post(self._url('registrar_entrega_relatorio'),
+                         {'chave': chave, 'entregue_em': '2026-12-01', 'observacao': 'Antecipado'})
+        entrega = EntregaRelatorio.objects.get()
+        self.assertEqual((entrega.vencimento, entrega.tipo), (date(2027, 3, 1), 'parcial'))
+        self.assertTrue(entrega.no_prazo)
+        self.client.post(self._url('registrar_entrega_relatorio'), {'chave': chave, 'entregue_em': '2026-12-02'})
+        self.assertEqual(EntregaRelatorio.objects.count(), 1)
+        self.client.post(self._url('registrar_entrega_relatorio'), {'chave': 'anual:1999-01-01',
+                                                                   'entregue_em': '2026-12-01'})
+        self.assertEqual(EntregaRelatorio.objects.count(), 1)
+        self.client.post(self._url('remover_entrega_relatorio', entrega.pk))
+        self.assertFalse(EntregaRelatorio.objects.exists())
+        self.assertEqual(EventoProjeto.objects.filter(tipo='relatorio').count(), 2)
+
+
+class ProdutosTests(Fase4Base):
+    def test_equipe_so_registra_gerado(self):
+        from .forms import ProdutoForm
+        form = ProdutoForm(data={'tipo': 'Artigo científico', 'titulo': 'Um artigo', 'situacao': 'esperado'},
+                           admin=False)
+        self.assertTrue(form.is_valid(), form.errors)
+        produto = form.save(commit=False)
+        produto.projeto = self.projeto
+        produto.save()
+        self.assertEqual(produto.situacao, 'gerado')
+        self.assertFalse(ProdutoForm(data={'tipo': 'Artigo científico', 'titulo': ''}, admin=False).is_valid())
+
+    def test_admin_cria_esperado_sem_titulo_e_marca_gerado(self):
+        from .models import ProdutoCientifico, TipoProduto
+        self.client.post(self._url('adicionar_produto'), {'tipo': 'Tese', 'situacao': 'esperado'})
+        produto = ProdutoCientifico.objects.get()
+        self.assertEqual(produto.situacao, 'esperado')
+        self.client.post(self._url('marcar_produto_gerado', produto.pk), {'titulo': 'Tese defendida'})
+        produto.refresh_from_db()
+        self.assertEqual((produto.situacao, produto.titulo), ('gerado', 'Tese defendida'))
+        self.client.post(self._url('adicionar_produto'), {'novo_tipo': 'Podcast', 'titulo': 'Ep. 1',
+                                                          'situacao': 'gerado'})
+        self.assertTrue(TipoProduto.objects.filter(nome='Podcast').exists())
+        self.assertEqual(TipoProduto.objects.count(), 23)
+
+    def test_sugestao_por_detalhamento(self):
+        from django.urls import reverse
+        from . import classificacao as c
+        from .forms import _garantir_tipos_pesquisa_iniciais
+        from .models import SubTipoPesquisa, SugestaoProdutoEsperado
+        _garantir_tipos_pesquisa_iniciais()
+        sub = SubTipoPesquisa.objects.get(nome_sub_tipo=c.PIC, tipo_id=c.GRADUACAO)
+        self.client.post(reverse('produtos_esperados'), {'detalhamento': sub.pk,
+                                                          'tipos': ['TCC ou monografia', 'Resumo ou apresentação em congresso']})
+        self.assertEqual(SugestaoProdutoEsperado.objects.filter(subtipo=sub).count(), 2)
+        Projeto.objects.filter(pk='A4').update(tipo_pesq=c.GRADUACAO, sub_tipo_pesq=c.PIC)
+        pagina = self.client.get(self._url('editar_projeto'))
+        self.assertEqual(sorted(pagina.context['sugestoes_produtos']),
+                         ['Resumo ou apresentação em congresso', 'TCC ou monografia'])
+        self.assertContains(self.client.get(reverse('produtos_esperados') + f'?detalhamento={sub.pk}'),
+                            'TCC ou monografia')
+
+
+class LancamentosDemandasTests(Fase4Base):
+    def test_lancamentos_validam_e_somam(self):
+        from decimal import Decimal
+        from .models import FomentoProjeto, LancamentoFinanceiro
+        FomentoProjeto.objects.create(projeto=self.projeto, tipo='PRIVADO NACIONAL')
+        url = self._url('adicionar_lancamento')
+        self.client.post(url, {'categoria': 'recrutamento', 'data': '2026-10-01', 'valor': '10'})
+        self.assertFalse(LancamentoFinanceiro.objects.exists())  # falta a quantidade
+        self.client.post(url, {'categoria': 'aquisicao', 'data': '2026-10-01', 'valor': '500'})
+        self.assertFalse(LancamentoFinanceiro.objects.exists())  # falta o item
+        self.client.post(url, {'categoria': 'recrutamento', 'data': '2026-10-01', 'quantidade': '4'})
+        self.client.post(url, {'categoria': 'aquisicao', 'data': '2026-10-02', 'valor': '500', 'item': 'Freezer'})
+        self.client.post(url, {'categoria': 'gru', 'data': '2026-10-03', 'valor': '1000.50'})
+        self.client.post(url, {'categoria': 'gru', 'data': '2026-10-04', 'valor': '99.50'})
+        pagina = self.client.get(self._url('editar_projeto'))
+        totais = {t['categoria']: t for t in pagina.context['totais_financeiro']}
+        self.assertEqual(totais['recrutamento']['quantidade'], 4)
+        self.assertEqual(totais['gru']['valor'], Decimal('1100.00'))
+        self.assertEqual(pagina.context['captado_total'], Decimal('1600.00'))
+        self.assertContains(pagina, 'Financeiro realizado')
+
+    def test_demandas_com_outra(self):
+        from .models import EventoProjeto
+        self.client.post(self._url('salvar_demandas'), {'demandas': ['Farmácia de pesquisa'], 'outra': 'Biobanco'})
+        self.assertEqual(sorted(self.projeto.demandas.values_list('nome', flat=True)),
+                         ['Biobanco', 'Farmácia de pesquisa'])
+        self.assertTrue(EventoProjeto.objects.filter(campo='Demandas ao centro de pesquisa').exists())
+
+    def test_listas_semeadas(self):
+        from .models import DemandaCentro, TipoProduto
+        self.assertEqual(DemandaCentro.objects.count(), 8)
+        self.assertEqual(TipoProduto.objects.count(), 22)

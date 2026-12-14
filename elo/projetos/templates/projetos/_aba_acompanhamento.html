@@ -1,0 +1,331 @@
+{% comment %}Aba Acompanhamento do projeto (fase 4 da Proposta ELO). Cada bloco envia o seu formulário.{% endcomment %}
+    <div class="tab-pane" id="aba-acompanhamento">
+
+        <!-- Pendências com o pesquisador -->
+        <div class="participantes-section">
+            <h3>Pendências com o pesquisador</h3>
+            {% if pendencia_aberta %}
+                <p class="aviso-pendencia">
+                    <strong>Aguardando pesquisador</strong> desde {{ pendencia_aberta.enviado_em|date:"d/m/Y" }}:
+                    {{ pendencia_aberta.motivo }}
+                </p>
+                <form method="post" action="{% url 'fechar_pendencia' projeto.sig_id_projeto pendencia_aberta.id %}" class="participacao-form">
+                    {% csrf_token %}
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="id_retornou_em">{{ retorno_form.retornou_em.label }}</label>
+                            {{ retorno_form.retornou_em }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-adicionar">Registrar retorno</button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'abrir_pendencia' projeto.sig_id_projeto %}" class="participacao-form">
+                    {% csrf_token %}
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="{{ pendencia_form.enviado_em.id_for_label }}">{{ pendencia_form.enviado_em.label }}</label>
+                            {{ pendencia_form.enviado_em }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ pendencia_form.motivo.id_for_label }}">{{ pendencia_form.motivo.label }}</label>
+                            {{ pendencia_form.motivo }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-adicionar">Devolver ao pesquisador</button>
+                </form>
+            {% endif %}
+            {% if pendencias %}
+                <table class="participantes-table">
+                    <thead><tr><th>Devolvido em</th><th>Motivo</th><th>Retornou em</th><th>Dias parado</th></tr></thead>
+                    <tbody>
+                    {% for p in pendencias %}
+                        <tr>
+                            <td>{{ p.enviado_em|date:"d/m/Y" }}</td>
+                            <td>{{ p.motivo }}</td>
+                            <td>{{ p.retornou_em|date:"d/m/Y"|default:"em aberto" }}</td>
+                            <td>{{ p.dias }}{% if p.aberta %} (até hoje){% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+
+        <!-- Relatórios -->
+        <div class="participantes-section">
+            <h3>Relatórios</h3>
+            <p class="aviso-ajuda">
+                Vencimentos contados pela aprovação institucional e pelo fim da coleta atual.
+                Só os relatórios que vencem a partir de 01/03/2027 geram alerta e contam como no prazo ou em atraso.
+            </p>
+            {% if relatorios %}
+                <table class="participantes-table">
+                    <thead><tr><th>Relatório</th><th>Vencimento</th><th>Situação</th><th>Entrega</th></tr></thead>
+                    <tbody>
+                    {% for r in relatorios %}
+                        <tr>
+                            <td>{{ r.tipo }} <small>({{ r.periodo }})</small></td>
+                            <td>{{ r.prazo|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if r.entrega %}
+                                    {% if r.no_prazo is True %}<span class="badge-sucesso">Entregue no prazo</span>
+                                    {% elif r.no_prazo is False %}<span class="badge-falha">Entregue com atraso</span>
+                                    {% else %}<span class="badge-sucesso">Entregue</span>{% endif %}
+                                {% elif r.situacao == 'em atraso' %}<span class="badge-falha">Em atraso</span>
+                                {% elif r.situacao == 'sem registro' %}<span class="etiqueta-cinza">Sem registro</span>
+                                {% else %}A vencer{% endif %}
+                            </td>
+                            <td>
+                                {% if r.entrega %}
+                                    {{ r.entrega.entregue_em|date:"d/m/Y" }}{% if r.entrega.observacao %} — {{ r.entrega.observacao }}{% endif %}
+                                    <form method="post" action="{% url 'remover_entrega_relatorio' projeto.sig_id_projeto r.entrega.id %}" class="form-inline"
+                                          onsubmit="return confirm('Desfazer o registro desta entrega?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-remover" title="Desfazer registro"><span>✕</span></button>
+                                    </form>
+                                {% else %}
+                                    <form method="post" action="{% url 'registrar_entrega_relatorio' projeto.sig_id_projeto %}" class="form-inline form-entrega">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="chave" value="{{ r.chave }}">
+                                        <input type="date" name="entregue_em" class="form-control" required
+                                               value="{{ entrega_form.initial.entregue_em|date:'Y-m-d' }}">
+                                        <input type="text" name="observacao" class="form-control" placeholder="Observação (opcional)">
+                                        <button type="submit" class="btn-adicionar">Registrar entrega</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="no-participantes">Sem relatórios previstos: o calendário começa na aprovação institucional.</p>
+            {% endif %}
+        </div>
+
+        <!-- Demandas -->
+        <div class="participantes-section">
+            <h3>Demandas ao centro de pesquisa</h3>
+            <form method="post" action="{% url 'salvar_demandas' projeto.sig_id_projeto %}" class="participacao-form">
+                {% csrf_token %}
+                <div class="lista-checkbox">{{ demandas_form.demandas }}</div>
+                <div class="form-group">{{ demandas_form.outra }}</div>
+                <button type="submit" class="btn-adicionar">Salvar demandas</button>
+            </form>
+        </div>
+
+        <!-- Produtos científicos -->
+        <div class="participantes-section">
+            <h3>Produtos científicos</h3>
+            <p class="aviso-ajuda">Só o que vier efetivamente do estudo.{% if not pode_definir_esperados %} Produtos esperados são definidos pelos administradores.{% endif %}</p>
+            {% if produtos %}
+                <table class="participantes-table">
+                    <thead><tr><th>Situação</th><th>Tipo</th><th>Título</th><th>Data</th><th>Link ou DOI</th><th>Ações</th></tr></thead>
+                    <tbody>
+                    {% for p in produtos %}
+                        <tr>
+                            <td>{% if p.situacao == 'gerado' %}<span class="badge-sucesso">Gerado</span>{% else %}<span class="etiqueta-cinza">Esperado</span>{% endif %}</td>
+                            <td>{{ p.tipo_id }}</td>
+                            <td>{{ p.titulo|default:"-" }}</td>
+                            <td>{{ p.data|date:"d/m/Y"|default:"-" }}</td>
+                            <td>{% if p.link %}{% if p.link|slice:":4" == "http" %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.link|truncatechars:40 }}</a>{% else %}{{ p.link }}{% endif %}{% else %}-{% endif %}</td>
+                            <td>
+                                {% if p.situacao == 'esperado' and pode_definir_esperados %}
+                                    <form method="post" action="{% url 'marcar_produto_gerado' projeto.sig_id_projeto p.id %}" class="form-inline form-entrega">
+                                        {% csrf_token %}
+                                        <input type="text" name="titulo" class="form-control" placeholder="Título" value="{{ p.titulo }}">
+                                        <input type="date" name="data" class="form-control">
+                                        <input type="text" name="link" class="form-control" placeholder="Link ou DOI">
+                                        <button type="submit" class="btn-adicionar">Marcar como gerado</button>
+                                    </form>
+                                {% endif %}
+                                {% if p.situacao == 'gerado' or pode_definir_esperados %}
+                                    <form method="post" action="{% url 'remover_produto' projeto.sig_id_projeto p.id %}" class="form-inline"
+                                          onsubmit="return confirm('Remover este produto?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-remover" title="Remover produto"><span>✕</span></button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="no-participantes">Nenhum produto registrado.</p>
+            {% endif %}
+
+            {% if sugestoes_produtos %}
+                <div class="sugestoes-produtos">
+                    <p class="aviso-ajuda">Sugestão para "{{ subtipo_projeto.nome_sub_tipo }}" (Ajustes › Produtos esperados):</p>
+                    {% for tipo in sugestoes_produtos %}
+                        <form method="post" action="{% url 'adicionar_produto' projeto.sig_id_projeto %}" class="form-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tipo" value="{{ tipo }}">
+                            <input type="hidden" name="situacao" value="esperado">
+                            <button type="submit" class="btn-secondary btn-sm">+ {{ tipo }} como esperado</button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'adicionar_produto' projeto.sig_id_projeto %}" class="participacao-form">
+                {% csrf_token %}
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ produto_form.tipo.id_for_label }}">{{ produto_form.tipo.label }}</label>
+                        {{ produto_form.tipo }}
+                        {{ produto_form.novo_tipo }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ produto_form.titulo.id_for_label }}">{{ produto_form.titulo.label }}</label>
+                        {{ produto_form.titulo }}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ produto_form.data.id_for_label }}">{{ produto_form.data.label }}</label>
+                        {{ produto_form.data }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ produto_form.link.id_for_label }}">{{ produto_form.link.label }}</label>
+                        {{ produto_form.link }}
+                    </div>
+                    {% if produto_form.situacao %}
+                    <div class="form-group">
+                        <label for="{{ produto_form.situacao.id_for_label }}">{{ produto_form.situacao.label }}</label>
+                        {{ produto_form.situacao }}
+                    </div>
+                    {% endif %}
+                </div>
+                <button type="submit" class="btn-adicionar">+ Incluir produto</button>
+            </form>
+        </div>
+
+        <!-- Financeiro realizado -->
+        {% if projeto.patrocinado or lancamentos %}
+        <div class="participantes-section">
+            <h3>Financeiro realizado</h3>
+            {% if not projeto.patrocinado %}
+                <p class="aviso-ajuda">O projeto não está mais marcado como patrocinado; os lançamentos continuam guardados.</p>
+            {% endif %}
+            <table class="participantes-table">
+                <thead><tr><th>Item</th><th>Lançamentos</th><th>Total</th></tr></thead>
+                <tbody>
+                {% for t in totais_financeiro %}
+                    <tr>
+                        <td>{{ t.rotulo }}</td>
+                        <td>{{ t.n }}</td>
+                        <td>{% if t.categoria == 'recrutamento' %}{{ t.quantidade|default:0 }} paciente(s){% elif t.valor is not None %}R$ {{ t.valor|floatformat:"2g" }}{% else %}-{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                    <tr><td><strong>Captado (GRU + aquisições)</strong></td><td></td><td><strong>R$ {{ captado_total|floatformat:"2g" }}</strong></td></tr>
+                </tbody>
+            </table>
+
+            {% if lancamentos %}
+                <table class="participantes-table">
+                    <thead><tr><th>Data</th><th>Categoria</th><th>Valor / pacientes</th><th>Item</th><th>Observação</th><th></th></tr></thead>
+                    <tbody>
+                    {% for l in lancamentos %}
+                        <tr>
+                            <td>{{ l.data|date:"d/m/Y" }}</td>
+                            <td>{{ l.get_categoria_display }}</td>
+                            <td>{% if l.categoria == 'recrutamento' %}{{ l.quantidade }}{% else %}R$ {{ l.valor|floatformat:"2g" }}{% endif %}</td>
+                            <td>{{ l.item|default:"-" }}</td>
+                            <td>{{ l.observacao|default:"-" }}</td>
+                            <td>
+                                <form method="post" action="{% url 'remover_lancamento' projeto.sig_id_projeto l.id %}" class="form-inline"
+                                      onsubmit="return confirm('Remover este lançamento?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-remover" title="Remover lançamento"><span>✕</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            <form method="post" action="{% url 'adicionar_lancamento' projeto.sig_id_projeto %}" class="participacao-form" id="formLancamento">
+                {% csrf_token %}
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="id_lanc_categoria">{{ lancamento_form.categoria.label }}</label>
+                        {{ lancamento_form.categoria }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ lancamento_form.data.id_for_label }}">{{ lancamento_form.data.label }}</label>
+                        {{ lancamento_form.data }}
+                    </div>
+                    <div class="form-group" data-lanc="valor">
+                        <label for="{{ lancamento_form.valor.id_for_label }}">{{ lancamento_form.valor.label }}</label>
+                        {{ lancamento_form.valor }}
+                    </div>
+                    <div class="form-group" data-lanc="quantidade">
+                        <label for="{{ lancamento_form.quantidade.id_for_label }}">{{ lancamento_form.quantidade.label }}</label>
+                        {{ lancamento_form.quantidade }}
+                    </div>
+                    <div class="form-group" data-lanc="item">
+                        <label for="{{ lancamento_form.item.id_for_label }}">{{ lancamento_form.item.label }}</label>
+                        {{ lancamento_form.item }}
+                    </div>
+                </div>
+                <div class="form-group">{{ lancamento_form.observacao }}</div>
+                <button type="submit" class="btn-adicionar">+ Incluir lançamento</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Prorrogações -->
+        {% if prorrogacoes %}
+        <div class="participantes-section">
+            <h3>Prorrogações da coleta</h3>
+            <table class="participantes-table">
+                <thead><tr><th>Registrada em</th><th>Fim anterior</th><th>Fim novo</th><th>Motivo</th><th>Por</th></tr></thead>
+                <tbody>
+                {% for p in prorrogacoes %}
+                    <tr>
+                        <td>{{ p.registrado_em|date:"d/m/Y H:i" }}</td>
+                        <td>{{ p.fim_anterior|date:"d/m/Y" }}</td>
+                        <td>{{ p.fim_novo|date:"d/m/Y" }}</td>
+                        <td>{{ p.motivo|default:"-" }}</td>
+                        <td>{{ p.registrado_por.get_full_name|default:p.registrado_por.username|default:"-" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div><!-- /aba-acompanhamento -->
+
+    <div class="tab-pane" id="aba-historico">
+        <div class="participantes-section">
+            <h3>Histórico do projeto</h3>
+            <p class="aviso-ajuda">Cada alteração feita no ELO, com quem fez e quando. Mudanças anteriores a este registro não aparecem.</p>
+            {% if eventos %}
+                <table class="participantes-table">
+                    <thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Detalhe</th></tr></thead>
+                    <tbody>
+                    {% for e in eventos %}
+                        <tr>
+                            <td>{{ e.em|date:"d/m/Y H:i" }}</td>
+                            <td>{{ e.usuario.get_full_name|default:e.usuario.username|default:"-" }}</td>
+                            <td>{{ e.get_tipo_display }}{% if e.campo %}: {{ e.campo }}{% endif %}</td>
+                            <td>
+                                {% if e.campo %}
+                                    <span class="valor-antigo">{{ e.valor_antigo|default:"(vazio)" }}</span> → {{ e.valor_novo|default:"(vazio)" }}
+                                {% else %}
+                                    {{ e.descricao }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="no-participantes">Nenhum evento registrado ainda.</p>
+            {% endif %}
+        </div>
+    </div><!-- /aba-historico -->
