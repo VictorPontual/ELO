@@ -1,14 +1,12 @@
+/* Já fica dentro do cartão da página (.container): só limita a largura. */
 .cadastro-container {
     max-width: 900px;
-    margin: 40px auto;
-    padding: 30px;
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin: 0 auto;
+    padding: 0.5rem 0;
 }
 
 .cadastro-container h2 {
-    color: #2c3e50;
+    color: var(--petroleo);
     margin-bottom: 30px;
     font-size: 28px;
 }
@@ -16,7 +14,7 @@
 .form-section {
     margin-bottom: 35px;
     padding-bottom: 25px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--borda);
 }
 
 .form-section:last-of-type {
@@ -24,11 +22,11 @@
 }
 
 .form-section h3 {
-    color: #34495e;
+    color: var(--petroleo);
     font-size: 20px;
     margin-bottom: 20px;
     padding-bottom: 10px;
-    border-bottom: 2px solid #3498db;
+    border-bottom: 2px solid var(--teal);
 }
 
 .form-group {
@@ -38,7 +36,7 @@
 .form-group label {
     display: block;
     margin-bottom: 8px;
-    color: #2c3e50;
+    color: var(--petroleo);
     font-weight: 500;
     font-size: 14px;
 }
@@ -46,7 +44,7 @@
 .form-control {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--borda);
     border-radius: 4px;
     font-size: 14px;
     transition: border-color 0.3s;
@@ -54,8 +52,8 @@
 
 .form-control:focus {
     outline: none;
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(0, 163, 163, 0.1);
 }
 
 textarea.form-control {
@@ -96,7 +94,7 @@ textarea.form-control {
 
 .error {
     display: block;
-    color: #e74c3c;
+    color: var(--erro);
     font-size: 13px;
     margin-top: 5px;
 }
@@ -108,21 +106,21 @@ textarea.form-control {
 }
 
 .alert-success {
-    background-color: #d4edda;
-    border: 1px solid #c3e6cb;
-    color: #155724;
+    background-color: var(--sucesso-fundo);
+    border: 1px solid #bfe3cf;
+    color: var(--sucesso-escuro);
 }
 
 .alert-warning {
-    background-color: #fff3cd;
-    border: 1px solid #ffeaa7;
-    color: #856404;
+    background-color: var(--aviso-fundo);
+    border: 1px solid #f3d19c;
+    color: #7a3e06;
 }
 
 .alert-error {
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
-    color: #721c24;
+    background-color: var(--erro-fundo);
+    border: 1px solid #f1c4c0;
+    color: var(--erro-escuro);
 }
 
 .form-actions {
@@ -146,22 +144,22 @@ textarea.form-control {
 }
 
 .btn-salvar {
-    background-color: #3498db;
+    background-color: var(--teal);
     color: white;
 }
 
 .btn-salvar:hover {
-    background-color: #2980b9;
+    background-color: var(--teal-escuro);
     transform: translateY(-1px);
 }
 
 .btn-cancelar {
-    background-color: #95a5a6;
+    background-color: var(--cinza);
     color: white;
 }
 
 .btn-cancelar:hover {
-    background-color: #7f8c8d;
+    background-color: var(--cinza);
 }
 
 .header-container {
@@ -172,17 +170,17 @@ textarea.form-control {
 }
 
 .btn-novo-projeto {
-    background-color: #27ae60;
+    background-color: var(--teal);
     color: white;
     padding: 10px 20px;
-    border-radius: 4px;
+    border-radius: var(--raio);
     text-decoration: none;
     font-weight: 500;
     transition: all 0.3s;
 }
 
 .btn-novo-projeto:hover {
-    background-color: #229954;
+    background-color: var(--teal-escuro);
     transform: translateY(-1px);
 }
 
@@ -192,8 +190,7 @@ textarea.form-control {
     }
     
     .cadastro-container {
-        padding: 20px;
-        margin: 20px;
+        padding: 0;
     }
     
     .form-check-group {
@@ -205,17 +202,17 @@ textarea.form-control {
 .participantes-section {
     margin-top: 50px;
     padding-top: 30px;
-    border-top: 3px solid #3498db;
+    border-top: 3px solid var(--teal);
 }
 
 .participantes-section h3 {
-    color: #2c3e50;
+    color: var(--petroleo);
     font-size: 24px;
     margin-bottom: 25px;
 }
 
 .participantes-section h4 {
-    color: #34495e;
+    color: var(--petroleo);
     font-size: 18px;
     margin-bottom: 15px;
     margin-top: 30px;
@@ -235,7 +232,7 @@ textarea.form-control {
 }
 
 .participantes-table thead {
-    background-color: #34495e;
+    background-color: var(--petroleo);
     color: white;
 }
 
@@ -248,12 +245,12 @@ textarea.form-control {
 
 .participantes-table td {
     padding: 12px 15px;
-    border-bottom: 1px solid #ecf0f1;
-    color: #2c3e50;
+    border-bottom: 1px solid var(--borda-suave);
+    color: var(--petroleo);
 }
 
 .participantes-table tbody tr:hover {
-    background-color: #f8f9fa;
+    background-color: var(--papel);
 }
 
 .participantes-table tbody tr:last-child td {
@@ -263,14 +260,14 @@ textarea.form-control {
 .no-participantes {
     text-align: center;
     padding: 30px;
-    color: #7f8c8d;
+    color: var(--cinza);
     font-style: italic;
-    background: #f8f9fa;
+    background: var(--papel);
     border-radius: 4px;
 }
 
 .btn-remover {
-    background-color: #e74c3c;
+    background-color: var(--erro);
     color: white;
     border: none;
     border-radius: 4px;
@@ -282,7 +279,7 @@ textarea.form-control {
 }
 
 .btn-remover:hover {
-    background-color: #c0392b;
+    background-color: var(--erro);
     transform: scale(1.1);
 }
 
@@ -292,10 +289,10 @@ textarea.form-control {
 }
 
 .adicionar-participante {
-    background-color: #f8f9fa;
+    background-color: var(--papel);
     padding: 25px;
     border-radius: 8px;
-    border: 2px dashed #bdc3c7;
+    border: 2px dashed var(--borda);
 }
 
 .participacao-form .form-row {
@@ -304,7 +301,7 @@ textarea.form-control {
 }
 
 .btn-adicionar {
-    background-color: #27ae60;
+    background-color: var(--sucesso);
     color: white;
     border: none;
     border-radius: 4px;
@@ -316,7 +313,7 @@ textarea.form-control {
 }
 
 .btn-adicionar:hover {
-    background-color: #229954;
+    background-color: var(--sucesso-escuro);
     transform: translateY(-1px);
     box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
@@ -344,7 +341,7 @@ textarea.form-control {
 .tabs-nav {
     display: flex;
     gap: 8px;
-    border-bottom: 2px solid #e0e0e0;
+    border-bottom: 2px solid var(--borda);
     margin-bottom: 30px;
     flex-wrap: wrap;
 }
@@ -355,19 +352,19 @@ textarea.form-control {
     background: none;
     cursor: pointer;
     font-size: 16px;
-    color: #7f8c8d;
+    color: var(--cinza);
     border-bottom: 3px solid transparent;
     margin-bottom: -2px;
     transition: all 0.2s;
 }
 
 .tab-link:hover {
-    color: #34495e;
+    color: var(--petroleo);
 }
 
 .tab-link.active {
-    color: #3498db;
-    border-bottom-color: #3498db;
+    color: var(--teal);
+    border-bottom-color: var(--teal);
     font-weight: 600;
 }
 
@@ -381,18 +378,18 @@ textarea.form-control {
 
 /* Aba de Avisos */
 .aviso-ajuda {
-    color: #555;
+    color: var(--cinza);
     font-size: 14px;
     line-height: 1.6;
     margin-bottom: 12px;
 }
 
 .aviso-ajuda code {
-    background: #f1f3f5;
+    background: var(--borda-suave);
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 13px;
-    color: #c7254e;
+    color: var(--erro);
 }
 
 .badge-sucesso,
@@ -405,11 +402,11 @@ textarea.form-control {
 }
 
 .badge-sucesso {
-    background-color: #d4edda;
-    color: #155724;
+    background-color: var(--sucesso-fundo);
+    color: var(--sucesso-escuro);
 }
 
 .badge-falha {
-    background-color: #f8d7da;
-    color: #721c24;
+    background-color: var(--erro-fundo);
+    color: var(--erro-escuro);
 }

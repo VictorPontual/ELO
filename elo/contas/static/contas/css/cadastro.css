@@ -7,7 +7,7 @@
     display: block;
     margin-bottom: 0.5rem;
     font-weight: 500;
-    color: #2c3e50;
+    color: var(--petroleo);
 }
 
 .field-group {
@@ -30,15 +30,15 @@
 
 .preference-group {
     padding: 0.75rem 1rem;
-    background: #f6f9fb;
-    border: 1px solid #e2e8ee;
+    background: var(--papel);
+    border: 1px solid var(--borda-suave);
     border-radius: 12px;
 }
 
 .preference-title {
     margin: 0 0 0.75rem;
     font-weight: 600;
-    color: #2c3e50;
+    color: var(--petroleo);
 }
 
 .preference-options {
@@ -52,7 +52,7 @@
     align-items: center;
     gap: 0.5rem;
     font-weight: 500;
-    color: #2c3e50;
+    color: var(--petroleo);
 }
 
 .cadastro-form input[type="text"],
@@ -61,7 +61,7 @@
 .cadastro-form select {
     width: 100%;
     padding: 0.75rem;
-    border: 1px solid #ddd;
+    border: 1px solid var(--borda);
     border-radius: 4px;
     font-size: 1rem;
 }
@@ -70,19 +70,19 @@
     width: 18px;
     height: 18px;
     margin: 0;
-    accent-color: #3498db;
+    accent-color: var(--teal);
 }
 
 .cadastro-form input:focus,
 .cadastro-form select:focus {
     outline: none;
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(0, 163, 163, 0.1);
 }
 
 .errorlist {
     list-style: none;
-    color: #e74c3c;
+    color: var(--erro);
     font-size: 0.9rem;
     margin-top: 0.25rem;
 }

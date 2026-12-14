@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'projetos/css/cadastro_projeto.css' %}">
+<link rel="stylesheet" href="{% static 'projetos/css/unidade_modal.css' %}">
+{% endblock %}
+
+{% block title %}Produtos esperados - ELO{% endblock %}
+
+{% block content %}
+<div class="cadastro-container">
+    <h2>Produtos esperados por detalhamento</h2>
+    <p><a href="{% url 'ajustes' %}">← Ajustes</a></p>
+    <p class="aviso-ajuda">
+        Só sugestão: ao cadastrar os produtos de um projeto, o administrador vê os tipos esperados para o
+        detalhamento dele e escolhe quais incluir. Nada é criado automaticamente.
+    </p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="get" class="projeto-form">
+        <div class="form-group">
+            <label for="id_detalhamento">Detalhamento da classificação</label>
+            <select name="detalhamento" id="id_detalhamento" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Selecionar detalhamento --</option>
+                {% for s, n in subtipos %}
+                    <option value="{{ s.pk }}" {% if escolhido and escolhido.pk == s.pk %}selected{% endif %}>
+                        {{ s.tipo_id }} › {{ s.nome_sub_tipo }}{% if n %} ({{ n }}){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <noscript><button type="submit" class="btn-secondary">Abrir</button></noscript>
+    </form>
+
+    {% if form %}
+    <form method="post" class="projeto-form">
+        {% csrf_token %}
+        <input type="hidden" name="detalhamento" value="{{ escolhido.pk }}">
+        <div class="form-section">
+            <h3>{{ escolhido.nome_sub_tipo }}</h3>
+            <div class="lista-checkbox">{{ form.tipos }}</div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn-salvar">Salvar</button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

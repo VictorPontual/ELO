@@ -1,10 +1,65 @@
 {% extends "base.html" %}
+{% load static %}
+
+{% block title %}Entrar · ELO{% endblock %}
+{% block body_class %} class="pagina-login"{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/login.css' %}">{% endblock %}
+{% block cabecalho %}{% endblock %}
+{% block rodape %}{% endblock %}
 
 {% block content %}
-<h2>Login</h2>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Login</button>
-</form>
+<div class="login">
+    <section class="login-marca" aria-labelledby="login-marca-nome">
+        <p class="login-nome" id="login-marca-nome">ELO</p>
+        <p class="login-missao">Cada estudo do HUB-UnB, da entrada no SIG ao fim da coleta.</p>
+
+        {# As etapas que o ELO acompanha, na ordem em que acontecem. #}
+        <ol class="etapas" aria-label="Etapas acompanhadas">
+            <li>Entrada no SIG</li>
+            <li>Liberação para análise</li>
+            <li>Aprovação institucional</li>
+            <li>Parecer do CEP</li>
+            <li>Coleta de dados</li>
+        </ol>
+    </section>
+
+    <section class="login-acesso" aria-labelledby="login-titulo">
+        <div class="login-caixa">
+            <h1 id="login-titulo">Entrar no ELO</h1>
+            <p class="login-apoio">Acesso da equipe de gestão da pesquisa.</p>
+
+            {% if form.non_field_errors %}
+            <div class="login-erro" role="alert">
+                {% for erro in form.non_field_errors %}<p>{{ erro }}</p>{% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                <div class="campo">
+                    <label for="{{ form.username.id_for_label }}">Usuário</label>
+                    <input type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+                           value="{{ form.username.value|default:'' }}" autocomplete="username"
+                           autocapitalize="none" spellcheck="false" required autofocus
+                           {% if form.username.errors %}aria-invalid="true" aria-describedby="erro-usuario"{% endif %}>
+                    {% if form.username.errors %}<p class="campo-erro" id="erro-usuario">Informe o usuário.</p>{% endif %}
+                </div>
+
+                <div class="campo">
+                    <label for="{{ form.password.id_for_label }}">Senha</label>
+                    <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+                           autocomplete="current-password" required
+                           {% if form.password.errors %}aria-invalid="true" aria-describedby="erro-senha"{% endif %}>
+                    {% if form.password.errors %}<p class="campo-erro" id="erro-senha">Informe a senha.</p>{% endif %}
+                </div>
+
+                <button type="submit" class="login-botao">Entrar</button>
+            </form>
+
+            <p class="login-ajuda">Sem acesso ou esqueceu a senha? Fale com a equipe da UGPesq.</p>
+        </div>
+    </section>
+</div>
 {% endblock %}

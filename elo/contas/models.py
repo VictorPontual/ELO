@@ -1,3 +1,4 @@
+from django.core.validators import RegexValidator
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -77,6 +78,14 @@ class Pesquisador(models.Model):
     celular = models.CharField(max_length=25, blank=True, null=True)
     preferencia_comunicacao_celular = models.BooleanField(default=False)
     preferencia_comunicacao_email = models.BooleanField(default=False)
+    vinculo = models.ForeignKey(
+        'projetos.VinculoPesquisador', on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Vínculo', related_name='pesquisadores')
+    orcid = models.CharField(
+        max_length=19, blank=True, default='', verbose_name='ORCID',
+        validators=[RegexValidator(
+            r'^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$',
+            'Use o formato 0000-0000-0000-0000 (o último dígito pode ser X).')])
     whatsapp_apikey = models.CharField(
         max_length=100,
         blank=True,

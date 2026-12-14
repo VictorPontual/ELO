@@ -221,3 +221,6 @@ importacao/*.sql
 
 # Pacotes de atualização gerados por scripts/gerar_pacote.ps1
 dist/
+
+
+.codegraph/

@@ -33,6 +33,7 @@
                 <th>E-mail</th>
                 <th>Celular</th>
                 <th>Formação</th>
+                <th>Vínculo</th>
                 <th>Ações</th>
             </tr>
         </thead>
@@ -45,6 +46,7 @@
                 <td>{{ p.user.email|default:"-" }}</td>
                 <td>{{ p.celular|default:"-" }}</td>
                 <td>{{ p.get_formacao_display }}</td>
+                <td>{{ p.vinculo_id|default:"-" }}</td>
                 <td>
                     <a href="{% url 'editar_pesquisador' p.pk %}" class="btn-edit">Editar</a>
                 </td>

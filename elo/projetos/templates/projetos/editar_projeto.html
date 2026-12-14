@@ -3,7 +3,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'projetos/css/cadastro_projeto.css' %}">
-<link rel="stylesheet" href="{% static 'projetos/css/unidade_modal.css' %}">
+<link rel="stylesheet" href="{% static 'projetos/css/unidade_modal.css' %}?v=2">
 <link rel="stylesheet" href="{% static 'projetos/css/searchable_select.css' %}">
 {% endblock %}
 
@@ -12,6 +12,7 @@
 {% block content %}
 <div class="cadastro-container">
     <h2>Editar Projeto: {{ projeto.titulo }}</h2>
+    {% if pendencia_aberta %}<p class="aviso-pendencia">Aguardando pesquisador desde {{ pendencia_aberta.enviado_em|date:"d/m/Y" }}.</p>{% endif %}
     
     {% if messages %}
         {% for message in messages %}
@@ -23,6 +24,8 @@
 
     <div class="tabs-nav">
         <button type="button" class="tab-link active" data-tab="aba-detalhes">Detalhes do Projeto</button>
+        <button type="button" class="tab-link" data-tab="aba-acompanhamento">Acompanhamento{% if pendencia_aberta %} ⚠{% endif %}</button>
+        <button type="button" class="tab-link" data-tab="aba-historico">Histórico</button>
         <button type="button" class="tab-link" data-tab="aba-avisos">Avisos</button>
     </div>
 
@@ -31,230 +34,11 @@
     <form method="post" class="projeto-form" id="projetoForm">
         {% csrf_token %}
         
-        <div class="form-section">
-            <h3>Informações Básicas</h3>
-            
-            <div class="form-group">
-                <label>SIG ID do Projeto (identificador único)</label>
-                <input type="text" value="{{ projeto.sig_id_projeto }}" class="form-control" disabled>
-            </div>
+        {% include "projetos/_campos_projeto.html" %}
 
-            <div class="form-group">
-                <label for="{{ form.sig_id_pesq.id_for_label }}">{{ form.sig_id_pesq.label }}</label>
-                {{ form.sig_id_pesq }}
-                {% if form.sig_id_pesq.errors %}
-                    <span class="error">{{ form.sig_id_pesq.errors.0 }}</span>
-                {% endif %}
-            </div>
-            
-            <div class="form-group">
-                <label for="{{ form.titulo.id_for_label }}">{{ form.titulo.label }} *</label>
-                {{ form.titulo }}
-                {% if form.titulo.errors %}
-                    <span class="error">{{ form.titulo.errors.0 }}</span>
-                {% endif %}
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="{{ form.data_ent_sig.id_for_label }}">{{ form.data_ent_sig.label }}</label>
-                    {{ form.data_ent_sig }}
-                    {% if form.data_ent_sig.errors %}
-                        <span class="error">{{ form.data_ent_sig.errors.0 }}</span>
-                    {% endif %}
-                </div>
-
-                <div class="form-group">
-                    <label for="{{ form.data_lib_analise.id_for_label }}">{{ form.data_lib_analise.label }}</label>
-                    {{ form.data_lib_analise }}
-                    {% if form.data_lib_analise.errors %}
-                        <span class="error">{{ form.data_lib_analise.errors.0 }}</span>
-                    {% endif %}
-                </div>
-            </div>
-
-
-            <div class="form-group">
-                <label for="{{ form.tipo_pesq.id_for_label }}">{{ form.tipo_pesq.label }}</label>
-                {{ form.tipo_pesq }}
-                {% if form.tipo_pesq.errors %}
-                    <span class="error">{{ form.tipo_pesq.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione um tipo existente ou crie um novo</small>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.sub_tipo_pesq.id_for_label }}">{{ form.sub_tipo_pesq.label }}</label>
-                {{ form.sub_tipo_pesq }}
-                {% if form.sub_tipo_pesq.errors %}
-                    <span class="error">{{ form.sub_tipo_pesq.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione o tipo primeiro; os sub-tipos são filtrados por tipo</small>
-            </div>
-        </div>
-
-        <div class="form-section">
-            <h3>Classificação Institucional</h3>
-
-            <div class="form-group">
-                <label for="{{ form.classificacao.id_for_label }}">{{ form.classificacao.label }}</label>
-                {{ form.classificacao }}
-                {% if form.classificacao.errors %}
-                    <span class="error">{{ form.classificacao.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione uma classificacao existente ou crie uma nova</small>
-            </div>
-            
-        </div>
-
-        <div class="form-section">
-            <h3>Características do Projeto</h3>
-
-            <div class="form-group">
-                <label for="{{ form.desenvolvimento_tecnologico.id_for_label }}">{{ form.desenvolvimento_tecnologico.label }}</label>
-                {{ form.desenvolvimento_tecnologico }}
-                {% if form.desenvolvimento_tecnologico.errors %}
-                    <span class="error">{{ form.desenvolvimento_tecnologico.errors.0 }}</span>
-                {% endif %}
-            </div>
-            
-            <div class="form-check-group">
-                <div class="form-check">
-                    {{ form.multicentrico }}
-                    <label for="{{ form.multicentrico.id_for_label }}">{{ form.multicentrico.label }}</label>
-                </div>
-
-                <div class="form-check">
-                    {{ form.parceria_HUB_UNB }}
-                    <label for="{{ form.parceria_HUB_UNB.id_for_label }}">{{ form.parceria_HUB_UNB.label }}</label>
-                </div>
-
-                <div class="form-check">
-                    {{ form.HUB_proponente }}
-                    <label for="{{ form.HUB_proponente.id_for_label }}">{{ form.HUB_proponente.label }}</label>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.especialidade_proponente.id_for_label }}">{{ form.especialidade_proponente.label }}</label>
-                {{ form.especialidade_proponente }}
-                {% if form.especialidade_proponente.errors %}
-                    <span class="error">{{ form.especialidade_proponente.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione uma especialidade existente ou crie uma nova</small>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.instituicao_proponente.id_for_label }}">{{ form.instituicao_proponente.label }}</label>
-                {{ form.instituicao_proponente }}
-                {% if form.instituicao_proponente.errors %}
-                    <span class="error">{{ form.instituicao_proponente.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione uma instituição existente ou crie uma nova</small>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.tipo_fomento.id_for_label }}">{{ form.tipo_fomento.label }}</label>
-                {{ form.tipo_fomento }}
-                {% if form.tipo_fomento.errors %}
-                    <span class="error">{{ form.tipo_fomento.errors.0 }}</span>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.provedor_fomento.id_for_label }}">{{ form.provedor_fomento.label }}</label>
-                {{ form.provedor_fomento }}
-                {% if form.provedor_fomento.errors %}
-                    <span class="error">{{ form.provedor_fomento.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione um provedor existente ou crie um novo</small>
-            </div>
-
-            <div class="form-group" id="grupoFormalizacaoInstrumento" style="display: none;">
-                <div class="form-check">
-                    {{ form.formalizacao_instrumento }}
-                    <label for="{{ form.formalizacao_instrumento.id_for_label }}">{{ form.formalizacao_instrumento.label }}</label>
-                </div>
-                {% if form.formalizacao_instrumento.errors %}
-                    <span class="error">{{ form.formalizacao_instrumento.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Marque este campo quando existir alguma fonte de fomento no projeto.</small>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.papel_HUB_multi.id_for_label }}">{{ form.papel_HUB_multi.label }}</label>
-                {{ form.papel_HUB_multi }}
-                {% if form.papel_HUB_multi.errors %}
-                    <span class="error">{{ form.papel_HUB_multi.errors.0 }}</span>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.envolve_outro_hu.id_for_label }}">{{ form.envolve_outro_hu.label }}</label>
-                {{ form.envolve_outro_hu }}
-                {% if form.envolve_outro_hu.errors %}
-                    <span class="error">{{ form.envolve_outro_hu.errors.0 }}</span>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.linhas_pesq.id_for_label }}">{{ form.linhas_pesq.label }}</label>
-                {{ form.linhas_pesq }}
-                {% if form.linhas_pesq.errors %}
-                    <span class="error">{{ form.linhas_pesq.errors.0 }}</span>
-                {% endif %}
-                <small class="form-text text-muted">Selecione uma linha existente ou crie uma nova</small>
-            </div>
-        </div>
-
-        <div class="form-section">
-            <h3>Cronograma e Aprovações</h3>
-            
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="{{ form.inicio_coleta.id_for_label }}">{{ form.inicio_coleta.label }}</label>
-                    {{ form.inicio_coleta }}
-                    {% if form.inicio_coleta.errors %}
-                        <span class="error">{{ form.inicio_coleta.errors.0 }}</span>
-                    {% endif %}
-                </div>
-
-                <div class="form-group">
-                    <label for="{{ form.fim_coleta.id_for_label }}">{{ form.fim_coleta.label }}</label>
-                    {{ form.fim_coleta }}
-                    {% if form.fim_coleta.errors %}
-                        <span class="error">{{ form.fim_coleta.errors.0 }}</span>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.data_aprovacao_inst.id_for_label }}">{{ form.data_aprovacao_inst.label }}</label>
-                {{ form.data_aprovacao_inst }}
-                {% if form.data_aprovacao_inst.errors %}
-                    <span class="error">{{ form.data_aprovacao_inst.errors.0 }}</span>
-                {% endif %}
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="{{ form.parecer_cep.id_for_label }}">{{ form.parecer_cep.label }}</label>
-                    {{ form.parecer_cep }}
-                    {% if form.parecer_cep.errors %}
-                        <span class="error">{{ form.parecer_cep.errors.0 }}</span>
-                    {% endif %}
-                </div>
-
-                <div class="form-group">
-                    <label for="{{ form.data_parecer_cep.id_for_label }}">{{ form.data_parecer_cep.label }}</label>
-                    {{ form.data_parecer_cep }}
-                    {% if form.data_parecer_cep.errors %}
-                        <span class="error">{{ form.data_parecer_cep.errors.0 }}</span>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
+    </form>
+    <form method="post" id="formReenviarNis" action="{% url 'reenviar_nis' projeto.sig_id_projeto %}">
+        {% csrf_token %}
     </form>
 
     <!-- Seção de Gerenciamento de Participantes -->
@@ -277,7 +61,7 @@
                         {% for participacao in participacoes %}
                         <tr>
                             <td>{{ participacao.pesquisador.user.get_full_name|default:participacao.pesquisador.user.username }}</td>
-                            <td>{{ participacao.vinculo.nome_vinculo|default:"-" }}</td>
+                            <td>{{ participacao.pesquisador.vinculo_id|default:"-" }}</td>
                             <td>{{ participacao.funcao.nome_funcao|default:"-" }}</td>
                             <td>
                                 <form method="post" action="{% url 'remover_pesquisador' projeto.sig_id_projeto participacao.id %}" class="form-inline" onsubmit="return confirm('Deseja remover este pesquisador do projeto?');">
@@ -308,14 +92,6 @@
                         {{ participacao_form.pesquisador }}
                         {% if participacao_form.pesquisador.errors %}
                             <span class="error">{{ participacao_form.pesquisador.errors.0 }}</span>
-                        {% endif %}
-                    </div>
-
-                    <div class="form-group">
-                        <label for="{{ participacao_form.vinculo.id_for_label }}">{{ participacao_form.vinculo.label }}</label>
-                        {{ participacao_form.vinculo }}
-                        {% if participacao_form.vinculo.errors %}
-                            <span class="error">{{ participacao_form.vinculo.errors.0 }}</span>
                         {% endif %}
                     </div>
 
@@ -437,81 +213,6 @@
         </div>
     </div>
 
-    <!-- Seção de Relatórios: calendário a partir da aprovação institucional e entregas -->
-    <div class="participantes-section" id="relatorios">
-        <h3>Relatórios</h3>
-        <p class="relatorio-ajuda">
-            Previstos a partir da aprovação institucional: parcial na metade e anual no fim de cada ciclo,
-            enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.
-            O alerta de relatório some quando a entrega é registrada aqui.
-        </p>
-        <div class="participantes-lista">
-            {% if relatorios %}
-            <table class="participantes-table">
-                <thead>
-                    <tr>
-                        <th>Relatório</th>
-                        <th>Período</th>
-                        <th>Vencimento</th>
-                        <th>Situação</th>
-                        <th>Entrega</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for rel in relatorios %}
-                    <tr>
-                        <td>{{ rel.tipo }}</td>
-                        <td>{{ rel.periodo }}</td>
-                        <td>{{ rel.prazo|date:"d/m/Y" }}</td>
-                        <td>
-                            {% if rel.situacao == 'entregue' %}<span class="rel-tag rel-ok">Entregue</span>
-                            {% elif rel.situacao == 'pendente' %}<span class="rel-tag rel-pendente">Pendente</span>
-                            {% elif rel.situacao == 'nao_cobrado' %}<span class="rel-tag rel-neutro" title="Venceu antes da data de início da cobrança (Ajustes)">Não cobrado</span>
-                            {% else %}<span class="rel-tag rel-neutro">A vencer</span>{% endif %}
-                        </td>
-                        <td>
-                            {% if rel.entrega %}
-                                {{ rel.entrega.data_entrega|date:"d/m/Y" }}
-                                {% if rel.entrega.data_entrega > rel.prazo %}<small class="rel-atraso">(com atraso)</small>{% endif %}
-                                {% if rel.entrega.observacao %}<br><small>{{ rel.entrega.observacao }}</small>{% endif %}
-                                <form method="post" action="{% url 'remover_entrega_relatorio' projeto.sig_id_projeto rel.entrega.pk %}" class="form-inline"
-                                      onsubmit="return confirm('Remover o registro desta entrega? O relatório volta a ficar pendente.');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="next" value="{{ request.path }}#relatorios">
-                                    <button type="submit" class="btn-remover" title="Remover registro de entrega"><span>✕</span></button>
-                                </form>
-                            {% else %}
-                                <form method="post" action="{% url 'registrar_entrega_relatorio' projeto.sig_id_projeto %}" class="rel-form">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="tipo" value="{{ rel.tipo }}">
-                                    <input type="hidden" name="periodo" value="{{ rel.periodo }}">
-                                    <input type="hidden" name="vencimento" value="{{ rel.prazo|date:'Y-m-d' }}">
-                                    <input type="hidden" name="next" value="{{ request.path }}#relatorios">
-                                    <input type="date" name="data_entrega" value="{{ hoje|date:'Y-m-d' }}" max="{{ hoje|date:'Y-m-d' }}" required aria-label="Data de entrega">
-                                    <input type="text" name="observacao" maxlength="255" placeholder="Observação (ex.: nº SEI)" aria-label="Observação">
-                                    <button type="submit" class="btn-adicionar">Registrar entrega</button>
-                                </form>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% else %}
-                <p class="no-participantes">Sem relatórios previstos: informe a data de aprovação institucional.</p>
-            {% endif %}
-        </div>
-    </div>
-    <style>
-        .relatorio-ajuda { color: #7f8c8d; font-size: 13px; margin: 0 0 12px; }
-        .rel-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
-        .rel-ok { background: #e3f6ea; color: #1e7a45; }
-        .rel-pendente { background: #fdecea; color: #b03a2e; }
-        .rel-neutro { background: #eef1f4; color: #5d6d7e; }
-        .rel-atraso { color: #b03a2e; }
-        .rel-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-        .rel-form input[type=text] { min-width: 180px; }
-    </style>
 
     <!-- Modal para criar nova unidade -->
     <div id="modalCriarUnidade" class="modal">
@@ -546,21 +247,6 @@
     </div>
 
     <!-- Modal para criar novo vínculo -->
-    <div id="modalCriarVinculo" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Novo Vínculo</h2>
-            <div class="form-group">
-                <label for="nomeVinculoInput">Nome do Vínculo *</label>
-                <input type="text" id="nomeVinculoInput" placeholder="Ex: Colaborador externo" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarVinculo" class="btn-primary">Criar Vínculo</button>
-                <button type="button" id="botaoCancelarVinculo" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Modal para criar nova função -->
     <div id="modalCriarFuncao" class="modal">
         <div class="modal-content">
@@ -577,116 +263,7 @@
         </div>
     </div>
 
-    <!-- Modal para criar nova classificacao institucional -->
-    <div id="modalCriarClassificacao" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Nova Classificacao Institucional</h2>
-            <div class="form-group">
-                <label for="nomeClassificacaoInput">Nome da Classificacao *</label>
-                <input type="text" id="nomeClassificacaoInput" placeholder="Ex: Alta complexidade" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarClassificacao" class="btn-primary">Criar Classificacao</button>
-                <button type="button" id="botaoCancelarClassificacao" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para criar novo tipo de pesquisa -->
-    <div id="modalCriarTipoPesquisa" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Novo Tipo de Pesquisa</h2>
-            <div class="form-group">
-                <label for="nomeTipoPesquisaInput">Nome do Tipo de Pesquisa *</label>
-                <input type="text" id="nomeTipoPesquisaInput" placeholder="Ex: Estudo observacional" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarTipoPesquisa" class="btn-primary">Criar Tipo de Pesquisa</button>
-                <button type="button" id="botaoCancelarTipoPesquisa" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para criar nova linha de pesquisa -->
-    <div id="modalCriarSubTipoPesquisa" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Novo Sub-tipo de Pesquisa</h2>
-            <div class="form-group">
-                <label for="nomeSubTipoPesquisaInput">Nome do Sub-tipo *</label>
-                <input type="text" id="nomeSubTipoPesquisaInput" placeholder="Ex: Ensaio clínico fase II" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarSubTipoPesquisa" class="btn-primary">Criar Sub-tipo</button>
-                <button type="button" id="botaoCancelarSubTipoPesquisa" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="modalCriarLinhaPesquisa" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Nova Linha de Pesquisa</h2>
-            <div class="form-group">
-                <label for="nomeLinhaPesquisaInput">Nome da Linha de Pesquisa *</label>
-                <input type="text" id="nomeLinhaPesquisaInput" placeholder="Ex: Doenças respiratórias" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarLinhaPesquisa" class="btn-primary">Criar Linha de Pesquisa</button>
-                <button type="button" id="botaoCancelarLinhaPesquisa" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para criar nova especialidade -->
-    <div id="modalCriarEspecialidade" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Nova Especialidade</h2>
-            <div class="form-group">
-                <label for="nomeEspecialidadeInput">Nome da Especialidade *</label>
-                <input type="text" id="nomeEspecialidadeInput" placeholder="Ex: Imunologia" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarEspecialidade" class="btn-primary">Criar Especialidade</button>
-                <button type="button" id="botaoCancelarEspecialidade" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para criar novo provedor de fomento -->
-    <div id="modalCriarProvedorFomento" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Novo Provedor de Fomento</h2>
-            <div class="form-group">
-                <label for="nomeProvedorFomentoInput">Nome do Provedor *</label>
-                <input type="text" id="nomeProvedorFomentoInput" placeholder="Ex: Fundação XYZ" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarProvedorFomento" class="btn-primary">Criar Provedor</button>
-                <button type="button" id="botaoCancelarProvedorFomento" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para criar nova instituição proponente -->
-    <div id="modalCriarInstituicao" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>Criar Nova Instituição Proponente</h2>
-            <div class="form-group">
-                <label for="nomeInstituicaoInput">Nome da Instituição *</label>
-                <input type="text" id="nomeInstituicaoInput" placeholder="Ex: Instituto de Ciências Sociais" autocomplete="off">
-            </div>
-            <div class="modal-buttons">
-                <button type="button" id="botaoCriarInstituicao" class="btn-primary">Criar Instituição</button>
-                <button type="button" id="botaoCancelarInstituicao" class="btn-secondary">Cancelar</button>
-            </div>
-        </div>
-    </div>
+    {% include "projetos/_modais_projeto.html" %}
 
     <div class="form-actions">
         <a href="{% url 'lista_projetos' %}" class="btn-cancelar">Cancelar</a>
@@ -800,6 +377,8 @@
         </div>
     </div><!-- /aba-avisos -->
 
+    {% include "projetos/_aba_acompanhamento.html" %}
+
 </div>
 {% endblock %}
 
@@ -808,18 +387,14 @@
 <script src="{% static 'projetos/js/unidade_modal.js' %}"></script>
 <script src="{% static 'projetos/js/searchable_select.js' %}"></script>
 <script src="{% static 'projetos/js/sub_tipo.js' %}"></script>
+<script src="{% static 'projetos/js/metodologia.js' %}"></script>
+<script src="{% static 'projetos/js/fomento.js' %}?v=2"></script>
+<script src="{% static 'projetos/js/acompanhamento.js' %}"></script>
+{% include "projetos/_urls_projeto.html" %}
 <script>
     // Passar URLs dos endpoints AJAX para o JavaScript
     window.urlCriarUnidade = "{% url 'criar_unidade_ajax' %}";
     window.urlCriarHospital = "{% url 'criar_hospital_ajax' %}";
-    window.urlCriarClassificacao = "{% url 'criar_classificacao_ajax' %}";
-    window.urlCriarTipoPesquisa = "{% url 'criar_tipo_pesquisa_ajax' %}";
-    window.urlCriarSubTipoPesquisa = "{% url 'criar_sub_tipo_pesquisa_ajax' %}";
-    window.urlCriarLinhaPesquisa = "{% url 'criar_linha_pesquisa_ajax' %}";
-    window.urlCriarEspecialidade = "{% url 'criar_especialidade_ajax' %}";
-    window.urlCriarInstituicao = "{% url 'criar_instituicao_ajax' %}";
-    window.urlCriarProvedorFomento = "{% url 'criar_provedor_fomento_ajax' %}";
-    window.urlCriarVinculo = "{% url 'criar_vinculo_ajax' %}";
     window.urlCriarFuncao = "{% url 'criar_funcao_ajax' %}";
 </script>
 <script>
@@ -844,10 +419,13 @@
         });
 
         // Abre a aba indicada pela âncora da URL (ex.: #aba-avisos)
+        // ou a aba que contém o elemento da âncora (ex.: #relatorios).
         if (window.location.hash) {
-            const alvo = window.location.hash.substring(1);
-            if (document.getElementById(alvo)) {
-                ativar(alvo);
+            const el = document.getElementById(window.location.hash.substring(1));
+            const aba = el && (el.classList.contains('tab-pane') ? el : el.closest('.tab-pane'));
+            if (aba) {
+                ativar(aba.id);
+                if (aba !== el) el.scrollIntoView();
             }
         }
     })();

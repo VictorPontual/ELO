@@ -26,51 +26,51 @@
     </article>
 </section>
 
-<article class="chart-card" data-alternavel>
-    <header class="card-header">
-        <div>
-            <h3>Orçamento por <span data-titulo-agrupamento>fonte</span></h3>
-            <p>Valor de orçamento informado em cada estudo</p>
-        </div>
-        <div class="seg-toggle" role="group" aria-label="Agrupar por">
-            <button type="button" class="seg-btn" data-agrupamento="fonte" data-titulo="fonte" aria-pressed="true">Fonte</button>
-            <button type="button" class="seg-btn" data-agrupamento="tipo" data-titulo="tipo de estudo" aria-pressed="false">Tipo de estudo</button>
-        </div>
-    </header>
-    <div class="grafico"><canvas data-formato="brl" aria-label="Orçamento agrupado"></canvas></div>
-    <p class="vazio" hidden>Sem dados para exibir.</p>
-</article>
-
-<section class="card-grid">
-    <article class="table-card">
-        <header>
-            <h3>Orçamento por faixa de valor</h3>
-            <p>Estudos por valor total do orçamento. Poucos estudos grandes concentram quase todo o valor.</p>
-        </header>
-        <div class="table-wrapper">
-            <table class="tabela-auto">
-                <thead>
-                    <tr><th>Faixa</th><th class="n">Estudos</th><th class="n">Soma</th><th class="n">% do total</th></tr>
-                </thead>
-                <tbody>
-                    {% for f in faixas %}
-                    <tr>
-                        <td>{{ f.faixa }}</td>
-                        <td class="n">{{ f.estudos }}</td>
-                        <td class="n">{{ f.soma|brl }}</td>
-                        <td class="n">{{ f.pct_soma|pct }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+{% if patrocinio.patrocinados %}
+<section class="kpi-grid kpi-grid-moeda">
+    <article class="kpi-card accent-cyan">
+        <p class="kpi-label">Orçamento estimado (patrocinados)</p>
+        <h3>{{ patrocinio.estimado|brl }}</h3>
+        <p class="kpi-footnote">valor global estimado de {{ patrocinio.com_orcamento }} de {{ patrocinio.patrocinados }} estudos patrocinados</p>
     </article>
-    <article class="chart-card">
-        <h3>Provedor de fomento</h3>
-        <p>Quando informado no cadastro</p>
-        <div class="grafico"><canvas data-serie="provedores"></canvas></div>
+    <article class="kpi-card accent-green">
+        <p class="kpi-label">Captado</p>
+        <h3>{{ patrocinio.captado|brl }}</h3>
+        <p class="kpi-footnote">GRU + aquisições lançadas{% if patrocinio.pct_captado is not None %}: {{ patrocinio.pct_captado }}% do estimado{% endif %}</p>
+    </article>
+    <article class="kpi-card accent-orange">
+        <p class="kpi-label">A captar</p>
+        <h3>{{ patrocinio.diferenca|brl }}</h3>
+        <p class="kpi-footnote">estimado menos captado</p>
     </article>
 </section>
+{% endif %}
+
+{% include "dashboard/_grafico_dinamico.html" with chave="orcamento" %}
+
+<article class="table-card">
+    <header>
+        <h3>Orçamento por faixa de valor</h3>
+        <p>Estudos por valor total do orçamento. Poucos estudos grandes concentram quase todo o valor.</p>
+    </header>
+    <div class="table-wrapper">
+        <table class="tabela-auto">
+            <thead>
+                <tr><th>Faixa</th><th class="n">Estudos</th><th class="n">Soma</th><th class="n">% do total</th></tr>
+            </thead>
+            <tbody>
+                {% for f in faixas %}
+                <tr>
+                    <td>{{ f.faixa }}</td>
+                    <td class="n">{{ f.estudos }}</td>
+                    <td class="n">{{ f.soma|brl }}</td>
+                    <td class="n">{{ f.pct_soma|pct }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</article>
 
 <article class="table-card">
     <header><h3>Estudos com maior orçamento</h3></header>
