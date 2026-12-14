@@ -249,9 +249,12 @@ várias e têm o botão de criar.
   - Lista dos relatórios devidos (parcial, anual e final), com o vencimento
     calculado pela regra atual em `projetos/alertas.py`.
   - A equipe registra a data de entrega e uma observação.
-  - **Data de corte: 01/03/2027.** Só os relatórios que vencem a partir dela
-    geram alerta e entram em "no prazo" e "em atraso". Os anteriores aparecem
-    como "sem registro".
+  - **Data de corte: 01/03/2027, definida em Ajustes** ("Cobrar relatórios que
+    vencem a partir de", campo que já existia na main desde 06/12/2026). Só os
+    relatórios que vencem a partir dela geram alerta e contam como pendentes.
+    Os anteriores aparecem como "não cobrado".
+  - O registro de entrega é o da main (`EntregaRelatorio` por tipo e período),
+    na aba Acompanhamento e no aviso da tela de projetos.
   - O alerta deixa de ter a janela de 30 dias: fica aceso até a entrega ser
     registrada.
 - **Demandas ao centro de pesquisa.** Seleção múltipla com as 8 opções do PDF e o
@@ -303,7 +306,7 @@ Visões: ano, trimestre, bimestre e acumulado.
 | Orçamento total estimado | soma dos valores globais estimados |
 | Recursos estimados a captar / diferença | estimado × (GRU + aquisições lançadas) |
 | Pareceres entregues / pendentes | CEP |
-| Relatórios no prazo / em atraso | entregas, só a partir de 01/03/2027 |
+| Relatórios no prazo / em atraso | entregas registradas; pendentes a partir da data de corte de Ajustes |
 
 ### 5.12 Notificações
 

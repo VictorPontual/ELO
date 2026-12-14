@@ -4,7 +4,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0035_vinculo_no_pesquisador'),
+        ('projetos', '0036_vinculo_no_pesquisador'),
     ]
 
     operations = [

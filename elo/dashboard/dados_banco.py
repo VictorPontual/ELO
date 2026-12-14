@@ -5,10 +5,10 @@ import unicodedata
 from decimal import Decimal
 
 from contas.models import Pesquisador
-from projetos.models import Fomento, LancamentoFinanceiro, ProdutoCientifico, Projeto
+from projetos.models import EntregaRelatorio as Entrega, Fomento, LancamentoFinanceiro, ProdutoCientifico, Projeto
 
 from . import indicadores as ind
-from .contrato import DadosDashboard, DadosPesquisador, DadosProjeto, ItemOrcamento
+from .contrato import DadosDashboard, DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
 
 CATEGORIAS_CAPTADO = (LancamentoFinanceiro.GRU, LancamentoFinanceiro.AQUISICAO)
 
@@ -118,10 +118,6 @@ def _projeto(projeto):
         produtos_gerados=[p.tipo_id for p in projeto.produtos.all() if p.situacao == ProdutoCientifico.GERADO],
         pendencias=[[p.enviado_em.isoformat(), p.retornou_em.isoformat() if p.retornou_em else '']
                     for p in projeto.pendencias.all()],
-        entregas_relatorio=[
-            {'chave': e.chave, 'vencimento': e.vencimento.isoformat(), 'entregue_em': e.entregue_em.isoformat()}
-            for e in projeto.entregas_relatorio.all()
-        ],
         membro_hu_na_equipe=any(
             pa.pesquisador.vinculo is not None and pa.pesquisador.vinculo.conta_como_membro_hu
             for pa in participacoes),
@@ -140,7 +136,7 @@ def _projetos():
     projetos = Projeto.objects.prefetch_related(
         'classificacoes', 'hospitais_parceiros', 'unidades', 'fomentos_projeto',
         'participacao_set__pesquisador__user', 'participacao_set__pesquisador__vinculo',
-        'lancamentos', 'produtos', 'pendencias', 'entregas_relatorio',
+        'lancamentos', 'produtos', 'pendencias',
     ).select_related('metodologia').order_by('sig_id_projeto')
     return [_projeto(p) for p in projetos]
 
@@ -164,5 +160,15 @@ def _pesquisadores():
     ]
 
 
+def _entregas_relatorio():
+    return [
+        EntregaRelatorio(e.projeto_id, e.tipo, e.periodo, e.vencimento, e.data_entrega)
+        for e in Entrega.objects.order_by('projeto_id', 'vencimento')
+    ]
+
+
 def carregar():
-    return DadosDashboard(_projetos(), _itens_orcamento(), _pesquisadores())
+    return DadosDashboard(
+        projetos=_projetos(), itens_orcamento=_itens_orcamento(),
+        pesquisadores=_pesquisadores(), entregas_relatorio=_entregas_relatorio(),
+    )

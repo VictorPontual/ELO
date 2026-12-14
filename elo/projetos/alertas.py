@@ -7,18 +7,14 @@ Regras (decididas com a UGPesq):
   seres humanos (o CEP só é exigido quando há seres humanos).
 - Relatório: a contagem começa na aprovação institucional. Em cada ciclo
   (padrão 12 meses) há um relatório parcial na metade e um anual no fim,
-  enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta
-  (a data atual: uma prorrogação muda o vencimento do final).
-- A entrega é registrada na aba Acompanhamento (EntregaRelatorio). Só os
-  relatórios que vencem a partir de DATA_CORTE_RELATORIOS geram alerta e contam
-  como "no prazo" ou "em atraso"; o alerta fica aceso até a entrega ser
-  registrada. Os anteriores ao corte sem entrega aparecem como "sem registro".
+  enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.
+  O alerta fica até a UGPesq registrar a entrega (EntregaRelatorio). Só são
+  cobrados os relatórios que vencem a partir da data de corte de Ajustes, porque
+  as entregas anteriores ao registro no ELO não foram anotadas.
 """
 
 from calendar import monthrange
 from datetime import date, timedelta
-
-from django.utils import timezone
 
 from .models import ConfiguracaoAlertas
 
@@ -26,13 +22,6 @@ PARCIAL = 'Parcial'
 ANUAL = 'Anual'
 FINAL = 'Final'
 DIAS_RELATORIO_FINAL = 30  # o final vence 30 dias depois do fim da coleta
-DATA_CORTE_RELATORIOS = date(2027, 3, 1)
-
-# Situação de cada relatório previsto.
-ENTREGUE = 'entregue'
-EM_ATRASO = 'em atraso'
-SEM_REGISTRO = 'sem registro'
-A_VENCER = 'a vencer'
 
 CLASSIFICACAO_SEM_HUMANOS = 'NÃO ENVOLVE'  # "Pesquisa QUE NÃO ENVOLVE seres humanos"
 
@@ -92,53 +81,34 @@ def relatorios_previstos(aprovacao, fim_coleta, ate, ciclo_meses=12):
     return previstos
 
 
-def chave_relatorio(relatorio):
-    """Identifica um relatório previsto. O final não leva a data, que muda com a prorrogação."""
-    if relatorio['tipo'] == FINAL:
-        return 'final'
-    return f"{relatorio['tipo'].lower()}:{relatorio['prazo'].isoformat()}"
+def chave_relatorio(tipo, periodo):
+    return (tipo, periodo)
 
 
-def situacao_relatorios(projeto, ciclo_meses, hoje):
-    """Relatórios previstos até o próximo a vencer, cada um com a entrega e a situação.
-
-    Devolve [{'tipo', 'prazo', 'periodo', 'chave', 'entrega', 'situacao', 'no_prazo'}]."""
-    if not projeto.data_aprovacao_inst:
-        return []
-    entregas = {e.chave: e for e in projeto.entregas_relatorio.all()}
-    horizonte = adicionar_meses(hoje, max(1, ciclo_meses))
-    lista = []
-    for rel in relatorios_previstos(projeto.data_aprovacao_inst, projeto.fim_coleta, horizonte, ciclo_meses):
-        chave = chave_relatorio(rel)
-        entrega = entregas.get(chave)
-        if entrega:
-            situacao = ENTREGUE
-        elif rel['prazo'] > hoje:
-            situacao = A_VENCER
-        elif rel['prazo'] < DATA_CORTE_RELATORIOS:
-            situacao = SEM_REGISTRO
-        else:
-            situacao = EM_ATRASO
-        no_prazo = None
-        if entrega and entrega.vencimento >= DATA_CORTE_RELATORIOS:
-            no_prazo = entrega.entregue_em <= entrega.vencimento
-        lista.append(dict(rel, chave=chave, entrega=entrega, situacao=situacao, no_prazo=no_prazo))
-    # Mostra só o primeiro dos que ainda vão vencer.
-    primeiro_futuro = next((i for i, r in enumerate(lista) if r['situacao'] == A_VENCER), None)
-    if primeiro_futuro is not None:
-        lista = [r for i, r in enumerate(lista) if r['situacao'] != A_VENCER or i == primeiro_futuro]
-    return lista
+def entregas_do_projeto(projeto):
+    """{(tipo, período): entrega} das entregas registradas (usa o prefetch, se houver)."""
+    return {chave_relatorio(e.tipo, e.periodo): e for e in projeto.entregas_relatorio.all()}
 
 
-def relatorios_em_atraso(projeto, ciclo_meses, hoje):
-    """Relatórios vencidos a partir do corte e sem entrega, do mais antigo ao mais novo."""
-    return [r for r in situacao_relatorios(projeto, ciclo_meses, hoje) if r['situacao'] == EM_ATRASO]
+def relatorios_pendentes(projeto, ciclo_meses, hoje, cobrar_desde=None, entregas=None):
+    """Relatórios já vencidos, sem entrega registrada, com vencimento a partir de
+    `cobrar_desde`. Do mais antigo para o mais recente."""
+    if entregas is None:
+        entregas = entregas_do_projeto(projeto)
+    return [
+        r for r in relatorios_previstos(projeto.data_aprovacao_inst, projeto.fim_coleta, hoje, ciclo_meses)
+        if r['prazo'] < hoje
+        and (cobrar_desde is None or r['prazo'] >= cobrar_desde)
+        and chave_relatorio(r['tipo'], r['periodo']) not in entregas
+    ]
 
 
-def relatorio_para_cobrar(projeto, ciclo_meses, hoje):
-    """O relatório em atraso mais antigo (ou None): é o que a cobrança cita."""
-    atrasados = relatorios_em_atraso(projeto, ciclo_meses, hoje)
-    return atrasados[0] if atrasados else None
+def relatorio_cobrado(projeto, config, hoje):
+    """O relatório pendente mais antigo (o que o alerta cobra), ou None."""
+    pendentes = relatorios_pendentes(
+        projeto, config.prazo_relatorio_meses, hoje, config.relatorio_cobrar_desde
+    )
+    return pendentes[0] if pendentes else None
 
 
 def calcular_alertas(projetos, config=None, hoje=None):
@@ -150,7 +120,7 @@ def calcular_alertas(projetos, config=None, hoje=None):
     if config is None:
         config = ConfiguracaoAlertas.carregar()
     if hoje is None:
-        hoje = timezone.localdate()
+        hoje = date.today()
 
     alertas = []
     for projeto in projetos:
@@ -178,10 +148,12 @@ def calcular_alertas(projetos, config=None, hoje=None):
 
         # --- Alerta de relatório ---
         if config.relatorio_ativo and projeto.data_aprovacao_inst:
-            atrasados = relatorios_em_atraso(projeto, config.prazo_relatorio_meses, hoje)
-            if atrasados:
-                rel = atrasados[0]
-                outros = len(atrasados) - 1
+            pendentes = relatorios_pendentes(
+                projeto, config.prazo_relatorio_meses, hoje, config.relatorio_cobrar_desde
+            )
+            if pendentes:
+                rel = pendentes[0]
+                outros = len(pendentes) - 1
                 alertas.append({
                     'projeto': projeto,
                     'tipo': 'relatorio',
@@ -189,14 +161,45 @@ def calcular_alertas(projetos, config=None, hoje=None):
                     'descricao': (
                         f'Relatório {rel["tipo"].lower()} ({rel["periodo"]}) venceu em '
                         f'{rel["prazo"].strftime("%d/%m/%Y")} e não tem entrega registrada.'
-                        + (f' Há mais {outros} relatório(s) em atraso.' if outros else '')
-                        + f' Contagem a partir da aprovação institucional em '
-                        f'{projeto.data_aprovacao_inst.strftime("%d/%m/%Y")}.'
+                        + (f' Há mais {outros} relatório(s) pendente(s).' if outros else '')
                     ),
                     'data_limite': rel['prazo'],
                     'dias_atraso': (hoje - rel['prazo']).days,
+                    'relatorio': rel,
+                    'pendentes': pendentes,
                 })
 
     # Mais atrasados primeiro.
     alertas.sort(key=lambda a: a['dias_atraso'], reverse=True)
     return alertas
+
+
+def situacao_relatorios(projeto, config, hoje, horizonte_dias=180):
+    """Relatórios do projeto para a página de edição: os previstos até
+    `horizonte_dias` à frente, cada um com a situação e a entrega (se houver),
+    mais entregas registradas que não batem mais com o calendário (ex.: a data
+    de aprovação foi corrigida depois)."""
+    entregas = entregas_do_projeto(projeto)
+    previstos = relatorios_previstos(
+        projeto.data_aprovacao_inst, projeto.fim_coleta,
+        hoje + timedelta(days=horizonte_dias), config.prazo_relatorio_meses,
+    )
+    linhas = []
+    for rel in previstos:
+        entrega = entregas.pop(chave_relatorio(rel['tipo'], rel['periodo']), None)
+        if entrega:
+            situacao = 'entregue'
+        elif rel['prazo'] >= hoje:
+            situacao = 'a_vencer'
+        elif config.relatorio_cobrar_desde and rel['prazo'] < config.relatorio_cobrar_desde:
+            situacao = 'nao_cobrado'
+        else:
+            situacao = 'pendente'
+        linhas.append({**rel, 'situacao': situacao, 'entrega': entrega})
+    for entrega in entregas.values():
+        linhas.append({
+            'tipo': entrega.tipo, 'periodo': entrega.periodo, 'prazo': entrega.vencimento,
+            'situacao': 'entregue', 'entrega': entrega,
+        })
+    linhas.sort(key=lambda r: r['prazo'])
+    return linhas

@@ -18,7 +18,7 @@ from statistics import median
 from datetime import date
 
 from projetos.alertas import (
-    DATA_CORTE_RELATORIOS, FINAL, adicionar_meses, chave_relatorio, nao_envolve_humanos,
+    FINAL, adicionar_meses, nao_envolve_humanos,
     relatorios_previstos as calendario_relatorios,
 )
 
@@ -769,54 +769,32 @@ def patrocinio(projetos):
 # Relatórios (calendário da UGPesq + entregas registradas na aba Acompanhamento)
 # ---------------------------------------------------------------------------
 
-def _situacao_entregas(projetos, hoje, ciclo_meses):
-    """Relatórios que vencem a partir do corte: entregues no prazo, com atraso e em atraso."""
-    no_prazo = com_atraso = em_atraso = 0
-    for p in aprovados(projetos):
-        entregas = {e['chave']: e for e in p.entregas_relatorio}
-        for rel in calendario_relatorios(p.data_aprovacao_inst, p.fim_coleta, hoje, ciclo_meses):
-            entrega = entregas.get(chave_relatorio(rel))
-            if entrega:
-                vencimento = date.fromisoformat(entrega['vencimento'])
-                if vencimento < DATA_CORTE_RELATORIOS:
-                    continue
-                if date.fromisoformat(entrega['entregue_em']) <= vencimento:
-                    no_prazo += 1
-                else:
-                    com_atraso += 1
-            elif rel['prazo'] >= DATA_CORTE_RELATORIOS:
-                em_atraso += 1
-    entregues = no_prazo + com_atraso
-    return {
-        'no_prazo': no_prazo, 'com_atraso': com_atraso, 'em_atraso': em_atraso,
-        'pct_no_prazo': percentual(no_prazo, entregues) if entregues else None,
-        'corte': DATA_CORTE_RELATORIOS,
-    }
-
-
-def relatorios(projetos, hoje, ciclo_meses=12):
-    """Vencimentos dos relatórios parciais, anuais e finais.
+def relatorios(projetos, hoje, ciclo_meses=12, entregas=(), cobrar_desde=None):
+    """Vencimentos e entregas dos relatórios parciais, anuais e finais.
 
     A contagem começa na aprovação institucional (ver `projetos.alertas`). Os
-    relatórios com entrega registrada saem da conta. Mostra os que vencem nas
-    próximas janelas e todos os em atraso desde o corte (os mesmos do alerta)."""
+    relatórios com entrega registrada saem da lista. Pendentes são os vencidos
+    sem entrega a partir de `cobrar_desde` (a mesma regra do alerta da tela de
+    projetos); os anteriores não foram anotados no ELO e ficam de fora.
+    `entregas`: EntregaRelatorio do contrato (projeto, tipo, período e datas)."""
+    entregue = {(e.projeto_id, e.tipo, e.periodo) for e in entregas}
     ate = hoje + timedelta(days=max(JANELAS_RELATORIO))
     previstos = []
     for p in aprovados(projetos):
-        entregues = {e['chave'] for e in p.entregas_relatorio}
         for rel in calendario_relatorios(p.data_aprovacao_inst, p.fim_coleta, ate, ciclo_meses):
-            if chave_relatorio(rel) in entregues:
+            if (p.sig_id_projeto, rel['tipo'], rel['periodo']) in entregue:
                 continue
             faltam = (rel['prazo'] - hoje).days
-            if faltam >= 0 or rel['prazo'] >= DATA_CORTE_RELATORIOS:
+            if faltam >= 0 or cobrar_desde is None or rel['prazo'] >= cobrar_desde:
                 previstos.append({**rel, 'projeto': p, 'faltam': faltam})
 
     a_vencer = [r for r in previstos if r['faltam'] >= 0]
-    vencidos = [r for r in previstos if r['faltam'] < 0]
+    pendentes = [r for r in previstos if r['faltam'] < 0]
     lista = sorted(
         (r for r in previstos if r['faltam'] <= JANELA_LISTA_RELATORIO),
         key=lambda r: (r['prazo'], r['projeto'].sig_id_projeto),
     )
+    no_prazo = sum(1 for e in entregas if e.data_entrega <= e.vencimento)
     return {
         'janelas': [
             {
@@ -827,12 +805,17 @@ def relatorios(projetos, hoje, ciclo_meses=12):
             for d in JANELAS_RELATORIO
         ],
         'janela_maxima': max(JANELAS_RELATORIO),
-        'vencidos': len(vencidos),
-        'corte': DATA_CORTE_RELATORIOS,
+        'pendentes': len(pendentes),
+        'cobrar_desde': cobrar_desde,
+        'entregas': {
+            'total': len(entregas),
+            'no_prazo': no_prazo,
+            'com_atraso': len(entregas) - no_prazo,
+            'pct_no_prazo': percentual(no_prazo, len(entregas)) if entregas else None,
+        },
         'janela_lista': JANELA_LISTA_RELATORIO,
         'ciclo_meses': ciclo_meses,
-        'entregas': _situacao_entregas(projetos, hoje, ciclo_meses),
-        'grafico': _grafico_relatorios(previstos),
+        'grafico': _grafico_relatorios(previstos, cobrar_desde),
         'lista': [
             {
                 'codigo': r['projeto'].sig_id_projeto,
@@ -857,13 +840,13 @@ FAIXAS_PRAZO_RELATORIO = [  # (rótulo, dias até o vencimento, até)
 ]
 
 
-def _grafico_relatorios(previstos):
+def _grafico_relatorios(previstos, cobrar_desde=None):
     """Relatórios sem entrega por tipo ou por prazo (em atraso desde o corte e os que vencem em até 180 dias)."""
     por_prazo = Counter(_faixa(r['faltam'], [(rotulo, ate) for rotulo, ate in FAIXAS_PRAZO_RELATORIO],
                                inclusivo=True) for r in previstos)
     vazio = not previstos
-    nota = (f'Sem entrega registrada: vencem nos próximos {max(JANELAS_RELATORIO)} dias ou estão em atraso '
-            f'(vencidos a partir de {DATA_CORTE_RELATORIOS:%d/%m/%Y}).')
+    nota = (f'Sem entrega registrada: vencem nos próximos {max(JANELAS_RELATORIO)} dias ou estão em atraso'
+            + (f' (vencidos a partir de {cobrar_desde:%d/%m/%Y}).' if cobrar_desde else '.'))
     return grafico(
         [controle('agrupamento', 'Agrupar por', [('tipo', 'tipo'), ('prazo', 'prazo')], antes='por')],
         {

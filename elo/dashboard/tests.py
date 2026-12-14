@@ -8,7 +8,7 @@ from django.urls import reverse
 from projetos.models import ClassificacaoInstitucional, Projeto
 
 from . import dados_banco, indicadores as ind, retratos
-from .contrato import DadosPesquisador, DadosProjeto, ItemOrcamento
+from .contrato import DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
 from .models import Retrato
 from .templatetags.dashboard_extras import brl, dias
 
@@ -259,39 +259,34 @@ class RelatoriosTests(SimpleTestCase):
             _projeto('B', data_aprovacao_inst=date(2026, 1, 5), fim_coleta=date(2026, 10, 15)),
             # Parcial venceu em 05/10/2026 (14 dias atrás).
             _projeto('C', data_aprovacao_inst=date(2026, 4, 5)),
+            # Parcial venceu em 05/08/2026, antes da data de corte da cobrança.
+            _projeto('D', data_aprovacao_inst=date(2026, 2, 5)),
         ]
-        rel = ind.relatorios(projetos, HOJE)
-        # O parcial de C venceu antes do corte: não aparece como em atraso.
-        self.assertEqual(rel['vencidos'], 0)
+        rel = ind.relatorios(projetos, HOJE, cobrar_desde=date(2026, 9, 1))
+        self.assertEqual(rel['pendentes'], 1)
         janelas = {j['dias']: j for j in rel['janelas']}
         self.assertEqual(janelas[30]['n'], 2)
         self.assertEqual(janelas[30]['finais'], 1)
         visoes = rel['grafico']['visoes']
         prazo = dict(zip(visoes['prazo']['labels'], visoes['prazo']['values']))
-        self.assertEqual(prazo['Em atraso'], 0)
+        self.assertEqual(prazo['Em atraso'], 1)
         self.assertEqual(prazo['Vencem em até 30 d'], 2)
         self.assertEqual(sum(visoes['tipo']['values']), sum(prazo.values()))
         primeira = rel['lista'][0]
-        self.assertEqual((primeira['codigo'], primeira['tipo'], primeira['faltam']), ('A', 'Parcial', 13))
+        self.assertEqual((primeira['codigo'], primeira['tipo'], primeira['venceu_ha']), ('C', 'Parcial', 14))
+        self.assertNotIn('D', [l['codigo'] for l in rel['lista']])  # antes do corte
 
-    def test_entregas_a_partir_do_corte(self):
-        hoje = date(2027, 6, 1)
-        projetos = [
-            # Parcial de 01/03/2027 entregue antes do vencimento: no prazo, sai da lista.
-            _projeto('X', data_aprovacao_inst=date(2026, 9, 1), entregas_relatorio=[
-                {'chave': 'parcial:2027-03-01', 'vencimento': '2027-03-01', 'entregue_em': '2027-02-20'}]),
-            # Anual de 01/03/2027 sem entrega: em atraso. O parcial de 01/09/2026 é anterior ao corte.
-            _projeto('Y', data_aprovacao_inst=date(2026, 3, 1)),
-            # Parcial de 01/03/2027 entregue depois: com atraso.
-            _projeto('Z', data_aprovacao_inst=date(2025, 9, 1), entregas_relatorio=[
-                {'chave': 'parcial:2027-03-01', 'vencimento': '2027-03-01', 'entregue_em': '2027-03-10'}]),
+        # Com a entrega registrada, C deixa de ser pendente e o parcial de A, entregue
+        # antes do vencimento, sai da lista e da contagem do que vai vencer.
+        entregas = [
+            EntregaRelatorio('C', 'Parcial', '1º ciclo', date(2026, 10, 5), date(2026, 10, 10)),
+            EntregaRelatorio('A', 'Parcial', '1º ciclo', date(2026, 11, 1), date(2026, 10, 15)),
         ]
-        rel = ind.relatorios(projetos, hoje)
-        self.assertEqual(rel['vencidos'], 1)
-        e = rel['entregas']
-        self.assertEqual((e['no_prazo'], e['com_atraso'], e['em_atraso'], e['pct_no_prazo']), (1, 1, 1, 50))
-        atrasados = [(r['codigo'], r['tipo']) for r in rel['lista'] if r['venceu_ha']]
-        self.assertEqual(atrasados, [('Y', 'Anual')])
+        rel = ind.relatorios(projetos, HOJE, entregas=entregas, cobrar_desde=date(2026, 9, 1))
+        self.assertEqual(rel['pendentes'], 0)
+        self.assertEqual({j['dias']: j['n'] for j in rel['janelas']}[30], 1)
+        self.assertEqual(rel['entregas'], {'total': 2, 'no_prazo': 1, 'com_atraso': 1, 'pct_no_prazo': 50})
+        self.assertNotIn(('A', 'Parcial'), [(l['codigo'], l['tipo']) for l in rel['lista']])
 
 
 class DadosBancoTests(SimpleTestCase):

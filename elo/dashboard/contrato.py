@@ -2,7 +2,7 @@
 
 `dados_banco.py` lê o banco e devolve estes objetos; `retratos.py` os guarda e
 reabre; `indicadores.py` faz as contas. Só entram aqui dados que existem no
-cadastro. O que ainda falta (tramitação, entrega de relatórios, TCLE, TRL...)
+cadastro. O que ainda falta (tramitação, TCLE, TRL...)
 está listado em docs/PENDENCIAS_DASHBOARD.md.
 
 Campo novo deve ter valor padrão: retratos antigos, gravados antes dele,
@@ -54,7 +54,6 @@ class DadosProjeto:
     captado: Decimal = Decimal('0')  # lançamentos de GRU + aquisições
     produtos_gerados: list = field(default_factory=list)  # um tipo por produto gerado
     pendencias: list = field(default_factory=list)  # [[devolvido em, retornou em ou ''], ...] em ISO
-    entregas_relatorio: list = field(default_factory=list)  # [{'chave', 'vencimento', 'entregue_em'}] em ISO
     membro_hu_na_equipe: bool = False  # alguém da equipe tem vínculo que conta como membro do HU
 
 
@@ -74,7 +73,17 @@ class DadosPesquisador:
 
 
 @dataclass
+class EntregaRelatorio:
+    projeto_id: str
+    tipo: str  # Parcial, Anual ou Final
+    periodo: str  # "1º ciclo", "Fim da coleta"...
+    vencimento: date
+    data_entrega: date
+
+
+@dataclass
 class DadosDashboard:
     projetos: list
     itens_orcamento: list
     pesquisadores: list = field(default_factory=list)
+    entregas_relatorio: list = field(default_factory=list)

@@ -31,6 +31,13 @@ FUNCAO_LIDER = 'Pesquisador principal'
 
 def obter_lider(projeto):
     """Retorna o Pesquisador líder do projeto, ou o primeiro participante como fallback."""
+    # Lista de projetos: as participações já vieram no prefetch, sem nova consulta.
+    if 'participacao_set' in getattr(projeto, '_prefetched_objects_cache', {}):
+        participacoes = sorted(projeto.participacao_set.all(), key=lambda p: p.pk)
+        participacao = next((p for p in participacoes if p.funcao_id == FUNCAO_LIDER), None)
+        if participacao is None and participacoes:
+            participacao = participacoes[0]
+        return participacao.pesquisador if participacao else None
     participacao = (
         Participacao.objects
         .filter(projeto=projeto, funcao__nome_funcao=FUNCAO_LIDER)
@@ -124,10 +131,10 @@ def _registrar(projeto, pesquisador, canal, destino, assunto, mensagem, sucesso,
 
 def renderizar_mensagem_alerta(template, pesquisador, projeto, config):
     """Renderiza a mensagem de um alerta (CEP/relatório) com suas variáveis."""
-    from .alertas import relatorio_para_cobrar
+    from .alertas import relatorio_cobrado
 
     nome = pesquisador.user.get_full_name() or pesquisador.user.username
-    relatorio = relatorio_para_cobrar(projeto, config.prazo_relatorio_meses, timezone.localdate())
+    relatorio = relatorio_cobrado(projeto, config, timezone.localdate())
     contexto = {
         'nome': nome,
         'titulo': projeto.titulo,

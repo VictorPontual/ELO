@@ -13,13 +13,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import historico
-from .alertas import ENTREGUE, situacao_relatorios
 from .forms import (
-    DemandasForm, EntregaRelatorioForm, LancamentoForm, PendenciaForm, ProdutoForm,
+    DemandasForm, LancamentoForm, PendenciaForm, ProdutoForm,
     ProdutosEsperadosForm, RetornoPendenciaForm,
 )
 from .models import (
-    ConfiguracaoAlertas, DemandaCentro, EntregaRelatorio, LancamentoFinanceiro,
+    DemandaCentro, LancamentoFinanceiro,
     PendenciaPesquisador, ProdutoCientifico, Projeto, SubTipoPesquisa,
     SugestaoProdutoEsperado,
 )
@@ -58,7 +57,6 @@ def _subtipo_do_projeto(projeto):
 
 def contexto_acompanhamento(projeto, user):
     """Tudo o que a aba Acompanhamento e a aba Histórico mostram."""
-    config = ConfiguracaoAlertas.carregar()
     hoje = timezone.localdate()
     admin = eh_admin(user)
 
@@ -85,9 +83,6 @@ def contexto_acompanhamento(projeto, user):
                   if t['categoria'] in (LancamentoFinanceiro.GRU, LancamentoFinanceiro.AQUISICAO))
 
     return {
-        'relatorios': situacao_relatorios(projeto, config.prazo_relatorio_meses, hoje),
-        'relatorio_entregue': ENTREGUE,
-        'entrega_form': EntregaRelatorioForm(initial={'entregue_em': hoje}),
         'demandas_form': DemandasForm(initial={'demandas': projeto.demandas.all()}),
         'produtos': produtos,
         'produto_form': ProdutoForm(admin=admin, initial={'situacao': ProdutoCientifico.GERADO}),
@@ -104,58 +99,6 @@ def contexto_acompanhamento(projeto, user):
         'prorrogacoes': list(projeto.prorrogacoes.select_related('registrado_por')),
         'eventos': list(projeto.eventos.select_related('usuario')[:500]),
     }
-
-
-# --- Relatórios -------------------------------------------------------------------
-
-@login_required
-@require_POST
-def registrar_entrega_relatorio(request, projeto_id):
-    projeto = _projeto_editavel(request, projeto_id)
-    if projeto is None:
-        return redirect('lista_projetos')
-    config = ConfiguracaoAlertas.carregar()
-    previstos = {r['chave']: r for r in situacao_relatorios(projeto, config.prazo_relatorio_meses, timezone.localdate())}
-    rel = previstos.get(request.POST.get('chave', ''))
-    if rel is None:
-        messages.error(request, 'Relatório não encontrado no calendário do projeto.')
-        return _voltar(projeto)
-    if rel['entrega']:
-        messages.error(request, 'Este relatório já tem entrega registrada.')
-        return _voltar(projeto)
-    form = EntregaRelatorioForm(request.POST)
-    if not form.is_valid():
-        _erros(request, form)
-        return _voltar(projeto)
-    entrega = form.save(commit=False)
-    entrega.projeto = projeto
-    entrega.chave = rel['chave']
-    entrega.tipo = rel['tipo'].lower()
-    entrega.vencimento = rel['prazo']
-    entrega.registrado_por = request.user
-    entrega.save()
-    historico.registrar(
-        projeto, 'relatorio', usuario=request.user,
-        descricao=(f'Relatório {rel["tipo"].lower()} (vencimento {rel["prazo"]:%d/%m/%Y}) entregue em '
-                   f'{entrega.entregue_em:%d/%m/%Y}.' + (f' {entrega.observacao}' if entrega.observacao else '')))
-    messages.success(request, 'Entrega do relatório registrada.')
-    return _voltar(projeto)
-
-
-@login_required
-@require_POST
-def remover_entrega_relatorio(request, projeto_id, entrega_id):
-    projeto = _projeto_editavel(request, projeto_id)
-    if projeto is None:
-        return redirect('lista_projetos')
-    entrega = get_object_or_404(EntregaRelatorio, pk=entrega_id, projeto=projeto)
-    historico.registrar(
-        projeto, 'relatorio', usuario=request.user,
-        descricao=f'Registro de entrega do relatório {entrega.get_tipo_display().lower()} '
-                  f'(vencimento {entrega.vencimento:%d/%m/%Y}) desfeito.')
-    entrega.delete()
-    messages.success(request, 'Registro de entrega desfeito.')
-    return _voltar(projeto)
 
 
 # --- Demandas -----------------------------------------------------------------------

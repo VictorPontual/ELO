@@ -26,7 +26,7 @@ def semear(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0033_remover_fomento_unico_hub_proponente'),
+        ('projetos', '0034_remover_fomento_unico_hub_proponente'),
     ]
 
     operations = [

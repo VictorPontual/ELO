@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0030_converter_classificacao_institucional'),
+        ('projetos', '0031_converter_classificacao_institucional'),
     ]
 
     operations = [

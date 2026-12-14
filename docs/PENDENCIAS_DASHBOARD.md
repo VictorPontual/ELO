@@ -16,7 +16,7 @@ Os dados de exemplo foram retirados.
 | CEP | Só é exigido de pesquisa com seres humanos. Não há cobrança de parecer para projetos com parecer "não se aplica" nem para projetos cuja classificação é só "não envolve seres humanos". Projetos sem classificação continuam sendo cobrados, porque não dá para dispensá-los. |
 | Prazo do CEP | O alerta aparece 6 meses depois da aprovação institucional sem parecer. Esse prazo pode ser mudado em Ajustes. |
 | Relatórios | A contagem começa na aprovação institucional. Em cada ciclo de 12 meses há um relatório **parcial aos 6 meses** e um **anual aos 12**, enquanto a coleta não termina. O **final** vence 30 dias depois do fim da coleta. O ciclo pode ser mudado em Ajustes. |
-| Alerta de relatório | Só aparece para relatórios vencidos **há até 30 dias**. |
+| Alerta de relatório | Fica até a UGPesq **registrar a entrega** (no aviso da tela de projetos ou na edição do projeto). Só são cobrados relatórios que vencem a partir da data de corte definida em Ajustes, que por padrão é o dia em que a função entrou no ar, porque as entregas antigas não foram anotadas no ELO. |
 | Financeiro | Contrapartida, ressarcimento, custo para o HU e rubrica estão fora do escopo do ELO. |
 | Hospitais | Os quadros "por hospital" foram trocados por "hospitais parceiros". |
 
@@ -26,6 +26,14 @@ Os dados de exemplo foram retirados.
 - **Envolve outro HU da Rede Ebserh:** é um campo novo no cadastro, carregado da coluna da planilha de 2024–2026. São 24 projetos com "sim", 401 com "não" e 211 sem informação.
 - **Carga em banco existente:** a carga nova só completa esses dois campos quando estão vazios e não altera mais nada. Veja a seção F do RUNBOOK_DEPLOY.md.
 
+## Registro de entrega dos relatórios
+
+- A UGPesq registra a entrega de cada relatório (parcial, anual ou final) com a data em que ele chegou e uma observação opcional, como o nº do SEI. O ELO grava quem registrou e quando.
+- O registro pode ser feito no botão **Registrar entrega** do aviso, na tela de projetos, ou na seção **Relatórios** da edição do projeto. Essa seção mostra o calendário completo do projeto e permite desfazer um registro.
+- O detalhe do projeto, na tela de projetos, lista os relatórios entregues com as datas.
+- A tela Relatórios do painel mostra os vencidos sem entrega e quantas entregas foram no prazo ou com atraso.
+- Cada relatório é identificado pelo tipo e pelo ciclo. Se a data de aprovação for corrigida, a entrega continua valendo para o mesmo relatório.
+
 ## Quadros retirados do painel
 
 Esses quadros mostravam dados de exemplo porque o dado não existe nem na planilha nem no cadastro. Eles foram retirados e só voltam quando a UGPesq passar a registrar o dado. O código antigo desses quadros, com o desenho dos gráficos, está no commit `71ad196` e pode ser reaproveitado.
@@ -33,7 +41,6 @@ Esses quadros mostravam dados de exemplo porque o dado não existe nem na planil
 | Quadro | O que precisaria existir para voltar |
 |---|---|
 | Tramitação e devoluções (etapas da análise, tempo em cada unidade) | Registro de cada etapa da análise, com datas e devoluções |
-| Entrega de relatórios (entregues no prazo, atrasados) | Registro da data de entrega de cada relatório. Hoje a tela Relatórios mostra só o que **vence** |
 | TCLE | Campo sobre o TCLE no cadastro |
 | TRL e propriedade intelectual | Campos de maturidade tecnológica e de PI |
 | Centros dos multicêntricos | Lista dos centros participantes. O campo já existe no cadastro, mas está vazio |
@@ -49,7 +56,7 @@ Os quadros **vínculo da equipe**, **nível acadêmico**, **hospitais parceiros*
 Esses números foram conferidos em 06/12/2026 numa cópia local carregada com a planilha. Eles mudam com o tempo e com o que for registrado.
 
 - **Sem parecer do CEP há mais de 6 meses:** 222 projetos. 169 envolvem seres humanos e 53 não têm classificação, todos de 2022–2023. Ficam fora da cobrança 13 projetos que não envolvem humanos e 6 com parecer "não se aplica".
-- **Relatórios vencidos há até 30 dias (alerta):** 31, sendo 12 anuais, 12 finais e 7 parciais.
+- **Relatórios vencidos há até 30 dias:** 31, sendo 12 anuais, 12 finais e 7 parciais. Com o registro de entrega, o alerta passa a contar só o que vence depois da data de corte.
 - **Relatórios que vencem nos próximos 30, 90 e 180 dias:** 38, 111 e 161.
 
 ## Perguntas para o cliente

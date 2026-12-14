@@ -266,84 +266,85 @@ UNIDADES_ORGANIZACIONAIS_INICIAIS = [
 ]
 
 
+def _garantir_valores(modelo, campo, nomes, **extra):
+    """Cria os valores padrão que faltam, numa consulta só. Nunca apaga: valores
+    vindos da carga da planilha ou criados pela equipe continuam valendo (apagar
+    uma unidade, por exemplo, levava junto os vínculos dela com os projetos)."""
+    existentes = set(modelo.objects.filter(**{f'{campo}__in': nomes}).values_list(campo, flat=True))
+    faltam = [nome for nome in dict.fromkeys(nomes) if nome not in existentes]
+    if faltam:
+        modelo.objects.bulk_create([modelo(**{campo: nome}, **extra) for nome in faltam], ignore_conflicts=True)
+
+
 def _garantir_tipos_pesquisa_iniciais():
-    """Classificações institucionais (lista fixa) e o detalhamento padrão de cada uma.
-    O detalhamento é aditivo: opções criadas pelos usuários ficam."""
+    """Classificações institucionais e o detalhamento padrão de cada uma. Aditivo:
+    as classificações antigas foram convertidas pela migração 0031."""
+    _garantir_valores(TipoPesquisa, 'nome_tipo', regras_classificacao.CLASSIFICACOES)
     for nome in regras_classificacao.CLASSIFICACOES:
-        tipo, _ = TipoPesquisa.objects.get_or_create(nome_tipo=nome)
-        for detalhe in regras_classificacao.DETALHAMENTOS[nome]:
-            SubTipoPesquisa.objects.get_or_create(nome_sub_tipo=detalhe, tipo=tipo)
-    TipoPesquisa.objects.exclude(nome_tipo__in=regras_classificacao.CLASSIFICACOES).delete()
+        detalhes = regras_classificacao.DETALHAMENTOS[nome]
+        existentes = set(SubTipoPesquisa.objects.filter(tipo_id=nome, nome_sub_tipo__in=detalhes)
+                         .values_list('nome_sub_tipo', flat=True))
+        for detalhe in detalhes:
+            if detalhe not in existentes:
+                SubTipoPesquisa.objects.get_or_create(nome_sub_tipo=detalhe, tipo_id=nome)
 
 
 def _garantir_listas_metodologia():
-    # Aditivo: nunca remove opções criadas pelos usuários.
     for modelo, nomes in (
         (DesenhoEstudo, DESENHOS_ESTUDO_INICIAIS),
         (IntervencaoTestada, INTERVENCOES_INICIAIS),
         (TecnicaColeta, TECNICAS_COLETA_INICIAIS),
         (FonteDados, FONTES_DADOS_FIXAS),
     ):
-        for nome in nomes:
-            modelo.objects.get_or_create(nome=nome)
+        _garantir_valores(modelo, 'nome', nomes)
 
 
 def _garantir_listas_patrocinio():
-    for nome in TIPOS_INSTRUMENTO_INICIAIS:
-        TipoInstrumento.objects.get_or_create(nome=nome)
-    for nome in FUNDACOES_INICIAIS:
-        FundacaoInterveniente.objects.get_or_create(nome=nome)
+    _garantir_valores(TipoInstrumento, 'nome', TIPOS_INSTRUMENTO_INICIAIS)
+    _garantir_valores(FundacaoInterveniente, 'nome', FUNDACOES_INICIAIS)
 
 
 def _garantir_hospitais_rede():
-    for sigla, nome in hospitais_rede.HOSPITAIS:
-        HospitalHubBrasil.objects.get_or_create(nome_hospital=hospitais_rede.rotulo(sigla, nome))
+    _garantir_valores(HospitalHubBrasil, 'nome_hospital',
+                      [hospitais_rede.rotulo(sigla, nome) for sigla, nome in hospitais_rede.HOSPITAIS])
 
 
 def _garantir_linhas_pesquisa_iniciais():
-    for nome in LINHAS_PESQUISA_INICIAIS:
-        LinhaPesquisa.objects.get_or_create(nome_linha=nome)
+    _garantir_valores(LinhaPesquisa, 'nome_linha', LINHAS_PESQUISA_INICIAIS)
 
 
 def _garantir_classificacoes_fixas():
-    for nome in CLASSIFICACOES_INSTITUCIONAIS_FIXAS:
-        ClassificacaoInstitucional.objects.get_or_create(nome_classificacao=nome)
+    _garantir_valores(ClassificacaoInstitucional, 'nome_classificacao', CLASSIFICACOES_INSTITUCIONAIS_FIXAS)
 
 
 def _garantir_especialidades_iniciais():
-    for nome in ESPECIALIDADES_PROPONENTE_INICIAIS:
-        EspecialidadeProponente.objects.get_or_create(nome_especialidade=nome)
-    EspecialidadeProponente.objects.exclude(nome_especialidade__in=ESPECIALIDADES_PROPONENTE_INICIAIS).delete()
+    _garantir_valores(EspecialidadeProponente, 'nome_especialidade', ESPECIALIDADES_PROPONENTE_INICIAIS)
 
 
 def _garantir_instituicoes_iniciais():
-    for nome in INSTITUICOES_PROPONENTE_INICIAIS:
-        InstituicaoProponente.objects.get_or_create(nome_instituicao=nome)
-    InstituicaoProponente.objects.exclude(nome_instituicao__in=INSTITUICOES_PROPONENTE_INICIAIS).delete()
+    _garantir_valores(InstituicaoProponente, 'nome_instituicao', INSTITUICOES_PROPONENTE_INICIAIS)
 
 
 def _garantir_unidades_iniciais():
-    for nome in UNIDADES_ORGANIZACIONAIS_INICIAIS:
-        Unidade.objects.get_or_create(nome_unidade=nome)
-    Unidade.objects.exclude(nome_unidade__in=UNIDADES_ORGANIZACIONAIS_INICIAIS).delete()
+    _garantir_valores(Unidade, 'nome_unidade', UNIDADES_ORGANIZACIONAIS_INICIAIS)
 
 
 def _garantir_funcoes_participacao_iniciais():
-    for nome in FUNCOES_PARTICIPACAO_INICIAIS:
-        FuncaoPesquisador.objects.get_or_create(nome_funcao=nome)
-    FuncaoPesquisador.objects.exclude(nome_funcao__in=FUNCOES_PARTICIPACAO_INICIAIS).delete()
+    _garantir_valores(FuncaoPesquisador, 'nome_funcao', FUNCOES_PARTICIPACAO_INICIAIS)
 
 
 def _garantir_vinculos_iniciais():
     """Cria os vínculos da Proposta ELO que faltarem (não muda a marcação dos existentes)."""
-    for nome, membro in VINCULOS_INICIAIS:
-        VinculoPesquisador.objects.get_or_create(nome_vinculo=nome, defaults={'conta_como_membro_hu': membro})
+    existentes = set(VinculoPesquisador.objects.values_list('nome_vinculo', flat=True))
+    VinculoPesquisador.objects.bulk_create(
+        [VinculoPesquisador(nome_vinculo=nome, conta_como_membro_hu=membro)
+         for nome, membro in VINCULOS_INICIAIS if nome not in existentes],
+        ignore_conflicts=True,
+    )
 
 
 def _garantir_provedores_fomento_iniciais():
-    # Aditivo: nunca remove opções criadas pelos usuários.
-    for nome in PROVEDORES_FOMENTO_INICIAIS:
-        ProvedorFomento.objects.get_or_create(nome_provedor=nome)
+    _garantir_valores(ProvedorFomento, 'nome_provedor', PROVEDORES_FOMENTO_INICIAIS)
 
 
 def _rotulo_pesquisador(pesquisador):
@@ -1068,8 +1069,8 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
         model = ConfiguracaoAlertas
         fields = [
             'cep_ativo', 'prazo_cep_meses', 'assunto_cep', 'mensagem_cep',
-            'relatorio_ativo', 'prazo_relatorio_meses', 'assunto_relatorio', 'mensagem_relatorio',
-            'email_nis',
+            'relatorio_ativo', 'prazo_relatorio_meses', 'relatorio_cobrar_desde',
+            'assunto_relatorio', 'mensagem_relatorio', 'email_nis',
         ]
         widgets = {
             'cep_ativo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -1078,6 +1079,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'mensagem_cep': forms.Textarea(attrs={'class': 'form-control', 'rows': 8}),
             'relatorio_ativo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'prazo_relatorio_meses': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
+            'relatorio_cobrar_desde': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
             'assunto_relatorio': forms.TextInput(attrs={'class': 'form-control'}),
             'mensagem_relatorio': forms.Textarea(attrs={'class': 'form-control', 'rows': 8}),
             'email_nis': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'nis@exemplo.gov.br'}),
@@ -1089,6 +1091,7 @@ class ConfiguracaoAlertasForm(forms.ModelForm):
             'mensagem_cep': 'Mensagem do alerta de CEP',
             'relatorio_ativo': 'Ativar alerta de relatório',
             'prazo_relatorio_meses': 'Ciclo dos relatórios (meses após a aprovação institucional)',
+            'relatorio_cobrar_desde': 'Cobrar relatórios que vencem a partir de',
             'assunto_relatorio': 'Assunto do e-mail (relatório)',
             'mensagem_relatorio': 'Mensagem do alerta de relatório',
             'email_nis': 'E-mail do Núcleo de Inovação (UGITS/NIS)',
@@ -1119,7 +1122,7 @@ from datetime import date as _date  # noqa: E402
 
 from . import acompanhamento as listas_acompanhamento  # noqa: E402
 from .models import (  # noqa: E402
-    DemandaCentro, EntregaRelatorio, LancamentoFinanceiro, PendenciaPesquisador,
+    DemandaCentro, LancamentoFinanceiro, PendenciaPesquisador,
     ProdutoCientifico, TipoProduto,
 )
 
@@ -1131,22 +1134,6 @@ def _garantir_listas_acompanhamento():
         DemandaCentro.objects.get_or_create(nome=nome)
     for nome in listas_acompanhamento.TIPOS_PRODUTO_INICIAIS:
         TipoProduto.objects.get_or_create(nome=nome)
-
-
-class EntregaRelatorioForm(forms.ModelForm):
-    class Meta:
-        model = EntregaRelatorio
-        fields = ['entregue_em', 'observacao']
-        widgets = {
-            'entregue_em': forms.DateInput(attrs=_DATA_HOJE, format='%Y-%m-%d'),
-            'observacao': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Observação (opcional)'}),
-        }
-
-    def clean_entregue_em(self):
-        data = self.cleaned_data['entregue_em']
-        if data > timezone.localdate():
-            raise forms.ValidationError('A entrega não pode estar no futuro.')
-        return data
 
 
 class DemandasForm(forms.Form):

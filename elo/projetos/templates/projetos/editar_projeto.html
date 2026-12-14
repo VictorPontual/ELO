@@ -213,6 +213,7 @@
         </div>
     </div>
 
+
     <!-- Modal para criar nova unidade -->
     <div id="modalCriarUnidade" class="modal">
         <div class="modal-content">
@@ -418,10 +419,13 @@
         });
 
         // Abre a aba indicada pela âncora da URL (ex.: #aba-avisos)
+        // ou a aba que contém o elemento da âncora (ex.: #relatorios).
         if (window.location.hash) {
-            const alvo = window.location.hash.substring(1);
-            if (document.getElementById(alvo)) {
-                ativar(alvo);
+            const el = document.getElementById(window.location.hash.substring(1));
+            const aba = el && (el.classList.contains('tab-pane') ? el : el.closest('.tab-pane'));
+            if (aba) {
+                ativar(aba.id);
+                if (aba !== el) el.scrollIntoView();
             }
         }
     })();

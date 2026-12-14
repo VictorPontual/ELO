@@ -34,7 +34,7 @@ def converter(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0029_proposta_metodologia_apelido'),
+        ('projetos', '0030_proposta_metodologia_apelido'),
     ]
 
     operations = [

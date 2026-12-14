@@ -1,11 +1,16 @@
+from datetime import date
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from .models import FundacaoInterveniente, OrganizacaoIntermediadora, TipoInstrumento, DesenhoEstudo, IntervencaoTestada, TecnicaColeta, DelineamentoMetodologico, Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso
+from .models import FundacaoInterveniente, OrganizacaoIntermediadora, TipoInstrumento, DesenhoEstudo, IntervencaoTestada, TecnicaColeta, DelineamentoMetodologico, Projeto, Participacao, Unidade, ClassificacaoInstitucional, TipoPesquisa, SubTipoPesquisa, LinhaPesquisa, EspecialidadeProponente, InstituicaoProponente, HospitalHubBrasil, Envolve, ParceriaHospital, VinculoPesquisador, FuncaoPesquisador, ConfiguracaoAviso, AvisoEnviado, ProvedorFomento, ConfiguracaoAlertas, TipoAviso, EntregaRelatorio
 from .notificacoes import enviar_aviso_nis, notificar_nis_se_preciso, obter_lider, FUNCAO_LIDER
+from .alertas import situacao_relatorios
 from contas.models import Pesquisador
 from . import historico
 from django.db.models import Exists, OuterRef
@@ -337,7 +342,7 @@ def criar_funcao_ajax(request):
 def lista_projetos(request):
     # Se o usuário for admin/staff, mostra todos os projetos
     if request.user.is_staff or request.user.is_superuser:
-        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte', 'entregas_relatorio').annotate(
+        projetos = Projeto.objects.select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'participacao_set__funcao', 'classificacoes', 'fomentos_projeto__fonte', 'entregas_relatorio').annotate(
             tem_prorrogacao=Exists(ProrrogacaoColeta.objects.filter(projeto=OuterRef('pk'))),
             pendencia_aberta=Exists(PendenciaPesquisador.objects.filter(projeto=OuterRef('pk'), retornou_em__isnull=True))).all()
     else:
@@ -346,7 +351,7 @@ def lista_projetos(request):
             pesquisador = Pesquisador.objects.get(user=request.user)
             projetos = Projeto.objects.filter(
                 participacao__pesquisador=pesquisador
-            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'classificacoes', 'fomentos_projeto__fonte', 'entregas_relatorio').annotate(
+            ).select_related('metodologia').prefetch_related('participacao_set__pesquisador__user', 'participacao_set__funcao', 'classificacoes', 'fomentos_projeto__fonte', 'entregas_relatorio').annotate(
             tem_prorrogacao=Exists(ProrrogacaoColeta.objects.filter(projeto=OuterRef('pk'))),
             pendencia_aberta=Exists(PendenciaPesquisador.objects.filter(projeto=OuterRef('pk'), retornou_em__isnull=True))).distinct()
         except Pesquisador.DoesNotExist:
@@ -405,6 +410,7 @@ def lista_projetos(request):
         'alertas': alertas,
         'alertas_cep': alertas_cep,
         'alertas_relatorio': alertas_relatorio,
+        'hoje': timezone.localdate(),
     })
 
 
@@ -547,11 +553,83 @@ def editar_projeto(request, projeto_id):
         'avisos_enviados': avisos_enviados,
         'lider_aviso': lider,
         'pendencia_aberta': next((p for p in projeto.pendencias.all() if p.aberta), None),
+        'relatorios': situacao_relatorios(projeto, ConfiguracaoAlertas.carregar(), timezone.localdate()),
+        'hoje': timezone.localdate(),
     }
     from .views_acompanhamento import contexto_acompanhamento
     context.update(contexto_acompanhamento(projeto, request.user))
 
     return render(request, 'projetos/editar_projeto.html', context)
+
+
+def _voltar(request, projeto):
+    destino = request.POST.get('next') or ''
+    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        destino = reverse('editar_projeto', args=[projeto.sig_id_projeto])
+    return redirect(destino)
+
+
+@login_required
+@require_POST
+def registrar_entrega_relatorio(request, projeto_id):
+    """Registra (ou corrige) a entrega de um relatório previsto do projeto."""
+    if not (request.user.is_staff or request.user.is_superuser):
+        messages.error(request, 'Você não tem permissão para registrar entregas.')
+        return redirect('lista_projetos')
+    projeto = get_object_or_404(Projeto, sig_id_projeto=projeto_id)
+
+    tipo = request.POST.get('tipo', '')
+    periodo = (request.POST.get('periodo') or '').strip()
+    try:
+        vencimento = date.fromisoformat(request.POST.get('vencimento', ''))
+        data_entrega = date.fromisoformat(request.POST.get('data_entrega', ''))
+    except ValueError:
+        messages.error(request, 'Informe a data de entrega do relatório.')
+        return _voltar(request, projeto)
+    if tipo not in dict(EntregaRelatorio.TIPO_CHOICES) or not periodo:
+        messages.error(request, 'Relatório inválido.')
+        return _voltar(request, projeto)
+    if data_entrega > timezone.localdate():
+        messages.error(request, 'A data de entrega não pode estar no futuro.')
+        return _voltar(request, projeto)
+
+    entrega, criada = EntregaRelatorio.objects.update_or_create(
+        projeto=projeto, tipo=tipo, periodo=periodo,
+        defaults={
+            'vencimento': vencimento,
+            'data_entrega': data_entrega,
+            'observacao': (request.POST.get('observacao') or '').strip()[:255],
+            'registrado_por': request.user,
+        },
+    )
+    historico.registrar(
+        projeto, 'relatorio', usuario=request.user,
+        descricao=(f'Entrega do relatório {tipo.lower()} ({periodo}, vencimento {vencimento:%d/%m/%Y}) '
+                   f'{"registrada" if criada else "corrigida"}: {data_entrega:%d/%m/%Y}.'
+                   + (f' {entrega.observacao}' if entrega.observacao else '')))
+    messages.success(
+        request,
+        f'Entrega do relatório {tipo.lower()} ({periodo}) de {projeto.sig_id_projeto} registrada '
+        f'em {data_entrega:%d/%m/%Y}.',
+    )
+    return _voltar(request, projeto)
+
+
+@login_required
+@require_POST
+def remover_entrega_relatorio(request, projeto_id, entrega_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        messages.error(request, 'Você não tem permissão para remover entregas.')
+        return redirect('lista_projetos')
+    projeto = get_object_or_404(Projeto, sig_id_projeto=projeto_id)
+    entrega = get_object_or_404(EntregaRelatorio, pk=entrega_id, projeto=projeto)
+    historico.registrar(
+        projeto, 'relatorio', usuario=request.user,
+        descricao=f'Registro de entrega do relatório {entrega.tipo.lower()} ({entrega.periodo}) removido.')
+    entrega.delete()
+    messages.success(request, f'Registro de entrega do relatório {entrega.tipo.lower()} ({entrega.periodo}) removido.')
+    return _voltar(request, projeto)
 
 
 @login_required

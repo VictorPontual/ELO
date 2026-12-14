@@ -15,7 +15,7 @@ def semear(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0037_proposta_acompanhamento'),
+        ('projetos', '0038_proposta_acompanhamento'),
     ]
 
     operations = [

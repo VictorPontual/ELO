@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0036_remover_vinculo_da_participacao'),
+        ('projetos', '0037_remover_vinculo_da_participacao'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
@@ -131,26 +131,6 @@ class Migration(migrations.Migration):
                 'verbose_name': 'Produto Científico',
                 'verbose_name_plural': 'Produtos Científicos',
                 'ordering': ['situacao', 'tipo_id', 'id'],
-            },
-        ),
-        migrations.CreateModel(
-            name='EntregaRelatorio',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('chave', models.CharField(max_length=30)),
-                ('tipo', models.CharField(choices=[('parcial', 'Parcial'), ('anual', 'Anual'), ('final', 'Final')], max_length=10)),
-                ('vencimento', models.DateField(verbose_name='Vencimento')),
-                ('entregue_em', models.DateField(verbose_name='Entregue em')),
-                ('observacao', models.TextField(blank=True, default='', verbose_name='Observação')),
-                ('registrado_em', models.DateTimeField(auto_now_add=True)),
-                ('projeto', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='entregas_relatorio', to='projetos.projeto')),
-                ('registrado_por', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
-            ],
-            options={
-                'verbose_name': 'Entrega de Relatório',
-                'verbose_name_plural': 'Entregas de Relatório',
-                'ordering': ['vencimento'],
-                'unique_together': {('projeto', 'chave')},
             },
         ),
         migrations.CreateModel(

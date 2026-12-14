@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('contas', '0024_seed_acessos_existentes'),
-        ('projetos', '0034_vinculo_membro_hu'),
+        ('projetos', '0035_vinculo_membro_hu'),
     ]
 
     operations = [

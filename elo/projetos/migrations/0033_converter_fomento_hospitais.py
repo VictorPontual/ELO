@@ -42,7 +42,7 @@ def converter_fomentos(apps, schema_editor):
     sem_tipo = (Projeto.objects.filter(tipo_fomento__isnull=True) | Projeto.objects.filter(tipo_fomento=''))
     sem_tipo = sem_tipo.exclude(provedor_fomento__isnull=True).exclude(provedor_fomento='').count()
     if sem_tipo:
-        print(f'\n  [0032] {sem_tipo} projeto(s) tinham fonte de fomento sem tipo; a fonte não foi levada.')
+        print(f'\n  [0033] {sem_tipo} projeto(s) tinham fonte de fomento sem tipo; a fonte não foi levada.')
 
 
 def semear_listas(apps, schema_editor):
@@ -72,7 +72,7 @@ def converter_hospitais(apps, schema_editor):
                 Parceria.objects.create(hospital=destino, projeto_id=parceria.projeto_id)
         antigo.delete()
     if nao_casados:
-        print(f'\n  [0032] Hospitais mantidos como estavam (sem correspondência clara): {sorted(nao_casados)}')
+        print(f'\n  [0033] Hospitais mantidos como estavam (sem correspondência clara): {sorted(nao_casados)}')
 
 
 def contar_divergencias_hub(apps, schema_editor):
@@ -82,7 +82,7 @@ def contar_divergencias_hub(apps, schema_editor):
         if bool(p.HUB_proponente) != _hub(p.instituicao_proponente)
     )
     if divergentes:
-        print(f'\n  [0032] {divergentes} projeto(s) com "HUB proponente" diferente da instituição proponente; '
+        print(f'\n  [0033] {divergentes} projeto(s) com "HUB proponente" diferente da instituição proponente; '
               'passa a valer a instituição.')
 
 
@@ -110,7 +110,7 @@ def desfazer(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0031_proposta_patrocinio_nis'),
+        ('projetos', '0032_proposta_patrocinio_nis'),
     ]
 
     operations = [

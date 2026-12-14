@@ -32,7 +32,7 @@ def copiar(apps, schema_editor):
     if not Pesquisador.objects.filter(vinculo_id=NAO_INFORMADO).exists():
         Vinculo.objects.filter(pk=NAO_INFORMADO).delete()
     if escolhido:
-        print(f'\n  [0035] {len(escolhido)} pesquisador(es) receberam o vínculo da participação mais recente.')
+        print(f'\n  [0036] {len(escolhido)} pesquisador(es) receberam o vínculo da participação mais recente.')
 
 
 def desfazer(apps, schema_editor):
@@ -46,7 +46,7 @@ def desfazer(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projetos', '0034_vinculo_membro_hu'),
+        ('projetos', '0035_vinculo_membro_hu'),
         ('contas', '0025_pesquisador_vinculo_orcid'),
     ]
 
