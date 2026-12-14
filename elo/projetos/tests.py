@@ -77,3 +77,97 @@ class AlertasTests(TestCase):
                             if a['tipo'] == 'relatorio')
         self.assertEqual(alerta_final['titulo'], 'Relatório final pendente')
         self.assertEqual(alerta_final['data_limite'], date(2026, 10, 10))
+
+
+class FormulariosProjetoTests(TestCase):
+    """Fixam o comportamento dos formulários de cadastro e edição de projeto."""
+
+    def _dados(self, **extra):
+        from .models import (
+            EspecialidadeProponente, InstituicaoProponente, LinhaPesquisa,
+            ProvedorFomento, SubTipoPesquisa, TipoPesquisa,
+        )
+        tipo = TipoPesquisa.objects.get_or_create(nome_tipo='outros')[0]
+        sub = SubTipoPesquisa.objects.get_or_create(nome_sub_tipo='Sub X', tipo=tipo)[0]
+        linha = LinhaPesquisa.objects.get_or_create(nome_linha='Cardiologia')[0]
+        esp = EspecialidadeProponente.objects.get_or_create(nome_especialidade='Cardiologia')[0]
+        inst = InstituicaoProponente.objects.get_or_create(nome_instituicao='HUB/EBSERH')[0]
+        prov = ProvedorFomento.objects.get_or_create(nome_provedor='CNPq')[0]
+        classif = ClassificacaoInstitucional.objects.get_or_create(nome_classificacao=COM_HUMANOS)[0]
+        dados = {
+            'sig_id_projeto': 'F1', 'titulo': 'Projeto F1',
+            'tipo_pesq': tipo.pk, 'sub_tipo_pesq': sub.pk, 'linhas_pesq': linha.pk,
+            'especialidade_proponente': esp.pk, 'instituicao_proponente': inst.pk,
+            'provedor_fomento': prov.pk, 'classificacao': classif.pk,
+            'tipo_fomento': 'PRIVADO NACIONAL', 'formalizacao_instrumento': 'on',
+            'desenvolvimento_tecnologico': 'nao', 'parecer_cep': '', 'papel_HUB_multi': '',
+            'envolve_outro_hu': 'unknown',
+        }
+        dados.update(extra)
+        return dados
+
+    def _conferir(self, projeto):
+        self.assertEqual(projeto.tipo_pesq, 'outros')
+        self.assertEqual(projeto.sub_tipo_pesq, 'Sub X')
+        self.assertEqual(projeto.linhas_pesq, 'Cardiologia')
+        self.assertEqual(projeto.especialidade_proponente, 'Cardiologia')
+        self.assertEqual(projeto.instituicao_proponente, 'HUB/EBSERH')
+        self.assertEqual(projeto.provedor_fomento, 'CNPq')
+        self.assertTrue(projeto.formalizacao_instrumento)
+        self.assertEqual([c.pk for c in projeto.classificacoes.all()], [COM_HUMANOS])
+
+    def test_cadastro_grava_os_campos_de_lista_como_texto(self):
+        from .forms import ProjetoForm
+        form = ProjetoForm(data=self._dados())
+        self.assertTrue(form.is_valid(), form.errors)
+        self._conferir(form.save())
+
+    def test_edicao_preserva_e_grava_os_mesmos_campos(self):
+        from .forms import ProjetoEditForm, ProjetoForm
+        projeto = ProjetoForm(data=self._dados()).save()
+        dados = self._dados(titulo='Novo título')
+        dados.pop('sig_id_projeto')
+        form = ProjetoEditForm(data=dados, instance=projeto)
+        self.assertTrue(form.is_valid(), form.errors)
+        projeto = form.save()
+        projeto.refresh_from_db()
+        self.assertEqual(projeto.titulo, 'Novo título')
+        self._conferir(projeto)
+
+    def test_edicao_mostra_a_linha_de_pesquisa_atual(self):
+        from .forms import ProjetoEditForm, ProjetoForm
+        projeto = ProjetoForm(data=self._dados()).save()
+        html = str(ProjetoEditForm(instance=projeto)['linhas_pesq'])
+        self.assertIn('Cardiologia', html)
+
+    def test_fomento_sem_formalizacao_e_recusado(self):
+        from .forms import ProjetoForm
+        dados = self._dados()
+        dados.pop('formalizacao_instrumento')
+        form = ProjetoForm(data=dados)
+        self.assertFalse(form.is_valid())
+        self.assertIn('formalizacao_instrumento', form.errors)
+
+
+class TelasProjetoTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.admin = User.objects.create_superuser('admin', 'admin@exemplo.org', 'x')
+        self.client.force_login(self.admin)
+
+    def test_cadastro_e_edicao_abrem_e_edicao_mantem_a_linha(self):
+        from django.urls import reverse
+        self.assertEqual(self.client.get(reverse('cadastro_projeto')).status_code, 200)
+        projeto = Projeto.objects.create(
+            sig_id_projeto='T1', titulo='Tela', linhas_pesq='Cardiologia')
+        url = reverse('editar_projeto', args=['T1'])
+        resposta = self.client.get(url)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'value="Cardiologia" selected')
+        self.client.post(url, {
+            'titulo': 'Tela editada', 'linhas_pesq': 'Cardiologia',
+            'envolve_outro_hu': 'unknown',
+        })
+        projeto.refresh_from_db()
+        self.assertEqual(projeto.titulo, 'Tela editada')
+        self.assertEqual(projeto.linhas_pesq, 'Cardiologia')
