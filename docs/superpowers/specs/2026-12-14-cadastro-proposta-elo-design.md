@@ -86,8 +86,8 @@ Princípios da proposta que guiam as decisões abaixo:
     a se chamar **Tipo de pesquisa**.
   - Na tela muda só o rótulo. Renomear os modelos e campos no código fica a
     critério do construtor, desde que a migration preserve os dados.
-- **Tipo de pesquisa** (seres humanos). Mantém as 3 opções e a seleção múltipla
-  atuais:
+- **Tipo de pesquisa** (seres humanos). Mantém as 3 opções atuais e aceita
+  **uma opção só**, como o formulário já funciona hoje:
   - Pesquisa com seres humanos SEM intervenção;
   - Pesquisa com seres humanos COM intervenção;
   - Pesquisa QUE NÃO ENVOLVE seres humanos.
