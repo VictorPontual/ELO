@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body{% block body_class %}{% endblock %}>
+    {% block cabecalho %}
     <header>
         <nav>
             <div class="logo">
@@ -51,6 +52,7 @@
             </ul>
         </nav>
     </header>
+    {% endblock %}
 
     <main>
         <div class="container">
@@ -59,9 +61,11 @@
         </div>
     </main>
 
+    {% block rodape %}
     <footer>
         <p>&copy; 2026 ELO - Sistema de Gerenciamento de Projetos</p>
     </footer>
+    {% endblock %}
 
     <script src="{% static 'js/base.js' %}"></script>
     {% block extra_js %}{% endblock %}

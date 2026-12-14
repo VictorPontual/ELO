@@ -17,6 +17,11 @@ from . import acesso
 
 
 class AdminOnlyAuthenticationForm(AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'invalid_login': 'Usuário ou senha incorretos. A senha diferencia maiúsculas de minúsculas.',
+    }
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if not (user.is_staff or user.is_superuser):
