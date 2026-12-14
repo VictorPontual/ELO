@@ -1,7 +1,6 @@
-from datetime import date
-
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from django.utils import timezone
 
 from projetos.models import ConfiguracaoAlertas
 
@@ -22,7 +21,7 @@ def _safe_int(value, fallback):
 def _retrato(request):
     """Dados, o "hoje" das contas e o contexto do seletor de retratos."""
     dados, retrato, atual = retratos.carregar(_safe_int(request.GET.get('retrato'), None))
-    hoje = date.today() if atual else retrato.criado_em_brasilia.date()
+    hoje = timezone.localdate() if atual else retrato.criado_em_brasilia.date()
     return dados, hoje, {
         'retrato': retrato,
         'retrato_atual': atual,

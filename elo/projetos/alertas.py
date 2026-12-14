@@ -18,6 +18,8 @@ Regras (decididas com a UGPesq):
 from calendar import monthrange
 from datetime import date, timedelta
 
+from django.utils import timezone
+
 from .models import ConfiguracaoAlertas
 
 PARCIAL = 'Parcial'
@@ -148,7 +150,7 @@ def calcular_alertas(projetos, config=None, hoje=None):
     if config is None:
         config = ConfiguracaoAlertas.carregar()
     if hoje is None:
-        hoje = date.today()
+        hoje = timezone.localdate()
 
     alertas = []
     for projeto in projetos:

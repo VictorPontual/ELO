@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from contas.models import Pesquisador
 
 # Nomes no banco x rótulos na tela (Proposta ELO, 14/12/2026). Os nomes antigos
@@ -813,8 +814,7 @@ class PendenciaPesquisador(models.Model):
     @property
     def dias(self):
         """Dias parado esperando o pesquisador (até hoje, se ainda aberta)."""
-        from datetime import date
-        return ((self.retornou_em or date.today()) - self.enviado_em).days
+        return ((self.retornou_em or timezone.localdate()) - self.enviado_em).days
 
 
 class ProrrogacaoColeta(models.Model):

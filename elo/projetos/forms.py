@@ -1,5 +1,6 @@
 """Formulários e listas de domínio do cadastro de projetos."""
 from django import forms
+from django.utils import timezone
 
 from . import classificacao as regras_classificacao
 from .models import (
@@ -1143,7 +1144,7 @@ class EntregaRelatorioForm(forms.ModelForm):
 
     def clean_entregue_em(self):
         data = self.cleaned_data['entregue_em']
-        if data > _date.today():
+        if data > timezone.localdate():
             raise forms.ValidationError('A entrega não pode estar no futuro.')
         return data
 

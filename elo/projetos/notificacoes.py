@@ -12,13 +12,13 @@ WhatsApp basta reescrever `enviar_whatsapp`.
 """
 
 import logging
-from datetime import date
 from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import urlopen
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.utils import timezone
 
 from .models import AvisoEnviado, ConfiguracaoAviso, Participacao
 
@@ -127,7 +127,7 @@ def renderizar_mensagem_alerta(template, pesquisador, projeto, config):
     from .alertas import relatorio_para_cobrar
 
     nome = pesquisador.user.get_full_name() or pesquisador.user.username
-    relatorio = relatorio_para_cobrar(projeto, config.prazo_relatorio_meses, date.today())
+    relatorio = relatorio_para_cobrar(projeto, config.prazo_relatorio_meses, timezone.localdate())
     contexto = {
         'nome': nome,
         'titulo': projeto.titulo,

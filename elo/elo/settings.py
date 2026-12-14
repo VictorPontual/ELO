@@ -309,7 +309,7 @@ if AUTH_LDAP_SERVER_URI:
 
 LANGUAGE_CODE = 'pt-br'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 

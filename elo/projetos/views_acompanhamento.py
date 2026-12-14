@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import historico
@@ -58,7 +59,7 @@ def _subtipo_do_projeto(projeto):
 def contexto_acompanhamento(projeto, user):
     """Tudo o que a aba Acompanhamento e a aba Histórico mostram."""
     config = ConfiguracaoAlertas.carregar()
-    hoje = date.today()
+    hoje = timezone.localdate()
     admin = eh_admin(user)
 
     produtos = list(projeto.produtos.select_related('tipo'))
@@ -114,7 +115,7 @@ def registrar_entrega_relatorio(request, projeto_id):
     if projeto is None:
         return redirect('lista_projetos')
     config = ConfiguracaoAlertas.carregar()
-    previstos = {r['chave']: r for r in situacao_relatorios(projeto, config.prazo_relatorio_meses, date.today())}
+    previstos = {r['chave']: r for r in situacao_relatorios(projeto, config.prazo_relatorio_meses, timezone.localdate())}
     rel = previstos.get(request.POST.get('chave', ''))
     if rel is None:
         messages.error(request, 'Relatório não encontrado no calendário do projeto.')
