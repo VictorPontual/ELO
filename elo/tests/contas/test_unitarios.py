@@ -2,8 +2,8 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from .models import Pesquisador
-from .views import PesquisadorEditForm, PesquisadorForm, orcid_valido
+from contas.models import Pesquisador
+from contas.views import PesquisadorEditForm, PesquisadorForm, orcid_valido
 
 
 class OrcidTests(SimpleTestCase):

@@ -7,10 +7,10 @@ from django.urls import reverse
 
 from projetos.models import ClassificacaoInstitucional, Projeto
 
-from . import dados_banco, indicadores as ind, retratos
-from .contrato import DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
-from .models import Retrato
-from .templatetags.dashboard_extras import brl, dias
+from dashboard import dados_banco, indicadores as ind, retratos
+from dashboard.contrato import DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
+from dashboard.models import Retrato
+from dashboard.templatetags.dashboard_extras import brl, dias
 
 HOJE = date(2026, 10, 19)  # segunda-feira
 COM_HUMANOS = 'Pesquisa com seres humanos SEM intervenção'
