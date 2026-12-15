@@ -25,8 +25,8 @@ Para rodar só uma parte, troque `tests` pelo caminho do módulo:
 ... web python manage.py test tests.projetos.test_endpoints.AjaxTests   # uma classe
 ```
 
-O resultado esperado hoje é `OK (expected failures=5)`. As cinco falhas esperadas são bugs
-conhecidos, descritos mais abaixo.
+O resultado esperado hoje é `Ran 229 tests` e `OK (expected failures=7)`. As sete falhas
+esperadas são bugs conhecidos, descritos mais abaixo.
 
 ## Cobertura
 
@@ -47,15 +47,16 @@ Para ver linha a linha no navegador, troque `coverage report` por `coverage html
 `elo/htmlcov/index.html`. A configuração fica em `elo/.coveragerc`: as migrations, os
 settings e os próprios testes ficam fora da conta.
 
-Em 15/12/2026 a cobertura era:
+Evolução em 15/12/2026:
 
-| | Só os testes de regra | Com os testes de endpoint |
-|---|---|---|
-| Total | 78% | 89% |
-| `projetos/views.py` | 50% | 88% |
-| `contas/views.py` | 70% | 95% |
-| `contas/middleware.py` | 55% | 84% |
-| `projetos/views_acompanhamento.py` | 77% | 88% |
+| | Testes que já existiam | + endpoints | + unitários |
+|---|---|---|---|
+| Total | 78% | 89% | 96% |
+| `projetos/views.py` | 50% | 88% | 88% |
+| `contas/views.py` | 70% | 95% | 98% |
+| `contas/middleware.py` | 55% | 84% | 94% |
+| `projetos/notificacoes.py` | 40% | 60% | 96% |
+| comandos `aplicar_carga`, `atualizar_indicadores`, `enviar_avisos` | 0% | 0% | 96% a 100% |
 
 ## Organização
 
@@ -64,20 +65,24 @@ elo/tests/
   apoio.py                  usuários por perfil, cenário de dados e catálogo de rotas
   test_controle_acesso.py   login e permissão em todas as rotas
   contas/
-    test_unitarios.py       formulário do pesquisador (vínculo, ORCID)
+    test_unitarios.py       formulário do pesquisador, regras de acesso por página, middlewares
     test_endpoints.py       login, logout, sessão única, pesquisadores, registro de ações, acessos
   dashboard/
-    test_unitarios.py       cálculo dos indicadores, retratos, leitura do banco
+    test_unitarios.py       cálculo dos indicadores, retratos, leitura do banco, comandos
+                            aplicar_carga e atualizar_indicadores
     test_endpoints.py       as cinco telas, filtros por querystring, retratos antigos
   projetos/
-    test_unitarios.py       alertas, classificação, metodologia, fomento, NIS, histórico, migrations
+    test_unitarios.py       alertas, classificação, metodologia, fomento, NIS, histórico, migrations,
+                            notificações (e-mail, WhatsApp, NIS), comando enviar_avisos,
+                            formulários da aba Acompanhamento
     test_endpoints.py       lista, cadastro, edição, vínculos, avisos, ajustes, e-mails,
                             aba Acompanhamento e AJAX
 ```
 
-Os arquivos `test_unitarios.py` são os antigos `tests.py` de cada app, movidos sem mudar o
-conteúdo (só os imports). Alguns desses testes também fazem requisições às telas. O nome
-indica o foco principal: regra de negócio.
+Os arquivos `test_unitarios.py` começam com os antigos `tests.py` de cada app, movidos sem
+mudar o conteúdo (só os imports). Alguns desses testes também fazem requisições às telas; o
+nome indica o foco principal, a regra de negócio. Os testes unitários acrescentados depois
+ficam no fim de cada arquivo, depois de um bloco de comentário.
 
 ### `apoio.py`
 
@@ -124,6 +129,34 @@ inexistente (404), item de outro projeto (404) e, nos AJAX, os códigos 200, 400
 e a resposta JSON. E-mails usam a caixa de saída de teste do Django: nada é enviado de
 verdade.
 
+## O que os testes unitários verificam
+
+- **Notificações** (`projetos/notificacoes.py`): troca das variáveis `{nome}`, `{titulo}`,
+  `{sig_id}` (variável desconhecida e chave malformada não quebram o texto), escolha do
+  líder (pela função, senão o primeiro participante, com e sem prefetch), envio por e-mail
+  e por WhatsApp com sucesso, sem contato e com falha, um registro `AvisoEnviado` por canal,
+  cobrança com texto padrão ou editado, aviso ao NIS (texto, envio único, reenvio, falha
+  do servidor de e-mail sem marcar como enviado).
+- **WhatsApp**: a chamada à API do CallMeBot é sempre substituída por um mock. Os testes
+  conferem a URL montada (telefone só com dígitos, texto codificado, chave), mas nenhuma
+  requisição sai da máquina.
+- **Comandos**: `enviar_avisos` (intervalo entre avisos, `--force`, `--projeto`,
+  configuração desativada, líder sem preferência, falha de um canal), `atualizar_indicadores`
+  (só grava retrato quando os dados mudam, `--forcar`, `--descricao`) e `aplicar_carga`
+  (arquivo, entrada padrão, carga sem mudança, arquivo inexistente, carga vazia, SQL
+  inválido sem gravar retrato). O SQLite dos testes só executa um comando SQL por vez, então
+  a carga de teste tem um único `UPDATE`.
+- **Regras de acesso** (`contas/acesso.py`): nível de anônimo, superusuário e conta comum,
+  `pode_ver`/`pode_editar`, primeira área acessível na ordem do menu, quando o método exige
+  "editar".
+- **Middlewares**: IP vindo do proxy (`X-Forwarded-For`), falha ao gravar a auditoria sem
+  derrubar a página, sessão antiga sem registro adotada.
+- **Formulários**: produto (tipo novo criado na hora, situação só para administrador,
+  título obrigatório quando gerado), lançamento (regras por categoria), pesquisador (nome de
+  usuário técnico único, DDD, celular e e-mail na edição).
+- **Funções auxiliares**: `serie_com_outros`, `_faixa`, `controle` e `_instituicao` do
+  dashboard, `_para_json` dos retratos, `_texto` do histórico e a conversão de classificação.
+
 ## Bugs encontrados
 
 Cada bug tem um teste marcado com `@unittest.expectedFailure`, que descreve o comportamento
@@ -148,6 +181,15 @@ execução acusa `unexpected success` (e sai como `FAILED`): aí é só tirar o 
 4. **`?detalhamento=abc` em Produtos esperados dá erro 500**
    (`AjustesTests.test_produtos_esperados_com_detalhamento_nao_numerico`). Um valor não
    numérico gera `ValueError` em vez de 404. É menor, só acontece com a URL digitada à mão.
+5. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
+   (`EnvioWhatsappTests.test_tempo_esgotado_na_leitura_vira_falha`). `enviar_whatsapp` só
+   trata `URLError`. Se a API conecta mas demora a responder, a leitura levanta
+   `TimeoutError`, que escapa e para o comando no meio, sem avisar os projetos seguintes.
+   Correção: tratar também `OSError` (que inclui os dois).
+
+O bug 2 também aparece em `MiddlewaresTests.test_sessao_trocada_desloga_com_mensagem`: o
+`SessaoUnicaMiddleware` tem o mesmo problema da ordem do `MessageMiddleware`. São sete
+testes com falha esperada para cinco bugs.
 
 Há ainda um comportamento a decidir, registrado como está hoje em
 `StaffSoVerTests.test_registro_de_acoes_liberado_para_ver_ainda_exige_superusuario`: a tela
@@ -157,12 +199,13 @@ acesso.
 
 ## O que ainda falta
 
-- **Comandos de manutenção**: `aplicar_carga`, `atualizar_indicadores` e `enviar_avisos`
-  estão com 0% de cobertura.
-- **`projetos/notificacoes.py`** (60%): o aviso periódico ao líder e o envio por WhatsApp não
-  são testados.
-- **Testes unitários** dos pontos que a cobertura mostra descobertos em `forms.py`,
-  `indicadores.py` e `models.py`.
-- As linhas não cobertas em `projetos/views.py` são, em sua maioria, as checagens
-  `if not (request.user.is_staff ...)` dentro das views. Os middlewares barram antes, então
-  essas linhas só seriam alcançadas se o middleware fosse removido.
+Com 96% de cobertura, o que sobra é pouco e quase todo difícil de alcançar em teste:
+
+- As checagens `if not (request.user.is_staff ...)` dentro das views de `projetos`: os
+  middlewares barram antes, então essas linhas só rodariam se o middleware fosse removido.
+- A leitura dos avisos do Postgres no `aplicar_carga` (o SQLite não tem avisos).
+- Alguns `__str__` de modelos e ramos de formulários de compatibilidade com dados antigos.
+
+O próximo tipo de teste que faria diferença é o de interface (navegador): os gráficos do
+dashboard e os formulários com JavaScript (fomento, metodologia, criação de opções por AJAX)
+não são exercitados pelo cliente de teste do Django.

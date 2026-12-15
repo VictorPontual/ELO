@@ -1,3 +1,4 @@
+import unittest
 from datetime import date
 
 from django.contrib.auth.models import User
@@ -1047,3 +1048,365 @@ class DominiosPadraoTests(TestCase):
         _garantir_especialidades_iniciais()
         self.assertTrue(Envolve.objects.filter(projeto=projeto, unidade=unidade).exists())
         self.assertGreater(Unidade.objects.count(), 1)
+
+
+# =====================================================================================
+# Notificações, comando enviar_avisos e formulários da aba Acompanhamento.
+# Nada sai da máquina: e-mails vão para a caixa de saída de teste do Django e o
+# WhatsApp (CallMeBot) é sempre substituído por um mock.
+# =====================================================================================
+
+class NotificacoesBase(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.models import FuncaoPesquisador, Participacao
+        from projetos.notificacoes import FUNCAO_LIDER
+
+        self.projeto = Projeto.objects.create(sig_id_projeto='N-1', titulo='Estudo N',
+                                              data_aprovacao_inst=date(2026, 1, 10))
+        self.usuario = User.objects.create_user('lider', 'lider@exemplo.org', first_name='Lia', last_name='Reis')
+        self.lider = Pesquisador.objects.create(user=self.usuario, celular='(61) 91234-5678',
+                                                whatsapp_apikey='chave123')
+        funcao = FuncaoPesquisador.objects.get_or_create(nome_funcao=FUNCAO_LIDER)[0]
+        Participacao.objects.create(pesquisador=self.lider, projeto=self.projeto, funcao=funcao)
+
+    def preferir(self, email=False, celular=False):
+        self.lider.preferencia_comunicacao_email = email
+        self.lider.preferencia_comunicacao_celular = celular
+        self.lider.save()
+
+
+def _resposta_falsa(corpo=b'Message queued'):
+    from unittest import mock
+    resposta = mock.MagicMock()
+    resposta.__enter__.return_value.read.return_value = corpo
+    return resposta
+
+
+class RenderizarMensagemTests(NotificacoesBase):
+    def test_variaveis_conhecidas_desconhecidas_e_chaves_quebradas(self):
+        from projetos.notificacoes import renderizar_mensagem
+        self.assertEqual(renderizar_mensagem('Olá {nome}, {titulo} ({sig_id}) {outra}', self.lider, self.projeto),
+                         'Olá Lia Reis, Estudo N (N-1) {outra}')
+        self.assertEqual(renderizar_mensagem('Chave {quebrada', self.lider, self.projeto), 'Chave {quebrada')
+
+    def test_sem_nome_usa_o_usuario(self):
+        from projetos.notificacoes import renderizar_mensagem
+        self.usuario.first_name = self.usuario.last_name = ''
+        self.usuario.save()
+        self.assertEqual(renderizar_mensagem('{nome}', self.lider, self.projeto), 'lider')
+
+    def test_mensagem_de_alerta(self):
+        from projetos.notificacoes import renderizar_mensagem_alerta
+        config = ConfiguracaoAlertas.carregar()
+        texto = renderizar_mensagem_alerta('{data_aprovacao}|{data_parecer_cep}|{prazo_cep}|{x}',
+                                           self.lider, self.projeto, config)
+        self.assertEqual(texto, f'10/01/2026|-|{config.prazo_cep_meses}|{{x}}')
+
+
+class ObterLiderTests(NotificacoesBase):
+    def test_lider_primeiro_participante_ou_ninguem(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.models import Participacao
+        from projetos.notificacoes import obter_lider
+
+        self.assertEqual(obter_lider(self.projeto), self.lider)
+        # Lido com prefetch (como na lista de projetos), o resultado é o mesmo.
+        com_prefetch = Projeto.objects.prefetch_related('participacao_set').get(pk='N-1')
+        self.assertEqual(obter_lider(com_prefetch), self.lider)
+
+        outro = Projeto.objects.create(sig_id_projeto='N-2', titulo='Sem líder')
+        self.assertIsNone(obter_lider(outro))
+        membro = Pesquisador.objects.create(user=User.objects.create_user('membro'))
+        Participacao.objects.create(pesquisador=membro, projeto=outro)
+        self.assertEqual(obter_lider(outro), membro)
+        self.assertEqual(obter_lider(Projeto.objects.prefetch_related('participacao_set').get(pk='N-2')), membro)
+
+
+class EnvioEmailTests(NotificacoesBase):
+    def test_envia_sem_email_e_falha_do_servidor(self):
+        from unittest import mock
+
+        from django.core import mail
+
+        from projetos.notificacoes import enviar_email
+
+        self.assertEqual(enviar_email(self.lider, 'Assunto', 'Texto'), (True, 'E-mail enviado para lider@exemplo.org.'))
+        self.assertEqual(mail.outbox[0].to, ['lider@exemplo.org'])
+
+        with mock.patch('projetos.notificacoes.send_mail', side_effect=OSError('servidor fora')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            self.assertEqual(enviar_email(self.lider, 'A', 'T'), (False, 'Erro ao enviar e-mail: servidor fora'))
+
+        self.usuario.email = ''
+        self.usuario.save()
+        self.assertEqual(enviar_email(self.lider, 'A', 'T'), (False, 'Pesquisador sem e-mail cadastrado.'))
+
+
+class EnvioWhatsappTests(NotificacoesBase):
+    def test_monta_a_url_do_callmebot(self):
+        from unittest import mock
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        with mock.patch('projetos.notificacoes.urlopen', return_value=_resposta_falsa()) as urlopen:
+            sucesso, detalhe = enviar_whatsapp(self.lider, 'Olá, tudo bem?')
+        url = urlopen.call_args.args[0]
+        self.assertTrue(url.startswith('https://api.callmebot.com/whatsapp.php?phone=61912345678&'))
+        self.assertIn('text=Ol%C3%A1%2C%20tudo%20bem%3F', url)
+        self.assertIn('apikey=chave123', url)
+        self.assertEqual((sucesso, detalhe), (True, 'WhatsApp enviado para 61912345678. Resposta: Message queued'))
+
+    def test_sem_celular_ou_sem_chave_nao_chama_a_api(self):
+        from unittest import mock
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        with mock.patch('projetos.notificacoes.urlopen') as urlopen:
+            self.lider.whatsapp_apikey = ''
+            self.assertEqual(enviar_whatsapp(self.lider, 'x'),
+                             (False, 'Pesquisador sem apikey do WhatsApp (CallMeBot) configurada.'))
+            self.lider.celular = ''
+            self.assertEqual(enviar_whatsapp(self.lider, 'x'), (False, 'Pesquisador sem celular cadastrado.'))
+        urlopen.assert_not_called()
+
+    def test_falha_de_rede(self):
+        from unittest import mock
+        from urllib.error import URLError
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        with mock.patch('projetos.notificacoes.urlopen', side_effect=URLError('sem rede')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            sucesso, detalhe = enviar_whatsapp(self.lider, 'x')
+        self.assertFalse(sucesso)
+        self.assertIn('sem rede', detalhe)
+
+    @unittest.expectedFailure
+    def test_tempo_esgotado_na_leitura_vira_falha(self):
+        """Só URLError é tratado. Se a API demora a responder depois de conectar, a leitura
+        levanta TimeoutError, que escapa e interrompe o comando enviar_avisos no meio."""
+        from unittest import mock
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        resposta = _resposta_falsa()
+        resposta.__enter__.return_value.read.side_effect = TimeoutError('timed out')
+        with mock.patch('projetos.notificacoes.urlopen', return_value=resposta):
+            self.assertFalse(enviar_whatsapp(self.lider, 'x')[0])
+
+
+class AvisoParaLiderTests(NotificacoesBase):
+    def test_um_registro_por_canal_preferido(self):
+        from unittest import mock
+
+        from projetos.models import AvisoEnviado
+        from projetos.notificacoes import enviar_aviso_para_lider
+
+        self.assertEqual(enviar_aviso_para_lider(self.projeto), [])  # sem preferência
+
+        self.preferir(email=True, celular=True)
+        with mock.patch('projetos.notificacoes.urlopen', return_value=_resposta_falsa()):
+            registros = enviar_aviso_para_lider(self.projeto)
+        self.assertEqual([(r.canal, r.destino, r.sucesso) for r in registros],
+                         [('email', 'lider@exemplo.org', True), ('whatsapp', '(61) 91234-5678', True)])
+        self.assertEqual(AvisoEnviado.objects.count(), 2)
+        self.assertIn('Lia Reis', registros[0].mensagem)
+
+    def test_projeto_sem_lider(self):
+        from projetos.notificacoes import enviar_aviso_para_lider
+        self.assertEqual(enviar_aviso_para_lider(Projeto.objects.create(sig_id_projeto='N-9', titulo='X')), [])
+
+
+class CobrancaEmailTests(NotificacoesBase):
+    def test_texto_padrao_editado_e_tipo_invalido(self):
+        from django.core import mail
+
+        from projetos.models import AvisoEnviado
+        from projetos.notificacoes import enviar_cobranca_email, montar_cobranca_email
+
+        config = ConfiguracaoAlertas.carregar()
+        pesquisador, assunto, _ = montar_cobranca_email(self.projeto, 'relatorio')
+        self.assertEqual((pesquisador, assunto), (self.lider, config.assunto_relatorio))
+        self.assertEqual(montar_cobranca_email(self.projeto, 'outro'), (self.lider, '', ''))
+
+        self.assertEqual(enviar_cobranca_email(self.projeto, 'outro'), (False, 'Tipo de alerta inválido.'))
+        self.assertEqual(len(mail.outbox), 0)
+
+        self.assertTrue(enviar_cobranca_email(self.projeto, 'cep')[0])
+        self.assertEqual(mail.outbox[0].subject, config.assunto_cep)
+        enviar_cobranca_email(self.projeto, 'cep', assunto='Editado', mensagem='Texto editado')
+        self.assertEqual((mail.outbox[1].subject, mail.outbox[1].body), ('Editado', 'Texto editado'))
+        self.assertEqual(AvisoEnviado.objects.filter(projeto=self.projeto, canal='email').count(), 2)
+
+
+class AvisoNisTests(NotificacoesBase):
+    def setUp(self):
+        super().setUp()
+        Projeto.objects.filter(pk='N-1').update(desenvolvimento_tecnologico='sim', enviar_nis='sim', apelido='ENE')
+        self.projeto.refresh_from_db()
+        config = ConfiguracaoAlertas.carregar()
+        config.email_nis = 'nis@exemplo.org'
+        config.save()
+
+    def test_texto(self):
+        from projetos.notificacoes import _texto_aviso_nis
+        assunto, corpo = _texto_aviso_nis(self.projeto)
+        self.assertEqual(assunto, 'ELO: projeto N-1 para avaliação do NIS')
+        for linha in ('SIG: N-1', 'Apelido: ENE', 'Pesquisador principal: Lia Reis',
+                      'E-mail do pesquisador principal: lider@exemplo.org', 'Data de entrada no SIG: -'):
+            self.assertIn(linha, corpo)
+
+    def test_envio_reenvio_e_falha(self):
+        from unittest import mock
+
+        from projetos.models import EventoProjeto
+        from projetos.notificacoes import enviar_aviso_nis, notificar_nis_se_preciso
+
+        self.assertTrue(notificar_nis_se_preciso(self.projeto)[0])
+        self.assertIsNotNone(self.projeto.nis_enviado_em)
+        self.assertIsNone(notificar_nis_se_preciso(self.projeto))  # só uma vez
+
+        enviar_aviso_nis(self.projeto)
+        self.assertEqual(list(EventoProjeto.objects.filter(tipo='nis').values_list('descricao', flat=True)
+                              .order_by('pk')),
+                         ['Aviso enviado ao NIS (nis@exemplo.org).', 'Aviso reenviado ao NIS (nis@exemplo.org).'])
+
+        enviado_em = self.projeto.nis_enviado_em
+        with mock.patch('projetos.notificacoes.send_mail', side_effect=OSError('fora')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            self.assertEqual(enviar_aviso_nis(self.projeto), (False, 'Erro ao enviar o aviso ao NIS: fora'))
+        self.projeto.refresh_from_db()
+        self.assertEqual(self.projeto.nis_enviado_em, enviado_em)
+
+    def test_so_quando_marcado_e_com_desenvolvimento_tecnologico(self):
+        from projetos.notificacoes import notificar_nis_se_preciso
+        self.projeto.enviar_nis = 'nao'
+        self.assertIsNone(notificar_nis_se_preciso(self.projeto))
+        self.projeto.enviar_nis, self.projeto.desenvolvimento_tecnologico = 'sim', 'nao'
+        self.assertIsNone(notificar_nis_se_preciso(self.projeto))
+
+
+class EnviarAvisosComandoTests(NotificacoesBase):
+    def rodar(self, *args):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        saida = StringIO()
+        call_command('enviar_avisos', *args, stdout=saida)
+        return saida.getvalue()
+
+    def avisos(self):
+        from projetos.models import AvisoEnviado
+        return AvisoEnviado.objects.count()
+
+    def test_respeita_o_intervalo_e_o_force(self):
+        self.preferir(email=True)
+        Projeto.objects.create(sig_id_projeto='N-2', titulo='Sem líder')
+        self.assertIn('Projetos com aviso: 1 | Envios com sucesso: 1 | Falhas: 0.', self.rodar())
+        self.assertIn('Projetos com aviso: 0', self.rodar())  # dentro do intervalo
+        self.assertEqual(self.avisos(), 1)
+        self.assertIn('Projetos com aviso: 1', self.rodar('--force'))
+        self.assertEqual(self.avisos(), 2)
+
+    def test_desativado(self):
+        from projetos.models import ConfiguracaoAviso
+        self.preferir(email=True)
+        config = ConfiguracaoAviso.carregar()
+        config.ativo = False
+        config.save()
+        self.assertIn('Envio de avisos desativado na configuração.', self.rodar())
+        self.assertEqual(self.avisos(), 0)
+        self.rodar('--force')
+        self.assertEqual(self.avisos(), 1)
+
+    def test_filtra_projeto_e_avisa_lider_sem_preferencia(self):
+        self.assertIn('N-1: líder sem preferência de comunicação definida.', self.rodar())
+        self.preferir(email=True)
+        self.assertIn('Projetos com aviso: 0', self.rodar('--projeto', 'OUTRO'))
+        self.assertIn('[OK] N-1', self.rodar('--projeto', 'N-1'))
+
+    def test_falha_de_um_canal_e_contada(self):
+        from unittest import mock
+        from urllib.error import URLError
+        self.preferir(email=True, celular=True)
+        with mock.patch('projetos.notificacoes.urlopen', side_effect=URLError('sem rede')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            saida = self.rodar()
+        self.assertIn('[FALHA] N-1', saida)
+        self.assertIn('Envios com sucesso: 1 | Falhas: 1.', saida)
+
+
+class FormulariosAcompanhamentoTests(TestCase):
+    def test_produto_com_tipo_novo_e_situacao_so_para_admin(self):
+        from projetos.forms import ProdutoForm
+        from projetos.models import TipoProduto
+
+        form = ProdutoForm(data={'novo_tipo': 'Patente de teste', 'titulo': 'Invenção'})
+        self.assertNotIn('situacao', form.fields)
+        self.assertTrue(form.is_valid(), form.errors)
+        produto = form.save(commit=False)
+        self.assertEqual((produto.tipo_id, produto.situacao), ('Patente de teste', 'gerado'))
+        self.assertTrue(TipoProduto.objects.filter(nome='Patente de teste').exists())
+
+        form = ProdutoForm(data={'titulo': 'Sem tipo'}, admin=True)
+        self.assertIn('tipo', form.errors)
+        # Esperado pode ficar sem título; gerado não.
+        self.assertTrue(ProdutoForm(data={'tipo': 'Patente de teste', 'situacao': 'esperado'}, admin=True).is_valid())
+        self.assertIn('titulo', ProdutoForm(data={'tipo': 'Patente de teste', 'situacao': 'gerado'}, admin=True).errors)
+
+    def test_lancamento_por_categoria(self):
+        from projetos.forms import LancamentoForm
+        base = {'data': '2026-04-01'}
+        casos = {
+            'recrutamento sem quantidade': ({'categoria': 'recrutamento'}, 'quantidade'),
+            'valor ausente': ({'categoria': 'gru'}, 'valor'),
+            'valor negativo': ({'categoria': 'gru', 'valor': '-1'}, 'valor'),
+            'aquisição sem item': ({'categoria': 'aquisicao', 'valor': '10'}, 'item'),
+        }
+        for caso, (dados, campo) in casos.items():
+            with self.subTest(caso=caso):
+                self.assertIn(campo, LancamentoForm(data={**base, **dados}).errors)
+        form = LancamentoForm(data={**base, 'categoria': 'gru', 'valor': '10', 'item': 'Descartado'})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['item'], '')  # item só vale para aquisição
+
+    def test_rotulo_do_pesquisador_na_busca(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.forms import _rotulo_pesquisador
+
+        p = Pesquisador.objects.create(user=User.objects.create_user('ana', 'ana@exemplo.org', first_name='Ana'))
+        self.assertEqual(_rotulo_pesquisador(p), 'Ana (ana@exemplo.org)')
+        p.user.email, p.user.first_name = '', ''
+        self.assertEqual(_rotulo_pesquisador(p), 'ana')
+
+
+class ClassificacaoRegrasTests(SimpleTestCase):
+    def test_detalhamento_novo_em_tipo_antigo_e_validacao(self):
+        from projetos import classificacao as c
+        self.assertEqual(c.converter('Graduação (IC, PIT, TC)', c.TCC), (c.GRADUACAO, c.TCC))
+        self.assertTrue(c.detalhamento_valido(c.POS_GRADUACAO, c.MESTRADO))
+        self.assertFalse(c.detalhamento_valido(c.GRADUACAO, c.MESTRADO))
+        self.assertFalse(c.detalhamento_valido(c.CLINICA_PATROCINADA, 'Qualquer'))
+        self.assertFalse(c.detalhamento_valido('Inexistente', c.TCC))
+
+
+class HistoricoTextoTests(SimpleTestCase):
+    def test_formata_cada_tipo_de_valor(self):
+        from datetime import datetime
+        from decimal import Decimal
+
+        from projetos.historico import _texto
+        casos = [(None, ''), ('', ''), (True, 'Sim'), (False, 'Não'), (date(2026, 3, 5), '05/03/2026'),
+                 (datetime(2026, 3, 5, 14, 7), '05/03/2026 14:07'), (Decimal('1234567.5'), '1.234.567,50'),
+                 (0, '0'), ('texto', 'texto')]
+        for valor, esperado in casos:
+            with self.subTest(valor=valor):
+                self.assertEqual(_texto(valor), esperado)

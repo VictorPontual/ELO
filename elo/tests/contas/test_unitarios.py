@@ -1,3 +1,5 @@
+import unittest
+
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -67,3 +69,115 @@ class TelasPesquisadorTests(TestCase):
                                   'vinculo': 'Servidor HUB', 'orcid': ''}).save()
         self.assertContains(self.client.get(reverse('editar_pesquisador', args=[p.pk])), 'name="vinculo"')
         self.assertContains(self.client.get(reverse('lista_pesquisadores')), 'Servidor HUB')
+
+
+# =====================================================================================
+# Regras de acesso por página, middlewares e validações do formulário de pesquisador.
+# =====================================================================================
+
+class RegrasDeAcessoTests(TestCase):
+    def test_niveis(self):
+        from django.contrib.auth.models import AnonymousUser
+
+        from contas import acesso
+        from contas.models import AcessoPagina
+
+        anonimo = AnonymousUser()
+        self.assertEqual(acesso.nivel_do_usuario(anonimo, 'projetos'), 'nenhum')
+        self.assertEqual(acesso.nivel_do_usuario(None, 'projetos'), 'nenhum')
+        raiz = User.objects.create_superuser('raiz', 'raiz@exemplo.org', 'x')
+        self.assertEqual(acesso.nivel_do_usuario(raiz, 'qualquer'), 'editar')
+
+        staff = User.objects.create_user('staff', is_staff=True)
+        self.assertIsNone(acesso.primeira_area_acessivel(staff))
+        AcessoPagina.objects.create(user=staff, area='avisos', nivel='ver')
+        AcessoPagina.objects.create(user=staff, area='ajustes', nivel='editar')
+        self.assertTrue(acesso.pode_ver(staff, 'avisos'))
+        self.assertFalse(acesso.pode_editar(staff, 'avisos'))
+        self.assertTrue(acesso.pode_editar(staff, 'ajustes'))
+        self.assertFalse(acesso.pode_ver(staff, 'projetos'))
+        self.assertEqual(acesso.areas_visiveis(staff), {'avisos', 'ajustes'})
+        # A primeira área acessível segue a ordem do menu (AREAS), não a de cadastro.
+        self.assertEqual(acesso.primeira_area_acessivel(staff), 'gerenciar_avisos')
+
+    def test_quando_exige_editar(self):
+        from contas.acesso import requer_editar
+        self.assertFalse(requer_editar('lista_projetos', 'GET'))
+        self.assertFalse(requer_editar('lista_projetos', 'HEAD'))
+        self.assertTrue(requer_editar('lista_projetos', 'POST'))
+        self.assertTrue(requer_editar('lista_projetos', 'DELETE'))
+        self.assertTrue(requer_editar('editar_projeto', 'GET'))  # tela de edição: até para abrir
+
+
+class MiddlewaresTests(TestCase):
+    def setUp(self):
+        self.raiz = User.objects.create_superuser('raiz', 'raiz@exemplo.org', 'x')
+
+    def test_ip_vem_do_proxy_quando_houver(self):
+        from django.test import RequestFactory
+
+        from contas.middleware import _obter_ip
+        fabrica = RequestFactory()
+        self.assertEqual(_obter_ip(fabrica.get('/', REMOTE_ADDR='10.0.0.1')), '10.0.0.1')
+        self.assertEqual(_obter_ip(fabrica.get('/', REMOTE_ADDR='10.0.0.1',
+                                               HTTP_X_FORWARDED_FOR='200.1.2.3, 10.0.0.9')), '200.1.2.3')
+
+    def test_falha_na_auditoria_nao_quebra_a_requisicao(self):
+        from unittest import mock
+
+        from contas.models import RegistroAcao
+        self.client.force_login(self.raiz)
+        with mock.patch.object(RegistroAcao.objects, 'create', side_effect=RuntimeError('banco fora')):
+            resposta = self.client.post(reverse('gerenciar_avisos'), {})
+        self.assertEqual(resposta.status_code, 200)
+
+    def test_sessao_sem_registro_e_adotada(self):
+        from contas.models import SessaoAtiva
+        self.client.force_login(self.raiz)
+        SessaoAtiva.objects.all().delete()  # como um usuário logado antes do recurso existir
+        self.client.get(reverse('lista_projetos'))
+        self.assertEqual(SessaoAtiva.objects.get(user=self.raiz).session_key, self.client.session.session_key)
+
+    @unittest.expectedFailure
+    def test_sessao_trocada_desloga_com_mensagem(self):
+        """Se a sessão registrada for outra (ex.: sessões em cache em vez de banco), o
+        SessaoUnicaMiddleware desloga e avisa. Hoje dá erro 500 pelo mesmo motivo da conta
+        sem is_staff: messages.error() antes do MessageMiddleware (ver docs/testes.md)."""
+        from contas.models import SessaoAtiva
+        self.client.force_login(self.raiz)
+        SessaoAtiva.objects.filter(user=self.raiz).update(session_key='outra-sessao')
+        self.client.raise_request_exception = False
+        from tests.apoio import sem_log_de_erro
+        with sem_log_de_erro():
+            resposta = self.client.get(reverse('lista_projetos'))
+        self.assertRedirects(resposta, reverse('login'), fetch_redirect_response=False)
+
+
+class ValidacoesPesquisadorTests(TestCase):
+    def dados(self, **extra):
+        return {'nome': 'Bia Souza', 'email': 'bia@exemplo.org', 'vinculo': 'Servidor HUB', 'orcid': '', **extra}
+
+    def test_usuario_tecnico_com_nome_unico(self):
+        User.objects.create_user('bia')
+        p1 = PesquisadorForm(data=self.dados()).save()
+        p2 = PesquisadorForm(data=self.dados(email='bia@outro.org')).save()
+        self.assertEqual((p1.user.username, p2.user.username), ('bia_1', 'bia_2'))
+
+    def test_edicao_valida_ddd_celular_e_email(self):
+        PesquisadorForm(data=self.dados(email='outra@exemplo.org')).save()
+        p = PesquisadorForm(data=self.dados()).save()
+        base = self.dados(formacao='graduacao')
+        casos = {
+            'ddd com letra': ({'ddd': '6a', 'celular': '91234-5678'}, 'ddd'),
+            'ddd sem celular': ({'ddd': '61'}, 'celular'),
+            'e-mail de outro pesquisador': ({'email': 'OUTRA@exemplo.org'}, 'email'),
+        }
+        for caso, (extra, campo) in casos.items():
+            with self.subTest(caso=caso):
+                self.assertIn(campo, PesquisadorEditForm(data={**base, **extra}, instance=p).errors)
+
+        form = PesquisadorEditForm(data={**base, 'ddd': '61', 'celular': '91234-5678'}, instance=p)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().celular, '(61) 91234-5678')
+        # O próprio e-mail não conta como repetido.
+        self.assertTrue(PesquisadorEditForm(data=base, instance=p).is_valid())
