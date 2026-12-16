@@ -13,7 +13,7 @@ from projetos.models import Envolve, ParceriaHospital, Participacao
 
 from .apoio import (
     CATALOGO, REMOCOES_POR_GET, ROTAS_LIVRES, SENHA, criar_comum, criar_staff, criar_superusuario,
-    esta_logado, mensagens, sem_log_de_erro, montar_cenario, nomes_de_rotas_do_projeto,
+    esta_logado, mensagens, montar_cenario, nomes_de_rotas_do_projeto,
 )
 
 LOGIN = '/contas/'
@@ -72,32 +72,22 @@ class VisitanteSemLoginTests(AcessoBase):
 class ContaSemStaffTests(AcessoBase):
     """Conta sem is_staff logada (ex.: perdeu o is_staff com a sessão aberta).
 
-    O AdminOnlyAccessMiddleware deveria deslogar e mandar para o login, mas chama
-    messages.error() antes de o MessageMiddleware rodar (ele vem depois na lista
-    MIDDLEWARE de elo/settings.py) e a página dá erro 500. Teste com expectedFailure:
-    passa a valer quando o MessageMiddleware subir para antes dos middlewares de contas.
+    O AdminOnlyAccessMiddleware desloga e manda para o login com um aviso. Isso depende de
+    o MessageMiddleware vir antes dos middlewares de contas na lista MIDDLEWARE.
     """
 
-    @unittest.expectedFailure
     def test_toda_rota_desloga_e_manda_para_o_login(self):
         usuario = criar_comum()
-        self.client.raise_request_exception = False
         for nome in CATALOGO:
             if nome in ('login', 'logout'):
                 continue
-            self.client.force_login(usuario)
-            with sem_log_de_erro():
+            with self.subTest(rota=nome):
+                self.client.force_login(usuario)
                 resposta = self.client.get(self.url(nome))
-            self.assertRedirects(resposta, reverse('login'), fetch_redirect_response=False)
-            self.assertFalse(esta_logado(self.client))
-
-    def test_hoje_da_erro_500(self):
-        """Comportamento atual, para o bug não passar despercebido se mudar de forma."""
-        self.client.raise_request_exception = False
-        self.client.force_login(criar_comum())
-        with self.assertLogs('django.request', 'ERROR'):
-            resposta = self.client.get(reverse('lista_projetos'))
-        self.assertEqual(resposta.status_code, 500)
+                self.assertRedirects(resposta, reverse('login'), fetch_redirect_response=False)
+                self.assertFalse(esta_logado(self.client))
+                self.assertIn('Acesso permitido apenas para contas administrativas.',
+                              mensagens(resposta))
 
     def test_login_recusa_conta_sem_staff(self):
         from django.test import override_settings
