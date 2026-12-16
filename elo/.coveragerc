@@ -1,0 +1,21 @@
+# Configuração do coverage (medição de quanto do código os testes executam).
+# Uso: ver docs/testes.md
+[run]
+source = .
+branch = True
+omit =
+    */migrations/*
+    tests/*
+    manage.py
+    elo/asgi.py
+    elo/wsgi.py
+    elo/settings.py
+    elo/settings_localtest.py
+
+[report]
+show_missing = True
+skip_empty = True
+sort = Cover
+
+[html]
+directory = htmlcov

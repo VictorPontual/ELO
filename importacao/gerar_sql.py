@@ -19,6 +19,11 @@ import datetime as dt
 import os
 import sys
 
+# Tabela de conversão da classificação institucional (sem Django), compartilhada
+# com a migração do app projetos.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'elo'))
+from projetos import classificacao  # noqa: E402
+
 ACENTOS_DE = 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ'
 ACENTOS_PARA = 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'
 
@@ -50,6 +55,10 @@ def valores(linhas, cols, fmt):
 
 def main(limpos, saida):
     projetos = ler(limpos, 'projetos.csv')
+    # Antigo "tipo de pesquisa" -> classificação institucional + detalhamento novos.
+    for p in projetos:
+        tipo, sub = classificacao.converter(p['tipo_pesq'], p.get('sub_tipo_pesq'))
+        p['tipo_pesq'], p['sub_tipo_pesq'] = tipo or '', sub or ''
     pessoas = ler(limpos, 'pesquisadores.csv')
     partic = ler(limpos, 'participacoes.csv')
     unidades = ler(limpos, 'unidades.csv')
@@ -66,7 +75,6 @@ def main(limpos, saida):
         'projetos_unidade': ('nome_unidade', {u['unidade'] for u in unidades}),
         'projetos_classificacaoinstitucional': ('nome_classificacao', {c['classificacao'] for c in classif}),
         'projetos_funcaopesquisador': ('nome_funcao', {p['funcao'] for p in partic}),
-        'projetos_vinculopesquisador': ('nome_vinculo', {'Não informado'}),
     }
     # novos valores sem projeto (ex.: instituições da lista oficial em tipos.CSV)
     for d in ler(limpos, 'dominios_novos.csv'):
@@ -74,14 +82,16 @@ def main(limpos, saida):
 
     pcols = ['sig_id_projeto', 'data_ent_sig', 'data_lib_analise', 'titulo', 'tipo_pesq', 'sub_tipo_pesq',
              'envolve_outro_hu', 'desenvolvimento_tecnologico', 'multicentrico', 'especialidade_proponente',
-             'instituicao_proponente', 'tipo_fomento', 'provedor_fomento', 'linhas_pesq',
+             'instituicao_proponente', 'linhas_pesq',
              'inicio_coleta', 'fim_coleta', 'data_aprovacao_inst', 'parecer_cep', 'data_parecer_cep',
-             'parceria_HUB_UNB', 'HUB_proponente']
+             'parceria_HUB_UNB']
     datas = {'data_ent_sig', 'data_lib_analise', 'inicio_coleta', 'fim_coleta', 'data_aprovacao_inst', 'data_parecer_cep'}
-    bools = {'multicentrico', 'parceria_HUB_UNB', 'HUB_proponente'}
+    bools = {'multicentrico', 'parceria_HUB_UNB'}
     pfmt = {c: (lambda v: q(v) + ('::date' if v else '')) if c in datas else (b if c in bools else q) for c in pcols}
     pfmt['envolve_outro_hu'] = b_ou_nulo
-    subtipos = sorted({(p['sub_tipo_pesq'], p['tipo_pesq']) for p in projetos if p['sub_tipo_pesq'] and p['tipo_pesq']})
+    # Só o detalhamento padrão vira opção da lista; um valor antigo fica só no projeto.
+    subtipos = sorted({(p['sub_tipo_pesq'], p['tipo_pesq']) for p in projetos
+                       if classificacao.detalhamento_valido(p['tipo_pesq'], p['sub_tipo_pesq'])})
 
     norm_sql = (f"lower(regexp_replace(btrim(translate({{x}}, '{ACENTOS_DE}', '{ACENTOS_PARA}')), '\\s+', ' ', 'g'))")
     nome_user = norm_sql.format(x="u.first_name || CASE WHEN u.last_name <> '' THEN ' ' || u.last_name ELSE '' END")
@@ -111,7 +121,9 @@ def main(limpos, saida):
     w('-- 2) projetos novos (SIG já existente é ignorado, com tudo o que depende dele)')
     w('CREATE TEMP TABLE _novos (sig varchar(100) PRIMARY KEY) ON COMMIT DROP;')
     cols_sql = ', '.join(f'"{c}"' if c != c.lower() else c for c in pcols)
-    w(f'WITH ins AS (\n  INSERT INTO projetos_projeto ({cols_sql}, formalizacao_instrumento)\n  SELECT v.*, FALSE FROM (VALUES\n'
+    fixas = ("formalizacao_instrumento, apelido, intermediacao_cro_aro, tipo_intermediadora, publicacao_dou",
+             "FALSE, '', FALSE, '', ''")
+    w(f'WITH ins AS (\n  INSERT INTO projetos_projeto ({cols_sql}, {fixas[0]})\n  SELECT v.*, {fixas[1]} FROM (VALUES\n'
       + valores(projetos, pcols, pfmt)
       + f'\n  ) AS v({cols_sql})\n  ON CONFLICT (sig_id_projeto) DO NOTHING\n  RETURNING sig_id_projeto\n)\n'
       + 'INSERT INTO _novos SELECT sig_id_projeto FROM ins;')
@@ -170,14 +182,20 @@ BEGIN
     UPDATE _pessoas SET user_id = novo_id WHERE chave = r.chave;
   END LOOP;
 END $$;""")
-    w("""INSERT INTO pesquisador (user_id, formacao, preferencia_comunicacao_celular, preferencia_comunicacao_email)
-SELECT user_id, 'graduacao', FALSE, FALSE FROM _pessoas
+    w("""INSERT INTO pesquisador (user_id, formacao, orcid, preferencia_comunicacao_celular, preferencia_comunicacao_email)
+SELECT user_id, 'graduacao', '', FALSE, FALSE FROM _pessoas
 ON CONFLICT (user_id) DO NOTHING;""")
     w('')
 
     w('-- 4) vínculos dos projetos novos')
-    w("""INSERT INTO projetos_participacao (pesquisador_id, projeto_id, funcao_id, vinculo_id)
-SELECT p.user_id, t.sig, t.funcao, 'Não informado'
+    com_fomento = [p for p in projetos if p.get('tipo_fomento')]
+    if com_fomento:
+        w('INSERT INTO projetos_fomentoprojeto (projeto_id, tipo, fonte_id)\nSELECT v.sig, v.tipo, v.fonte FROM (VALUES\n'
+          + ',\n'.join(f"  ({q(p['sig_id_projeto'])}, {q(p['tipo_fomento'])}, "
+                       f"{q(p['provedor_fomento']) if p.get('provedor_fomento') else 'NULL'})" for p in com_fomento)
+          + '\n) AS v(sig, tipo, fonte) JOIN _novos n ON n.sig = v.sig;')
+    w("""INSERT INTO projetos_participacao (pesquisador_id, projeto_id, funcao_id)
+SELECT p.user_id, t.sig, t.funcao
 FROM _partic t JOIN _novos n ON n.sig = t.sig JOIN _pessoas p ON p.chave = t.chave
 ON CONFLICT (pesquisador_id, projeto_id) DO NOTHING;""")
     if unidades:

@@ -18,25 +18,28 @@ from datetime import date
 from decimal import Decimal
 
 from . import dados_banco
-from .contrato import DadosDashboard, DadosProjeto, EntregaRelatorio, ItemOrcamento
+from .contrato import DadosDashboard, DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
 from .models import Retrato
 
 # 2: sem eventos/relatórios de exemplo; projeto com subtipo, outro HU e parceiros.
 # 3: entregas de relatório (retratos antigos abrem sem entregas).
-VERSAO = 3
+# 4: Proposta ELO (metodologia, orçamento, captado, produtos, pendências e a
+#    seção de pesquisadores).
+VERSAO = 4
 LIMITE_LISTA = 30
 
 # Campos guardados como texto ISO que voltam a ser data.
 CAMPOS_DATA = {
     'data_aprovacao_inst', 'inicio_coleta', 'fim_coleta', 'data_ent_sig', 'data_lib_analise',
-    'data_parecer_cep', 'vencimento', 'data_entrega',
+    'data_parecer_cep', 'data_assinatura_instrumento', 'vencimento', 'data_entrega',
 }
-CAMPOS_DECIMAL = {'valor'}
+CAMPOS_DECIMAL = {'valor', 'orcamento_global', 'captado'}
 
 SECOES = {
     'projetos': DadosProjeto,
     'itens_orcamento': ItemOrcamento,
     'entregas_relatorio': EntregaRelatorio,
+    'pesquisadores': DadosPesquisador,
 }
 
 
@@ -61,9 +64,19 @@ def assinatura(conteudo):
     return hashlib.sha256(texto.encode('utf-8')).hexdigest()
 
 
+# Campos que mudaram de forma: nome antigo -> (nome novo, conversão).
+CAMPOS_RENOMEADOS = {
+    'tipo_fomento': ('tipos_fomento', lambda v: [v] if v else []),
+}
+
+
 def _objeto(classe, registro):
     conhecidos = {f.name for f in fields(classe)}
     valores = {}
+    registro = dict(registro)
+    for antigo, (novo, conversao) in CAMPOS_RENOMEADOS.items():
+        if antigo in registro and novo not in registro and novo in conhecidos:
+            registro[novo] = conversao(registro.pop(antigo))
     for nome, valor in registro.items():
         if nome not in conhecidos:
             continue  # campo de uma versão antiga que saiu do contrato

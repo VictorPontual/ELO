@@ -67,15 +67,25 @@ URL_AREA = {
     'remover_hospital': AREA_PROJETOS,
     'salvar_config_aviso': AREA_PROJETOS,
     'enviar_cobranca_alerta': AREA_PROJETOS,
+    'reenviar_nis': AREA_PROJETOS,
+    'registrar_entrega_relatorio': AREA_PROJETOS,
+    'remover_entrega_relatorio': AREA_PROJETOS,
+    'salvar_demandas': AREA_PROJETOS,
+    'adicionar_produto': AREA_PROJETOS,
+    'marcar_produto_gerado': AREA_PROJETOS,
+    'remover_produto': AREA_PROJETOS,
+    'adicionar_lancamento': AREA_PROJETOS,
+    'remover_lancamento': AREA_PROJETOS,
+    'abrir_pendencia': AREA_PROJETOS,
+    'fechar_pendencia': AREA_PROJETOS,
+    'produtos_esperados': AREA_AJUSTES,
     'criar_unidade_ajax': AREA_PROJETOS,
     'criar_hospital_ajax': AREA_PROJETOS,
-    'criar_classificacao_ajax': AREA_PROJETOS,
-    'criar_tipo_pesquisa_ajax': AREA_PROJETOS,
+    'criar_opcao_metodologia_ajax': AREA_PROJETOS,
     'criar_sub_tipo_pesquisa_ajax': AREA_PROJETOS,
     'criar_linha_pesquisa_ajax': AREA_PROJETOS,
     'criar_especialidade_ajax': AREA_PROJETOS,
     'criar_instituicao_ajax': AREA_PROJETOS,
-    'criar_vinculo_ajax': AREA_PROJETOS,
     'criar_funcao_ajax': AREA_PROJETOS,
     'criar_provedor_fomento_ajax': AREA_PROJETOS,
     # Avisos
@@ -101,7 +111,7 @@ URL_AREA = {
 # Telas de edição/criação: exigem nível EDITAR para abrir (mesmo no GET), não
 # apenas para salvar. As demais páginas exigem EDITAR só em métodos de escrita.
 URLS_SEMPRE_EDITAR = {
-    'cadastro_projeto', 'editar_projeto', 'enviar_cobranca_alerta',
+    'cadastro_projeto', 'editar_projeto', 'enviar_cobranca_alerta', 'reenviar_nis',
     'cadastro', 'editar_pesquisador',
     'editar_aviso',
 }

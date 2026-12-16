@@ -4,7 +4,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'projetos/css/lista_projetos.css' %}">
 <style>
-    .col-id { white-space: nowrap; font-variant-numeric: tabular-nums; color: #555; }
+    .col-id { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cinza); }
     .col-alerta { text-align: center; white-space: nowrap; }
     .alerta-badge {
         font-size: 1.15em; margin: 0 2px; cursor: pointer;
@@ -12,32 +12,37 @@
         border-radius: 6px; transition: background-color .15s;
     }
     .alerta-badge:hover { background-color: rgba(0,0,0,.06); }
-    .col-alerta .sem-alerta { color: #ccc; }
+    .projeto-apelido { color: var(--cinza); font-weight: 600; }
+    .etiqueta-pendente { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
+        font-size: 11px; background: var(--aviso-fundo); color: #7a3e06; border: 1px solid #f3d19c; white-space: nowrap; }
+    .etiqueta-info { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
+        font-size: 11px; background: #e8f1fb; color: #1d4f85; border: 1px solid #9cc0e6; white-space: nowrap; }
+    .col-alerta .sem-alerta { color: var(--borda); }
 
     /* Popup de cobrança */
     .modal-cobranca__content { max-width: 560px; }
-    .cobranca-aviso { color: #7f8c8d; font-size: 13px; margin-top: 8px; }
+    .cobranca-aviso { color: var(--cinza); font-size: 13px; margin-top: 8px; }
     .cobranca-campo {
         display: flex; flex-direction: column; gap: 4px;
-        font-size: 13px; font-weight: 600; color: #2c3e50; margin-top: 12px;
+        font-size: 13px; font-weight: 600; color: var(--petroleo); margin-top: 12px;
     }
     .cobranca-input, .cobranca-textarea {
-        padding: 8px 10px; border: 1px solid #ccd1d9; border-radius: 5px;
+        padding: 8px 10px; border: 1px solid var(--borda); border-radius: 5px;
         font-size: 14px; font-weight: 400; font-family: inherit; width: 100%;
         box-sizing: border-box;
     }
     .cobranca-textarea { resize: vertical; min-height: 160px; }
     .cobranca-input:focus, .cobranca-textarea:focus {
-        outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52,152,219,.15);
+        outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0, 163, 163,.15);
     }
     .cobranca-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
     .quadrante-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     .form-entrega { display: flex; gap: 6px; align-items: center; }
     .form-entrega input[type=date] { font-size: 12px; padding: 3px 4px; }
-    .btn-entrega { background-color: #27ae60; }
-    .entrega-atrasada { color: #b03a2e; font-size: 12px; }
+    .btn-entrega { background-color: var(--sucesso); }
+    .entrega-atrasada { color: var(--erro); font-size: 12px; }
     .btn-cancelar {
-        background: #e6e9ed; color: #2c3e50; border: 1px solid #ccd1d9;
+        background: #e6e9ed; color: var(--petroleo); border: 1px solid var(--borda);
         border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 14px;
     }
     .btn-cancelar:hover { background: #d8dde3; }
@@ -48,7 +53,7 @@
     .busca-sugestoes {
         position: absolute; top: 100%; left: 0; right: 0; z-index: 40;
         margin: 3px 0 0; padding: 4px 0; list-style: none; background: #fff;
-        border: 1px solid #ccd1d9; border-radius: 6px;
+        border: 1px solid var(--borda); border-radius: 6px;
         box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 280px; overflow-y: auto;
     }
     .busca-sugestoes[hidden] { display: none; }
@@ -59,7 +64,7 @@
     .painel-filtros__range { display: flex; align-items: center; gap: 6px; }
     .painel-filtros__range[hidden] { display: none; }
     .painel-filtros__range .painel-filtros__input { flex: 1; min-width: 0; }
-    .painel-filtros__range-sep { color: #666; font-size: 13px; font-weight: 400; }
+    .painel-filtros__range-sep { color: var(--cinza); font-size: 13px; font-weight: 400; }
 </style>
 {% endblock %}
 
@@ -165,7 +170,7 @@
     <div class="busca-container">
         <div class="busca-input-wrapper">
             <input type="search" id="busca-projetos" class="busca-input" autocomplete="off"
-                   placeholder="Buscar por título, pesquisador principal ou tipo...">
+                   placeholder="Buscar por título, apelido, pesquisador principal ou classificação...">
             <ul id="busca-sugestoes" class="busca-sugestoes" hidden></ul>
         </div>
         <div class="filtros-menu-wrapper">
@@ -200,7 +205,7 @@
                 <th>ID</th>
                 <th>Nome do Projeto</th>
                 <th>Pesquisador Principal</th>
-                <th>Tipo</th>
+                <th>Classificação</th>
                 <th>Ações</th>
                 <th>Alerta</th>
             </tr>
@@ -209,22 +214,25 @@
             {% for projeto in projetos %}
             <tr class="linha-projeto"
                 data-titulo="{{ projeto.titulo }}"
+                data-apelido="{{ projeto.apelido }}"
+                data-metodologia="{{ projeto.metodologia_rotulo|default:'Não informada' }}"
                 data-lider="{{ projeto.lider_principal }}"
                 data-tipo="{{ projeto.tipo_pesq|default:'' }}"
                 data-subtipo="{{ projeto.sub_tipo_pesq|default:'' }}"
                 data-especialidade="{{ projeto.especialidade_proponente|default:'' }}"
                 data-instituicao="{{ projeto.instituicao_proponente|default:'' }}"
                 data-classificacao="{% for c in projeto.classificacoes.all %}{{ c.nome_classificacao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
-                data-classinst="{{ projeto.class_inst|default:'' }}"
-                data-fomento="{{ projeto.tipo_fomento|default:'' }}"
-                data-provedor="{{ projeto.provedor_fomento|default:'' }}"
+                data-fomento="{{ projeto.tipos_fomento_texto }}"
+                data-provedor="{{ projeto.fontes_fomento_texto }}"
+                data-patrocinado="{{ projeto.e_patrocinado|yesno:'Sim,Não' }}"
                 data-parecer="{{ projeto.get_parecer_cep_display|default:'' }}"
                 data-multicentrico="{{ projeto.multicentrico|yesno:'Sim,Não' }}"
                 data-alerta="{% if projeto.alerta_cep %}Parecer do CEP pendente{% endif %}{% if projeto.alerta_cep and projeto.alerta_relatorio %} | {% endif %}{% if projeto.alerta_relatorio %}Relatório pendente{% endif %}{% if not projeto.alerta_cep and not projeto.alerta_relatorio %}Sem alerta{% endif %}"
                 data-aprovacao="{{ projeto.data_aprovacao_inst|date:'Y-m-d' }}"
-                data-parecercep="{{ projeto.data_parecer_cep|date:'Y-m-d' }}">
+                data-parecercep="{{ projeto.data_parecer_cep|date:'Y-m-d' }}"
+                data-situacao="{% if projeto.pendencia_aberta %}Aguardando pesquisador{% endif %}{% if projeto.pendencia_aberta and projeto.tem_prorrogacao %} | {% endif %}{% if projeto.tem_prorrogacao %}Prorrogado{% endif %}">
                 <td class="col-id">{{ projeto.sig_id_projeto }}</td>
-                <td>{{ projeto.titulo }}</td>
+                <td>{{ projeto.titulo }}{% if projeto.apelido %} <span class="projeto-apelido">({{ projeto.apelido }})</span>{% endif %}{% if not projeto.metodologia_rotulo %} <span class="etiqueta-pendente" title="Complete a metodologia na edição do projeto">metodologia não informada</span>{% endif %}{% if projeto.tem_prorrogacao %} <span class="etiqueta-info" title="O fim da coleta foi alterado">Prorrogado</span>{% endif %}{% if projeto.pendencia_aberta %} <span class="etiqueta-pendente" title="Devolvido ao pesquisador para correção">Aguardando pesquisador</span>{% endif %}</td>
                 <td>{{ projeto.lider_principal|default:"-" }}</td>
                 <td>{{ projeto.tipo_pesq|default:"-" }}</td>
                 <td>
@@ -331,16 +339,24 @@
                         <span>{{ projeto.data_lib_analise|date:"d/m/Y"|default:"-" }}</span>
                     </div>
                     <div class="info-item">
+                        <strong>Apelido do estudo:</strong>
+                        <span>{{ projeto.apelido|default:"-" }}</span>
+                    </div>
+                    <div class="info-item">
                         <strong>Classificação Institucional:</strong>
-                        <span>{{ projeto.class_inst|default:"-" }}</span>
+                        <span>{{ projeto.tipo_pesq|default:"-" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Detalhamento da Classificação:</strong>
+                        <span>{{ projeto.sub_tipo_pesq|default:"-" }}</span>
                     </div>
                     <div class="info-item">
                         <strong>Tipo de Pesquisa:</strong>
-                        <span>{{ projeto.get_tipo_pesq_display|default:"-" }}</span>
+                        <span>{% for c in projeto.classificacoes.all %}{{ c.nome_classificacao }}{% if not forloop.last %}; {% endif %}{% empty %}-{% endfor %}</span>
                     </div>
                     <div class="info-item">
-                        <strong>Sub-tipo de Pesquisa:</strong>
-                        <span>{{ projeto.sub_tipo_pesq|default:"-" }}</span>
+                        <strong>Metodologia:</strong>
+                        <span>{{ projeto.metodologia_rotulo|default:"Não informada" }}</span>
                     </div>
                     <div class="info-item">
                         <strong>Especialidade do Proponente:</strong>
@@ -366,19 +382,19 @@
                     </div>
                     <div class="info-item">
                         <strong>HUB Proponente:</strong>
-                        <span>{{ projeto.HUB_proponente|yesno:"Sim,Não" }}</span>
+                        <span>{{ projeto.hub_proponente|yesno:"Sim,Não" }}</span>
                     </div>
                     <div class="info-item">
                         <strong>Papel do HUB no Multicêntrico:</strong>
                         <span>{{ projeto.papel_HUB_multi|default:"-" }}</span>
                     </div>
                     <div class="info-item">
-                        <strong>Tipo de Fomento:</strong>
-                        <span>{{ projeto.tipo_fomento|default:"-" }}</span>
+                        <strong>Fomento:</strong>
+                        <span>{% for f in projeto.fomentos_projeto.all %}{{ f.tipo }}{% if f.fonte %} ({{ f.fonte }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}-{% endfor %}</span>
                     </div>
                     <div class="info-item">
-                        <strong>Provedor de Fomento:</strong>
-                        <span>{{ projeto.provedor_fomento|default:"-" }}</span>
+                        <strong>Patrocinado:</strong>
+                        <span>{{ projeto.e_patrocinado|yesno:"Sim,Não" }}</span>
                     </div>
                 </div>
             </div>
@@ -445,8 +461,8 @@
                             {% if participacao.funcao %}
                                 - {{ participacao.funcao.nome_funcao }}
                             {% endif %}
-                            {% if participacao.vinculo %}
-                                ({{ participacao.vinculo.nome_vinculo }})
+                            {% if participacao.pesquisador.vinculo_id %}
+                                ({{ participacao.pesquisador.vinculo_id }})
                             {% endif %}
                         </li>
                     {% empty %}

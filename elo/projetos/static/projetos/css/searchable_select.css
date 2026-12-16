@@ -26,7 +26,7 @@
     margin: 0;
     padding: 4px 0;
     background: #fff;
-    border: 1px solid #ccd1d9;
+    border: 1px solid var(--borda);
     border-radius: 6px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
     max-height: 240px;
@@ -37,17 +37,17 @@
     padding: 8px 12px;
     cursor: pointer;
     font-size: 14px;
-    color: #2c3e50;
+    color: var(--petroleo);
 }
 
 .searchable-select__item.is-active,
 .searchable-select__item:hover {
-    background-color: #eaf2fb;
+    background-color: var(--ciano-fundo);
 }
 
 .searchable-select__empty {
     padding: 8px 12px;
-    color: #7f8c8d;
+    color: var(--cinza);
     font-style: italic;
     font-size: 14px;
 }

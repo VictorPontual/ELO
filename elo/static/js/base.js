@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     navLinks.forEach(link => {
         if (link.getAttribute('href') === currentPath) {
-            link.style.color = '#3498db';
+            link.setAttribute('aria-current', 'page');  // cor no base.css
         }
     });
 });

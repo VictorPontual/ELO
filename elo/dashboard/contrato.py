@@ -3,7 +3,7 @@
 `dados_banco.py` lê o banco e devolve estes objetos; `retratos.py` os guarda e
 reabre; `indicadores.py` faz as contas. Só entram aqui dados que existem no
 cadastro. O que ainda falta (tramitação, TCLE, TRL...)
-está listado em docs/PENDENCIAS_DASHBOARD.md.
+está nas issues do repositório no GitHub.
 
 Campo novo deve ter valor padrão: retratos antigos, gravados antes dele,
 continuam abrindo com esse padrão.
@@ -20,7 +20,8 @@ class DadosProjeto:
     titulo: str
     tipo_pesq: str | None = None
     sub_tipo_pesq: str = ''
-    tipo_fomento: str | None = None
+    tipos_fomento: list = field(default_factory=list)  # um projeto pode ter vários
+    patrocinado: bool = False  # algum fomento que não é do próprio pesquisador
     multicentrico: bool = False
     desenvolvimento_tecnologico: str | None = None
     parceria_HUB_UNB: bool = False
@@ -38,13 +39,22 @@ class DadosProjeto:
     parecer_cep: str | None = None  # 'sim', 'na' ou vazio
     data_parecer_cep: date | None = None
     instituicao_proponente: str = ''
-    hub_proponente: bool = False
-    provedor_fomento: str = ''
+    hub_proponente: bool = False  # instituição proponente é o HUB
+    provedor_fomento: str = ''  # fontes de fomento, separadas por " | "
     coordenacao: str = ''
     unidades: list = field(default_factory=list)  # unidades do hospital envolvidas
     participantes: list = field(default_factory=list)  # ids das pessoas da equipe
     vinculos: list = field(default_factory=list)  # vínculos informados (sem "Não informado")
     niveis_academicos: list = field(default_factory=list)
+    # Fase 5 da Proposta ELO.
+    apelido: str = ''
+    metodologia: str = ''  # rótulo da metodologia; vazio = não informada
+    data_assinatura_instrumento: date | None = None
+    orcamento_global: Decimal | None = None  # valor global estimado (só faz sentido se patrocinado)
+    captado: Decimal = Decimal('0')  # lançamentos de GRU + aquisições
+    produtos_gerados: list = field(default_factory=list)  # um tipo por produto gerado
+    pendencias: list = field(default_factory=list)  # [[devolvido em, retornou em ou ''], ...] em ISO
+    membro_hu_na_equipe: bool = False  # alguém da equipe tem vínculo que conta como membro do HU
 
 
 @dataclass
@@ -52,6 +62,14 @@ class ItemOrcamento:
     projeto_id: str
     fonte: str  # tipo da fonte (próprio pesquisador, público nacional...)
     valor: Decimal
+
+
+@dataclass
+class DadosPesquisador:
+    id: int
+    formacao: str = ''  # rótulo (Graduação, Mestrado, Doutorado)
+    vinculo: str = ''  # vazio = não informado
+    membro_hu: bool = False
 
 
 @dataclass
@@ -67,4 +85,5 @@ class EntregaRelatorio:
 class DadosDashboard:
     projetos: list
     itens_orcamento: list
+    pesquisadores: list = field(default_factory=list)
     entregas_relatorio: list = field(default_factory=list)

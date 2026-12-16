@@ -1,0 +1,270 @@
+/* Tela de login: painel da marca (as etapas numa linha) + formulário.
+   Cores e fontes vêm dos tokens do base.css. */
+.pagina-login {
+    font-family: 'IBM Plex Sans', 'Segoe UI', Tahoma, sans-serif;
+    color: var(--tinta);
+    background: #ffffff;
+}
+
+/* Anula a moldura padrão das páginas (largura máxima e cartão). */
+.pagina-login main {
+    max-width: none;
+    padding: 0;
+}
+
+.pagina-login .container {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+}
+
+.login {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(20rem, 1fr) minmax(0, 1fr);
+}
+
+/* --- Painel da marca --- */
+.login-marca {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    align-items: flex-end;   /* o bloco fica junto da divisa, perto do formulário */
+    padding: 3rem clamp(2rem, 6vw, 6rem);
+    background: var(--petroleo);
+    color: #ffffff;
+}
+
+.login-marca > * {
+    width: 100%;
+    max-width: 22rem;
+}
+
+.login-nome {
+    font-family: 'Outfit', 'Segoe UI', sans-serif;
+    font-size: clamp(4.5rem, 9vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.03em;
+}
+
+.login-missao {
+    font-size: 1.15rem;
+    text-wrap: balance;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* As etapas: uma linha vertical com um ponto em cada passo. Na abertura, os
+   pontos e os trechos da linha acendem em ordem, uma única vez. */
+.etapas {
+    list-style: none;
+    margin-top: 1rem;
+    padding: 0;
+}
+
+.etapas li {
+    --atraso: 0ms;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-left: 2rem;
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.etapas li:nth-child(2) { --atraso: 140ms; }
+.etapas li:nth-child(3) { --atraso: 280ms; }
+.etapas li:nth-child(4) { --atraso: 420ms; }
+.etapas li:nth-child(5) { --atraso: 560ms; }
+
+/* Ponto do passo */
+.etapas li::before {
+    content: '';
+    position: absolute;
+    left: 0.25rem;
+    top: 50%;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: var(--ciano-claro);
+    transform: translateY(-50%);
+    z-index: 1;
+    animation: acender-ponto 400ms ease-out var(--atraso) both;
+}
+
+/* Trecho da linha até o próximo ponto */
+.etapas li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(0.25rem + 0.35rem - 1px);
+    top: 50%;
+    width: 2px;
+    height: 100%;
+    background: var(--ciano-claro);
+    opacity: 0.55;
+    transform-origin: top;
+    animation: desenhar-linha 300ms ease-out calc(var(--atraso) + 100ms) both;
+}
+
+@keyframes acender-ponto {
+    from { background: rgba(255, 255, 255, 0.2); transform: translateY(-50%) scale(0.6); }
+}
+
+@keyframes desenhar-linha {
+    from { transform: scaleY(0); }
+}
+
+/* --- Formulário --- */
+.login-acesso {
+    display: flex;
+    align-items: center;
+    padding: 3rem clamp(1.5rem, 6vw, 6rem);
+    background: #ffffff;
+}
+
+.login-caixa {
+    width: 100%;
+    max-width: 23rem;
+}
+
+.login-caixa h1 {
+    margin: 0 0 0.35rem;
+    font-family: 'Outfit', 'Segoe UI', sans-serif;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--petroleo);
+}
+
+.login-apoio {
+    margin-bottom: 2rem;
+    color: var(--cinza);
+}
+
+.campo {
+    margin-bottom: 1.25rem;
+}
+
+.campo label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.campo input {
+    width: 100%;
+    height: 2.9rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    background: #ffffff;
+    font: inherit;
+    color: var(--tinta);
+    transition: border-color 120ms, box-shadow 120ms;
+}
+
+.campo input:hover {
+    border-color: #9fb0c4;
+}
+
+.campo input:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(0, 163, 163, 0.25);
+}
+
+.campo input[aria-invalid="true"] {
+    border-color: var(--erro);
+}
+
+.campo-erro {
+    margin-top: 0.35rem;
+    font-size: 0.88rem;
+    color: var(--erro);
+}
+
+.login-erro {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--erro);
+    border-radius: 0 6px 6px 0;
+    background: #fdf0ef;
+    color: #7a1a12;
+    font-size: 0.95rem;
+}
+
+.pagina-login .login-botao {
+    width: 100%;
+    height: 3rem;
+    margin-top: 0.5rem;
+    padding: 0 1.5rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--teal);
+    color: #ffffff;
+    font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 120ms;
+}
+
+.pagina-login .login-botao:hover {
+    background: #006666;
+}
+
+.pagina-login .login-botao:focus-visible {
+    outline: 3px solid var(--petroleo);
+    outline-offset: 2px;
+}
+
+.login-ajuda {
+    margin-top: 1.75rem;
+    font-size: 0.9rem;
+    color: var(--cinza);
+}
+
+/* --- Tela estreita: a marca vira uma faixa no topo, sem as etapas --- */
+@media (max-width: 760px) {
+    .login {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .login-marca {
+        align-items: stretch;
+        gap: 0.75rem;
+        padding: 2rem 1.5rem;
+    }
+
+    .login-nome {
+        font-size: 3.5rem;
+    }
+
+    .etapas {
+        display: none;
+    }
+
+    .login-acesso {
+        align-items: flex-start;
+        padding: 2rem 1.5rem 3rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .etapas li::before,
+    .etapas li::after {
+        animation: none;
+    }
+
+    .campo input,
+    .pagina-login .login-botao {
+        transition: none;
+    }
+}

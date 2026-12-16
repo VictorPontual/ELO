@@ -1,10 +1,19 @@
 from django.urls import path
-from . import views
+from . import views, views_acompanhamento
 
 urlpatterns = [
     path('', views.lista_projetos, name='lista_projetos'),
     path('cadastro/', views.cadastro_projeto, name='cadastro_projeto'),
     path('ajustes/', views.ajustes, name='ajustes'),
+    path('editar/<str:projeto_id>/demandas/', views_acompanhamento.salvar_demandas, name='salvar_demandas'),
+    path('editar/<str:projeto_id>/produtos/', views_acompanhamento.adicionar_produto, name='adicionar_produto'),
+    path('editar/<str:projeto_id>/produtos/<int:produto_id>/gerado/', views_acompanhamento.marcar_produto_gerado, name='marcar_produto_gerado'),
+    path('editar/<str:projeto_id>/produtos/<int:produto_id>/remover/', views_acompanhamento.remover_produto, name='remover_produto'),
+    path('editar/<str:projeto_id>/lancamentos/', views_acompanhamento.adicionar_lancamento, name='adicionar_lancamento'),
+    path('editar/<str:projeto_id>/lancamentos/<int:lancamento_id>/remover/', views_acompanhamento.remover_lancamento, name='remover_lancamento'),
+    path('editar/<str:projeto_id>/pendencias/', views_acompanhamento.abrir_pendencia, name='abrir_pendencia'),
+    path('editar/<str:projeto_id>/pendencias/<int:pendencia_id>/retorno/', views_acompanhamento.fechar_pendencia, name='fechar_pendencia'),
+    path('ajustes/produtos-esperados/', views_acompanhamento.produtos_esperados, name='produtos_esperados'),
     path('avisos/', views.gerenciar_avisos, name='gerenciar_avisos'),
     path('avisos/<int:pk>/editar/', views.editar_aviso, name='editar_aviso'),
     path('avisos/<int:pk>/remover/', views.remover_aviso, name='remover_aviso'),
@@ -19,15 +28,14 @@ urlpatterns = [
     path('editar/<str:projeto_id>/relatorios/entrega/', views.registrar_entrega_relatorio, name='registrar_entrega_relatorio'),
     path('editar/<str:projeto_id>/relatorios/entrega/<int:entrega_id>/remover/', views.remover_entrega_relatorio, name='remover_entrega_relatorio'),
     path('alertas/<str:projeto_id>/cobrar/<str:tipo>/', views.enviar_cobranca_alerta, name='enviar_cobranca_alerta'),
+    path('projeto/<str:projeto_id>/reenviar-nis/', views.reenviar_nis, name='reenviar_nis'),
     path('ajax/criar-unidade/', views.criar_unidade_ajax, name='criar_unidade_ajax'),
     path('ajax/criar-hospital/', views.criar_hospital_ajax, name='criar_hospital_ajax'),
-    path('ajax/criar-classificacao/', views.criar_classificacao_ajax, name='criar_classificacao_ajax'),
-    path('ajax/criar-tipo-pesquisa/', views.criar_tipo_pesquisa_ajax, name='criar_tipo_pesquisa_ajax'),
+    path('ajax/criar-opcao-metodologia/<str:lista>/', views.criar_opcao_metodologia_ajax, name='criar_opcao_metodologia_ajax'),
     path('ajax/criar-sub-tipo-pesquisa/', views.criar_sub_tipo_pesquisa_ajax, name='criar_sub_tipo_pesquisa_ajax'),
     path('ajax/criar-linha-pesquisa/', views.criar_linha_pesquisa_ajax, name='criar_linha_pesquisa_ajax'),
     path('ajax/criar-especialidade/', views.criar_especialidade_ajax, name='criar_especialidade_ajax'),
     path('ajax/criar-instituicao/', views.criar_instituicao_ajax, name='criar_instituicao_ajax'),
-    path('ajax/criar-vinculo/', views.criar_vinculo_ajax, name='criar_vinculo_ajax'),
     path('ajax/criar-funcao/', views.criar_funcao_ajax, name='criar_funcao_ajax'),
     path('ajax/criar-provedor-fomento/', views.criar_provedor_fomento_ajax, name='criar_provedor_fomento_ajax'),
 ]

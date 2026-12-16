@@ -6,7 +6,7 @@
 {% block hero_subtitulo %}Contados a partir da aprovação institucional: em cada ciclo de {{ ciclo_meses }} meses, um relatório parcial na metade e um anual no fim, enquanto a coleta não termina; o final vence 30 dias depois do fim da coleta.{% endblock %}
 
 {% block nota %}
-<p class="nota">Os vencimentos saem das datas do cadastro; as entregas são registradas pela UGPesq na tela de projetos. Pendentes são os relatórios vencidos{% if cobrar_desde %} desde {{ cobrar_desde|date:"d/m/Y" }}{% endif %} sem entrega registrada (data definida em Ajustes).</p>
+<p class="nota">Os vencimentos saem das datas do cadastro; as entregas são registradas pela UGPesq na tela de projetos ou na aba Acompanhamento do projeto. Relatório com entrega registrada sai da lista. Pendentes são os vencidos{% if cobrar_desde %} a partir de {{ cobrar_desde|date:"d/m/Y" }}{% endif %} sem entrega (data definida em Ajustes).</p>
 {% endblock %}
 
 {% block corpo %}
@@ -21,12 +21,20 @@
     <article class="kpi-card accent-cyan">
         <p class="kpi-label">Vencidos sem entrega</p>
         <h3>{{ pendentes }}</h3>
-        <p class="kpi-footnote">aparecem no alerta da tela de projetos até a entrega ser registrada</p>
+        <p class="kpi-footnote">{% if cobrar_desde %}a partir de {{ cobrar_desde|date:"d/m/Y" }}: {% endif %}os mesmos do alerta da tela de projetos</p>
     </article>
-    <article class="kpi-card accent-slate">
-        <p class="kpi-label">Entregas registradas</p>
-        <h3>{{ entregas.total }}</h3>
-        <p class="kpi-footnote">{{ entregas.no_prazo }} no prazo · {{ entregas.atrasadas }} com atraso</p>
+</section>
+
+<section class="kpi-grid">
+    <article class="kpi-card accent-green">
+        <p class="kpi-label">Entregues no prazo</p>
+        <h3>{{ entregas.no_prazo }}</h3>
+        <p class="kpi-footnote">{% if entregas.pct_no_prazo is not None %}{{ entregas.pct_no_prazo }}% das {{ entregas.total }} entregas registradas{% else %}nenhuma entrega registrada{% endif %}</p>
+    </article>
+    <article class="kpi-card accent-orange">
+        <p class="kpi-label">Entregues com atraso</p>
+        <h3>{{ entregas.com_atraso }}</h3>
+        <p class="kpi-footnote">entregues depois do vencimento</p>
     </article>
 </section>
 
@@ -34,7 +42,7 @@
 
 <article class="table-card">
     <header>
-        <h3>Relatórios pendentes e os que vencem nos próximos {{ janela_lista }} dias</h3>
+        <h3>Relatórios sem entrega: vencidos e os que vencem nos próximos {{ janela_lista }} dias</h3>
         <p>Por data de vencimento.</p>
     </header>
     <div class="table-wrapper">

@@ -10,6 +10,7 @@
 {% block content %}
 <div class="cadastro-container">
     <h2>Ajustes do Sistema</h2>
+    <p><a href="{% url 'produtos_esperados' %}">Produtos esperados por detalhamento →</a></p>
 
     {% if messages %}
         {% for message in messages %}
@@ -90,6 +91,18 @@
                 <small class="form-text text-muted">
                     Variáveis: {nome}, {titulo}, {sig_id}, {data_aprovacao}, {tipo_relatorio}, {vencimento_relatorio}, {prazo_relatorio}
                 </small>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Núcleo de Inovação (UGITS/NIS)</h3>
+            <p class="form-text text-muted">
+                Projetos com desenvolvimento tecnológico marcados para avaliação do NIS mandam um e-mail para este endereço ao salvar.
+            </p>
+            <div class="form-group">
+                <label for="{{ form.email_nis.id_for_label }}">{{ form.email_nis.label }}</label>
+                {{ form.email_nis }}
+                {% if form.email_nis.errors %}<span class="error">{{ form.email_nis.errors.0 }}</span>{% endif %}
             </div>
         </div>
 

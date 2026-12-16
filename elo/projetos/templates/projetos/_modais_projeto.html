@@ -1,0 +1,165 @@
+{% comment %}Modais de criação das listas do formulário de projeto (cadastro e edição).{% endcomment %}
+    <div id="modalCriarSubTipoPesquisa" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Novo Detalhamento da Classificação</h2>
+            <div class="form-group">
+                <label for="nomeSubTipoPesquisaInput">Nome do detalhamento *</label>
+                <input type="text" id="nomeSubTipoPesquisaInput" placeholder="Ex: Projeto de graduação - monografia" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarSubTipoPesquisa" class="btn-primary">Criar detalhamento</button>
+                <button type="button" id="botaoCancelarSubTipoPesquisa" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarLinhaPesquisa" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Nova Linha de Pesquisa</h2>
+            <div class="form-group">
+                <label for="nomeLinhaPesquisaInput">Nome da Linha de Pesquisa *</label>
+                <input type="text" id="nomeLinhaPesquisaInput" placeholder="Ex: Doenças respiratórias" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarLinhaPesquisa" class="btn-primary">Criar Linha de Pesquisa</button>
+                <button type="button" id="botaoCancelarLinhaPesquisa" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarEspecialidade" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Nova Especialidade</h2>
+            <div class="form-group">
+                <label for="nomeEspecialidadeInput">Nome da Especialidade *</label>
+                <input type="text" id="nomeEspecialidadeInput" placeholder="Ex: Imunologia" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarEspecialidade" class="btn-primary">Criar Especialidade</button>
+                <button type="button" id="botaoCancelarEspecialidade" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarProvedorFomento" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Nova Fonte de Fomento</h2>
+            <div class="form-group">
+                <label for="nomeProvedorFomentoInput">Nome da fonte *</label>
+                <input type="text" id="nomeProvedorFomentoInput" placeholder="Ex: Fundação XYZ" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarProvedorFomento" class="btn-primary">Criar fonte</button>
+                <button type="button" id="botaoCancelarProvedorFomento" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarInstituicao" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Nova Instituição Proponente</h2>
+            <div class="form-group">
+                <label for="nomeInstituicaoInput">Nome da Instituição *</label>
+                <input type="text" id="nomeInstituicaoInput" placeholder="Ex: Instituto de Ciências Sociais" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarInstituicao" class="btn-primary">Criar Instituição</button>
+                <button type="button" id="botaoCancelarInstituicao" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarDesenho" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Novo Desenho do Estudo</h2>
+            <div class="form-group">
+                <label for="nomeDesenhoInput">Nome do desenho *</label>
+                <input type="text" id="nomeDesenhoInput" placeholder="Ex: Estudo quase-experimental" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarDesenho" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarDesenho" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarIntervencao" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Nova Intervenção Testada</h2>
+            <div class="form-group">
+                <label for="nomeIntervencaoInput">Nome da intervenção *</label>
+                <input type="text" id="nomeIntervencaoInput" placeholder="Ex: Terapia celular" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarIntervencao" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarIntervencao" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarTecnica" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Criar Nova Técnica de Coleta</h2>
+            <div class="form-group">
+                <label for="nomeTecnicaInput">Nome da técnica *</label>
+                <input type="text" id="nomeTecnicaInput" placeholder="Ex: Diário de campo" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarTecnica" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarTecnica" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarIntermediadora" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Nova Organização Intermediadora (CRO/ARO)</h2>
+            <div class="form-group">
+                <label for="nomeIntermediadoraInput">Nome da organização *</label>
+                <input type="text" id="nomeIntermediadoraInput" placeholder="Ex: IQVIA" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarIntermediadora" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarIntermediadora" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarInstrumento" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Novo Tipo de Instrumento Jurídico</h2>
+            <div class="form-group">
+                <label for="nomeInstrumentoInput">Nome do instrumento *</label>
+                <input type="text" id="nomeInstrumentoInput" placeholder="Ex: Termo de Execução Descentralizada" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarInstrumento" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarInstrumento" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCriarFundacao" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Nova Fundação Interveniente</h2>
+            <div class="form-group">
+                <label for="nomeFundacaoInput">Nome da fundação *</label>
+                <input type="text" id="nomeFundacaoInput" placeholder="Ex: FUNDEP" autocomplete="off">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" id="botaoCriarFundacao" class="btn-primary">Criar</button>
+                <button type="button" id="botaoCancelarFundacao" class="btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>

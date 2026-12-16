@@ -29,6 +29,16 @@
         <h3>{{ marcos.kpis.mediana_inicio|dias }}</h3>
         <p class="kpi-footnote">mediana em dias úteis ({{ marcos.kpis.medidos_inicio }} estudos)</p>
     </article>
+    <article class="kpi-card accent-cyan">
+        <p class="kpi-label">Entrada até o parecer do CEP</p>
+        <h3>{{ marcos.kpis.mediana_etica|dias }}</h3>
+        <p class="kpi-footnote">tempo total até a ética, mediana ({{ marcos.kpis.medidos_etica }} estudos)</p>
+    </article>
+    <article class="kpi-card accent-green">
+        <p class="kpi-label">Tempo líquido institucional</p>
+        <h3>{{ marcos.kpis.mediana_liquido|dias }}</h3>
+        <p class="kpi-footnote">liberação até a aprovação, sem os dias parados com o pesquisador ({{ marcos.kpis.medidos_liquido }} estudos)</p>
+    </article>
 </section>
 
 {% include "dashboard/_grafico_dinamico.html" with chave="tempo" alto=True %}

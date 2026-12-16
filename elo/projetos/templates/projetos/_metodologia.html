@@ -1,0 +1,133 @@
+{% comment %}Bloco da metodologia (seção 2 da Proposta ELO). Os grupos com
+data-metodologia só aparecem para a metodologia escolhida (metodologia.js).{% endcomment %}
+<div class="form-section" id="blocoMetodologia">
+    <h3>Metodologia</h3>
+
+    {% if met_form.non_field_errors %}
+        <span class="error">{{ met_form.non_field_errors.0 }}</span>
+    {% endif %}
+
+    <div class="form-group">
+        <label for="{{ met_form.metodologia.id_for_label }}">{{ met_form.metodologia.label }}{% if met_form.obrigatoria %} *{% endif %}</label>
+        {{ met_form.metodologia }}
+        {% if met_form.metodologia.errors %}
+            <span class="error">{{ met_form.metodologia.errors.0 }}</span>
+        {% endif %}
+        <small class="form-text text-muted">Delineamento metodológico principal: uma metodologia por projeto.</small>
+    </div>
+
+    {# Observacional #}
+    <div data-metodologia="observacional">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ met_form.desenho.id_for_label }}">{{ met_form.desenho.label }} *</label>
+                {{ met_form.desenho }}
+                {% if met_form.desenho.errors %}<span class="error">{{ met_form.desenho.errors.0 }}</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ met_form.direcao_temporal.id_for_label }}">{{ met_form.direcao_temporal.label }} *</label>
+                {{ met_form.direcao_temporal }}
+                {% if met_form.direcao_temporal.errors %}<span class="error">{{ met_form.direcao_temporal.errors.0 }}</span>{% endif %}
+                <small class="form-text text-muted">Mostra se há contato com participantes e se cabe pedido de dispensa de TCLE.</small>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>{{ met_form.fontes_dados.label }} *</label>
+            <div class="form-check-group">
+                {% for opcao in met_form.fontes_dados %}
+                    <div class="form-check">{{ opcao.tag }} <label for="{{ opcao.id_for_label }}">{{ opcao.choice_label }}</label></div>
+                {% endfor %}
+            </div>
+            {% if met_form.fontes_dados.errors %}<span class="error">{{ met_form.fontes_dados.errors.0 }}</span>{% endif %}
+        </div>
+    </div>
+
+    {# Ensaio clínico / intervenção #}
+    <div data-metodologia="ensaio">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ met_form.fase.id_for_label }}">{{ met_form.fase.label }} *</label>
+                {{ met_form.fase }}
+                {% if met_form.fase.errors %}<span class="error">{{ met_form.fase.errors.0 }}</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ met_form.intervencao.id_for_label }}">{{ met_form.intervencao.label }} *</label>
+                {{ met_form.intervencao }}
+                {% if met_form.intervencao.errors %}<span class="error">{{ met_form.intervencao.errors.0 }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="{{ met_form.intervencao_descricao.id_for_label }}">{{ met_form.intervencao_descricao.label }}</label>
+            {{ met_form.intervencao_descricao }}
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ met_form.possui_registro.id_for_label }}">{{ met_form.possui_registro.label }}</label>
+                {{ met_form.possui_registro }}
+                <small class="form-text text-muted">Registro público do ensaio.</small>
+            </div>
+            <div class="form-group" data-registro>
+                <label for="{{ met_form.base_registro.id_for_label }}">{{ met_form.base_registro.label }}</label>
+                {{ met_form.base_registro }}
+            </div>
+            <div class="form-group" data-registro>
+                <label for="{{ met_form.numero_registro.id_for_label }}">{{ met_form.numero_registro.label }}</label>
+                {{ met_form.numero_registro }}
+                {% if met_form.numero_registro.errors %}<span class="error">{{ met_form.numero_registro.errors.0 }}</span>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# Qualitativo #}
+    <div data-metodologia="qualitativo">
+        <div class="form-group">
+            <label for="{{ met_form.tecnica_coleta.id_for_label }}">{{ met_form.tecnica_coleta.label }}</label>
+            {{ met_form.tecnica_coleta }}
+            <small class="form-text text-muted">Como os dados são obtidos.</small>
+        </div>
+    </div>
+
+    {# Dados secundários / revisão #}
+    <div data-metodologia="secundarios">
+        <div class="form-group">
+            <label for="{{ met_form.natureza_secundarios.id_for_label }}">{{ met_form.natureza_secundarios.label }} *</label>
+            {{ met_form.natureza_secundarios }}
+            {% if met_form.natureza_secundarios.errors %}<span class="error">{{ met_form.natureza_secundarios.errors.0 }}</span>{% endif %}
+            <small class="form-text text-muted">Tipo de análise sem coleta nova.</small>
+        </div>
+    </div>
+
+    {# Desenvolvimento tecnológico #}
+    <div data-metodologia="desenvolvimento">
+        <div class="form-group">
+            <label for="{{ met_form.natureza_desenvolvimento.id_for_label }}">{{ met_form.natureza_desenvolvimento.label }} *</label>
+            {{ met_form.natureza_desenvolvimento }}
+            {% if met_form.natureza_desenvolvimento.errors %}<span class="error">{{ met_form.natureza_desenvolvimento.errors.0 }}</span>{% endif %}
+        </div>
+    </div>
+
+    {# Ensino, serviço e gestão #}
+    <div data-metodologia="ensino">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ met_form.finalidade.id_for_label }}">{{ met_form.finalidade.label }}</label>
+                {{ met_form.finalidade }}
+                <small class="form-text text-muted">Objetivo do estudo.</small>
+            </div>
+            <div class="form-group">
+                <label for="{{ met_form.publico.id_for_label }}">{{ met_form.publico.label }}</label>
+                {{ met_form.publico }}
+                <small class="form-text text-muted">Quem participa ou é avaliado.</small>
+            </div>
+        </div>
+    </div>
+
+    {# Outra #}
+    <div data-metodologia="outra">
+        <div class="form-group">
+            <label for="{{ met_form.outra_descricao.id_for_label }}">{{ met_form.outra_descricao.label }} *</label>
+            {{ met_form.outra_descricao }}
+            {% if met_form.outra_descricao.errors %}<span class="error">{{ met_form.outra_descricao.errors.0 }}</span>{% endif %}
+        </div>
+    </div>
+</div>
