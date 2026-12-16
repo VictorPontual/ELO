@@ -3,7 +3,7 @@
 `dados_banco.py` lê o banco e devolve estes objetos; `retratos.py` os guarda e
 reabre; `indicadores.py` faz as contas. Só entram aqui dados que existem no
 cadastro. O que ainda falta (tramitação, TCLE, TRL...)
-está listado em docs/PENDENCIAS_DASHBOARD.md.
+está nas issues do repositório no GitHub.
 
 Campo novo deve ter valor padrão: retratos antigos, gravados antes dele,
 continuam abrindo com esse padrão.

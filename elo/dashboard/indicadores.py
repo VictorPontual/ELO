@@ -3,7 +3,7 @@
 Cada função recebe listas de objetos de `contrato.py` (projetos e itens de
 orçamento) e devolve dados prontos para o template e o Chart.js. As views só
 montam o contexto. Só há contas sobre dados que existem no cadastro: o que
-falta está em docs/PENDENCIAS_DASHBOARD.md.
+falta está nas issues do repositório no GitHub.
 
 Séries para gráfico seguem o formato {'labels': [...], 'values': [...]}.
 Tempos são em dias úteis (segunda a sexta; feriados não são descontados).

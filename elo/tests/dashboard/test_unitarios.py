@@ -7,10 +7,10 @@ from django.urls import reverse
 
 from projetos.models import ClassificacaoInstitucional, Projeto
 
-from . import dados_banco, indicadores as ind, retratos
-from .contrato import DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
-from .models import Retrato
-from .templatetags.dashboard_extras import brl, dias
+from dashboard import dados_banco, indicadores as ind, retratos
+from dashboard.contrato import DadosPesquisador, DadosProjeto, EntregaRelatorio, ItemOrcamento
+from dashboard.models import Retrato
+from dashboard.templatetags.dashboard_extras import brl, dias
 
 HOJE = date(2026, 10, 19)  # segunda-feira
 COM_HUMANOS = 'Pesquisa com seres humanos SEM intervenção'
@@ -443,3 +443,128 @@ class AcompanhamentoNoPainelTests(TestCase):
         self.assertEqual(dados.captado, Decimal('500'))  # GRU + aquisições
         self.assertEqual(dados.produtos_gerados, ['Artigo'])  # o esperado não conta
         self.assertEqual(dados.pendencias, [['2026-05-04', '']])
+
+
+# =====================================================================================
+# Funções auxiliares dos indicadores e comandos aplicar_carga / atualizar_indicadores.
+# =====================================================================================
+
+class AuxiliaresIndicadoresTests(SimpleTestCase):
+    def test_serie_com_outros(self):
+        from collections import Counter
+        contagem = Counter({'A': 5, 'B': 3, 'C': 2, 'D': 1})
+        self.assertEqual(ind.serie_com_outros(contagem, 2), {'labels': ['A', 'B', ind.OUTROS], 'values': [5, 3, 3]})
+        self.assertEqual(ind.serie_com_outros(contagem, 10)['labels'], ['A', 'B', 'C', 'D'])
+        valores = Counter({'A': Decimal('10.5'), 'B': Decimal('1'), 'C': Decimal('2.25')})
+        self.assertEqual(ind.serie_com_outros(valores, 1)['values'][-1], 3.25)
+
+    def test_faixa(self):
+        faixas = ind.FAIXAS_DURACAO_COLETA
+        self.assertEqual(ind._faixa(3, faixas), 'Até 6 meses')
+        self.assertEqual(ind._faixa(6, faixas), '6 a 12 meses')
+        self.assertEqual(ind._faixa(6, faixas, inclusivo=True), 'Até 6 meses')
+        self.assertEqual(ind._faixa(500, faixas), '24 meses ou mais')
+        self.assertEqual(ind._faixa(500, [('a', 1), ('b', 2)]), 'b')  # sem faixa aberta: a última
+
+    def test_controle(self):
+        simples = ind.controle('x', 'X', [('a', 'A'), ('b', 'B', 'grupo')])
+        self.assertEqual(simples['padrao'], 'a')
+        self.assertEqual(simples['opcoes'][1], {'valor': 'b', 'rotulo': 'B', 'grupo': 'grupo'})
+        self.assertEqual(ind.controle('x', 'X', [('a', 'A')], multiplo=True)['padrao'], ['a'])
+        self.assertEqual(ind.controle('x', 'X', [], multiplo=True)['padrao'], [])
+        self.assertEqual(ind.controle('x', 'X', [])['padrao'], '')
+
+    def test_instituicao_agrupa_variacoes(self):
+        casos = {None: ind.NAO_INFORMADO, '': ind.NAO_INFORMADO, 'HUB - Hospital': 'HUB/Ebserh',
+                 'hub/ebserh': 'HUB/Ebserh', 'UnB/ Faculdade de Medicina': 'UnB – Faculdade de Medicina',
+                 'Outra instituição': 'Outra instituição'}
+        for nome, esperado in casos.items():
+            with self.subTest(nome=nome):
+                self.assertEqual(ind._instituicao(nome), esperado)
+
+    def test_retrato_recusa_tipo_desconhecido(self):
+        self.assertEqual(retratos._para_json(date(2026, 1, 2)), '2026-01-02')
+        self.assertEqual(retratos._para_json(Decimal('1.50')), '1.50')
+        with self.assertRaises(TypeError):
+            retratos._para_json(object())
+
+
+class MetodologiaNoPainelTests(TestCase):
+    def test_sem_metodologia_ou_sem_valor(self):
+        from projetos.models import DelineamentoMetodologico
+        p = Projeto.objects.create(sig_id_projeto='M-1', titulo='Sem metodologia')
+        self.assertEqual(dados_banco._metodologia(p), '')
+        DelineamentoMetodologico.objects.create(projeto=p, metodologia='qualitativo')
+        p = Projeto.objects.get(pk='M-1')
+        self.assertNotEqual(dados_banco._metodologia(p), '')
+
+
+class ComandosBase(TestCase):
+    def rodar(self, comando, *args, entrada=None):
+        from io import StringIO
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        saida = StringIO()
+        if entrada is None:
+            call_command(comando, *args, stdout=saida)
+        else:
+            with mock.patch('sys.stdin', StringIO(entrada)):
+                call_command(comando, *args, stdout=saida)
+        return saida.getvalue()
+
+
+class AtualizarIndicadoresTests(ComandosBase):
+    def test_grava_so_quando_muda_ou_forcado(self):
+        Projeto.objects.create(sig_id_projeto='R-1', titulo='Um')
+        self.assertIn('gravado: 1 projetos.', self.rodar('atualizar_indicadores', '--descricao', 'Mensal'))
+        self.assertEqual((Retrato.objects.get().origem, Retrato.objects.get().descricao), ('manual', 'Mensal'))
+        self.assertIn('Nada gravado.', self.rodar('atualizar_indicadores'))
+        self.rodar('atualizar_indicadores', '--forcar')
+        Projeto.objects.create(sig_id_projeto='R-2', titulo='Dois')
+        self.assertIn('gravado: 2 projetos.', self.rodar('atualizar_indicadores'))
+        self.assertEqual(Retrato.objects.count(), 3)
+
+
+class AplicarCargaTests(ComandosBase):
+    """O SQLite dos testes só executa um comando por chamada; a carga real (Postgres) tem
+    vários, mas o caminho do comando é o mesmo."""
+
+    def setUp(self):
+        Projeto.objects.create(sig_id_projeto='C-1', titulo='Antes')
+        self.sql = f"UPDATE {Projeto._meta.db_table} SET titulo = 'Depois' WHERE sig_id_projeto = 'C-1'"
+
+    def test_arquivo(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = Path(pasta) / 'carga_teste.sql'
+            arquivo.write_text(self.sql, encoding='utf-8')
+            saida = self.rodar('aplicar_carga', str(arquivo))
+        self.assertIn('Carga aplicada. Retrato', saida)
+        self.assertEqual(Projeto.objects.get(pk='C-1').titulo, 'Depois')
+        retrato = Retrato.objects.get()
+        self.assertEqual((retrato.origem, retrato.descricao), ('carga', 'Carga: carga_teste.sql'))
+
+    def test_entrada_padrao_e_carga_sem_mudanca(self):
+        self.rodar('atualizar_indicadores')
+        saida = self.rodar('aplicar_carga', '-', '--nome', 'planilha.sql', entrada=self.sql)
+        self.assertIn('(antes: 1)', saida)
+        self.assertEqual(Retrato.objects.first().descricao, 'Carga: planilha.sql')
+        saida = self.rodar('aplicar_carga', '-', entrada=self.sql)
+        self.assertIn('os dados não mudaram. Nenhum retrato novo.', saida)
+        self.assertEqual(Retrato.objects.count(), 2)
+
+    def test_erros(self):
+        from django.core.management import CommandError
+        casos = {
+            'arquivo inexistente': (('/nao/existe.sql',), None, 'Arquivo não encontrado'),
+            'carga vazia': (('-',), '   \n', 'A carga está vazia.'),
+            'SQL inválido': (('-',), 'UPDATE tabela_que_nao_existe SET x = 1', 'A carga falhou e foi desfeita'),
+        }
+        for caso, (args, entrada, mensagem) in casos.items():
+            with self.subTest(caso=caso), self.assertRaisesMessage(CommandError, mensagem):
+                self.rodar('aplicar_carga', *args, entrada=entrada)
+        self.assertFalse(Retrato.objects.exists())
+        self.assertEqual(Projeto.objects.get(pk='C-1').titulo, 'Antes')

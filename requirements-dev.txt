@@ -1,0 +1,3 @@
+# Ferramentas só de desenvolvimento (não entram na imagem de produção).
+# Uso: ver docs/testes.md
+coverage==7.10.7

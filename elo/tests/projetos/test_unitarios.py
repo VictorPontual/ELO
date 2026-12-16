@@ -1,14 +1,15 @@
+import unittest
 from datetime import date
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 
-from .alertas import (
+from projetos.alertas import (
     ANUAL, FINAL, PARCIAL, calcular_alertas, nao_envolve_humanos, relatorios_previstos,
     situacao_relatorios,
 )
-from .models import ClassificacaoInstitucional, ConfiguracaoAlertas, EntregaRelatorio, Projeto
+from projetos.models import ClassificacaoInstitucional, ConfiguracaoAlertas, EntregaRelatorio, Projeto
 
 # Formset de fomento vazio (o formulário do projeto sempre o envia).
 FOMENTO_VAZIO = {
@@ -119,11 +120,11 @@ class FormulariosProjetoTests(TestCase):
     """Fixam o comportamento dos formulários de cadastro e edição de projeto."""
 
     def _dados(self, **extra):
-        from .models import (
+        from projetos.models import (
             EspecialidadeProponente, InstituicaoProponente, LinhaPesquisa,
             SubTipoPesquisa, TipoInstrumento, TipoPesquisa,
         )
-        from .forms import _garantir_tipos_pesquisa_iniciais
+        from projetos.forms import _garantir_tipos_pesquisa_iniciais
         _garantir_tipos_pesquisa_iniciais()
         tipo = TipoPesquisa.objects.get(nome_tipo='Outros')
         sub = SubTipoPesquisa.objects.get_or_create(nome_sub_tipo='Sub X', tipo=tipo)[0]
@@ -156,13 +157,13 @@ class FormulariosProjetoTests(TestCase):
         self.assertEqual([c.pk for c in projeto.classificacoes.all()], [COM_HUMANOS])
 
     def test_cadastro_grava_os_campos_de_lista_como_texto(self):
-        from .forms import ProjetoForm
+        from projetos.forms import ProjetoForm
         form = ProjetoForm(data=self._dados())
         self.assertTrue(form.is_valid(), form.errors)
         self._conferir(form.save())
 
     def test_edicao_preserva_e_grava_os_mesmos_campos(self):
-        from .forms import ProjetoEditForm, ProjetoForm
+        from projetos.forms import ProjetoEditForm, ProjetoForm
         projeto = ProjetoForm(data=self._dados()).save()
         dados = self._dados(titulo='Novo título')
         dados.pop('sig_id_projeto')
@@ -174,13 +175,13 @@ class FormulariosProjetoTests(TestCase):
         self._conferir(projeto)
 
     def test_edicao_mostra_a_linha_de_pesquisa_atual(self):
-        from .forms import ProjetoEditForm, ProjetoForm
+        from projetos.forms import ProjetoEditForm, ProjetoForm
         projeto = ProjetoForm(data=self._dados()).save()
         html = str(ProjetoEditForm(instance=projeto)['linhas_pesq'])
         self.assertIn('Cardiologia', html)
 
     def test_instrumento_marcado_exige_o_tipo(self):
-        from .forms import ProjetoForm
+        from projetos.forms import ProjetoForm
         dados = self._dados()
         dados.pop('tipo_instrumento')
         form = ProjetoForm(data=dados)
@@ -214,7 +215,7 @@ class TelasProjetoTests(TestCase):
 
 class ConversaoClassificacaoTests(SimpleTestCase):
     def test_tipos_antigos_viram_classificacao_e_detalhamento(self):
-        from . import classificacao as c
+        from projetos import classificacao as c
         casos = {
             ('Graduação (IC, PIT, TC)', None): (c.GRADUACAO, None),
             ('Graduação (IC, PIT, TC)', 'Iniciação científica'): (c.GRADUACAO, c.PIC),
@@ -233,7 +234,7 @@ class ConversaoClassificacaoTests(SimpleTestCase):
                 self.assertEqual(c.converter(tipo, sub), esperado)
 
     def test_valor_ja_convertido_nao_muda(self):
-        from . import classificacao as c
+        from projetos import classificacao as c
         self.assertEqual(c.converter(c.POS_GRADUACAO, c.MESTRADO), (c.POS_GRADUACAO, c.MESTRADO))
         self.assertEqual(c.converter(c.CLINICA, 'Algo criado'), (c.CLINICA, 'Algo criado'))
 
@@ -245,7 +246,7 @@ class MigracaoClassificacaoTests(TransactionTestCase):
     def test_converte_projetos_antigos(self):
         from django.db import connection
         from django.db.migrations.executor import MigrationExecutor
-        from . import classificacao as c
+        from projetos import classificacao as c
 
         executor = MigrationExecutor(connection)
         executor.migrate(self.antes)
@@ -287,7 +288,7 @@ class MigracaoClassificacaoTests(TransactionTestCase):
 
 class ClassificacaoNoFormularioTests(TestCase):
     def _form(self, instance=None, **dados):
-        from .forms import ProjetoEditForm, ProjetoForm
+        from projetos.forms import ProjetoEditForm, ProjetoForm
         base = {'sig_id_projeto': 'N1', 'titulo': 'Novo', 'envolve_outro_hu': 'unknown'}
         base.update(dados)
         if instance is not None:
@@ -296,7 +297,7 @@ class ClassificacaoNoFormularioTests(TestCase):
         return ProjetoForm(data=base)
 
     def _sub(self, classif, nome):
-        from .models import SubTipoPesquisa
+        from projetos.models import SubTipoPesquisa
         self._form()  # semeia as listas
         return SubTipoPesquisa.objects.get(tipo_id=classif, nome_sub_tipo=nome).pk
 
@@ -307,19 +308,19 @@ class ClassificacaoNoFormularioTests(TestCase):
         self.assertEqual(form.fields['classificacao'].label, 'Tipo de pesquisa')
 
     def test_classificacoes_sao_as_seis_da_proposta_na_ordem(self):
-        from . import classificacao as c
+        from projetos import classificacao as c
         opcoes = [v for v, _ in self._form().fields['tipo_pesq'].widget.choices if v]
         self.assertEqual(opcoes, c.CLASSIFICACOES)
 
     def test_detalhamento_obrigatorio_quando_ha_opcoes(self):
-        from . import classificacao as c
+        from projetos import classificacao as c
         form = self._form(tipo_pesq=c.GRADUACAO)
         self.assertIn('sub_tipo_pesq', form.errors)
         form = self._form(tipo_pesq=c.CLINICA_PATROCINADA)
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_detalhamento_de_outra_classificacao_e_recusado(self):
-        from . import classificacao as c
+        from projetos import classificacao as c
         form = self._form(tipo_pesq=c.GRADUACAO, sub_tipo_pesq=self._sub(c.POS_GRADUACAO, c.MESTRADO))
         self.assertIn('sub_tipo_pesq', form.errors)
         form = self._form(tipo_pesq=c.GRADUACAO, sub_tipo_pesq=self._sub(c.GRADUACAO, c.TCC))
@@ -327,14 +328,14 @@ class ClassificacaoNoFormularioTests(TestCase):
         self.assertEqual(form.save().sub_tipo_pesq, c.TCC)
 
     def test_projeto_antigo_sem_detalhamento_salva_sem_exigir(self):
-        from . import classificacao as c
+        from projetos import classificacao as c
         projeto = Projeto.objects.create(sig_id_projeto='V', titulo='Velho', tipo_pesq=c.GRADUACAO)
         form = self._form(instance=projeto, tipo_pesq=c.GRADUACAO)
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_valor_antigo_aparece_e_e_mantido(self):
-        from . import classificacao as c
-        from .forms import VALOR_ANTIGO, ProjetoEditForm
+        from projetos import classificacao as c
+        from projetos.forms import VALOR_ANTIGO, ProjetoEditForm
         projeto = Projeto.objects.create(
             sig_id_projeto='V', titulo='Velho', tipo_pesq=c.GRADUACAO, sub_tipo_pesq='Extensão')
         html = str(ProjetoEditForm(instance=projeto)['sub_tipo_pesq'])
@@ -354,7 +355,7 @@ class ClassificacaoNoFormularioTests(TestCase):
 
 class MetodologiaFormTests(TestCase):
     def _form(self, obrigatoria=False, instance=None, **dados):
-        from .forms import DelineamentoForm
+        from projetos.forms import DelineamentoForm
         return DelineamentoForm(
             data={f'met-{k}': v for k, v in dados.items()}, obrigatoria=obrigatoria, instance=instance)
 
@@ -370,8 +371,8 @@ class MetodologiaFormTests(TestCase):
         self.assertTrue(self._form(metodologia='qualitativo').is_valid())
 
     def test_grava_e_limpa_campos_de_outra_metodologia(self):
-        from .forms import DelineamentoForm
-        from .models import DelineamentoMetodologico, FonteDados
+        from projetos.forms import DelineamentoForm
+        from projetos.models import DelineamentoMetodologico, FonteDados
         projeto = Projeto.objects.create(sig_id_projeto='M', titulo='M')
         DelineamentoForm()  # semeia as listas
         fonte = FonteDados.objects.get(nome='Prontuário eletrônico')
@@ -411,7 +412,7 @@ class TelasFase1Tests(TestCase):
 
     def _cadastrar(self, **extra):
         from django.urls import reverse
-        from . import classificacao as c
+        from projetos import classificacao as c
         dados = {'sig_id_projeto': 'C1', 'titulo': 'Cadastro', 'apelido': 'APX',
                  'tipo_pesq': c.CLINICA_PATROCINADA, 'envolve_outro_hu': 'unknown', **FOMENTO_VAZIO}
         dados.update(extra)
@@ -425,7 +426,7 @@ class TelasFase1Tests(TestCase):
 
     def test_cadastro_com_metodologia_e_lista_mostra_apelido(self):
         from django.urls import reverse
-        from .models import DelineamentoMetodologico
+        from projetos.models import DelineamentoMetodologico
         resposta = self._cadastrar(**{'met-metodologia': 'qualitativo', 'met-tecnica_coleta': 'Grupo focal'})
         self.assertEqual(resposta.status_code, 302)
         self.assertEqual(DelineamentoMetodologico.objects.get(projeto_id='C1').tecnica_coleta_id, 'Grupo focal')
@@ -437,7 +438,7 @@ class TelasFase1Tests(TestCase):
 
     def test_edicao_de_projeto_antigo_salva_sem_metodologia_e_depois_com(self):
         from django.urls import reverse
-        from .models import DelineamentoMetodologico
+        from projetos.models import DelineamentoMetodologico
         Projeto.objects.create(sig_id_projeto='E1', titulo='Antigo')
         url = reverse('editar_projeto', args=['E1'])
         self.assertContains(self.client.get(url), 'id="blocoMetodologia"')
@@ -449,7 +450,7 @@ class TelasFase1Tests(TestCase):
 
     def test_criar_opcao_de_lista_da_metodologia(self):
         from django.urls import reverse
-        from .models import IntervencaoTestada
+        from projetos.models import IntervencaoTestada
         url = reverse('criar_opcao_metodologia_ajax', args=['intervencao'])
         resposta = self.client.post(url, {'nome': 'Terapia celular'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertTrue(resposta.json()['success'])
@@ -463,7 +464,7 @@ class TelasFase1Tests(TestCase):
 
 class HospitaisRedeTests(SimpleTestCase):
     def test_lista_e_correspondencia(self):
-        from . import hospitais_rede as h
+        from projetos import hospitais_rede as h
         self.assertEqual(len(h.HOSPITAIS), 42)
         self.assertEqual(len({s for s, _ in h.HOSPITAIS}), 42)
         self.assertEqual(h.correspondente('hc-ufg'), 'HC-UFG – Hospital das Clínicas da UFG')
@@ -525,7 +526,7 @@ class MigracaoFomentoHospitaisTests(TransactionTestCase):
 class PropriedadesPatrocinioTests(TestCase):
     def test_patrocinado_hub_proponente_e_orcamento(self):
         from decimal import Decimal
-        from .models import FomentoProjeto
+        from projetos.models import FomentoProjeto
         p = Projeto.objects.create(sig_id_projeto='P', titulo='P', instituicao_proponente='HUB/EBSERH')
         self.assertTrue(p.hub_proponente)
         self.assertFalse(p.patrocinado)
@@ -551,7 +552,7 @@ class FormularioFase2Tests(TestCase):
         return dados
 
     def test_nis_obrigatorio_com_dt_e_limpo_sem_dt(self):
-        from .forms import ProjetoForm
+        from projetos.forms import ProjetoForm
         form = ProjetoForm(data=self._dados(desenvolvimento_tecnologico='duvida'))
         self.assertFalse(form.is_valid())
         self.assertIn('enviar_nis', form.errors)
@@ -560,15 +561,15 @@ class FormularioFase2Tests(TestCase):
         self.assertIsNone(form.save().enviar_nis)
 
     def test_projeto_antigo_com_dt_salva_sem_responder_nis(self):
-        from .forms import ProjetoEditForm
+        from projetos.forms import ProjetoEditForm
         p = Projeto.objects.create(sig_id_projeto='V', titulo='V', desenvolvimento_tecnologico='sim')
         dados = self._dados(desenvolvimento_tecnologico='sim')
         dados.pop('sig_id_projeto')
         self.assertTrue(ProjetoEditForm(data=dados, instance=p).is_valid())
 
     def test_intermediacao_exige_campos_e_desmarcar_limpa(self):
-        from .forms import ProjetoForm
-        from .models import OrganizacaoIntermediadora
+        from projetos.forms import ProjetoForm
+        from projetos.models import OrganizacaoIntermediadora
         form = ProjetoForm(data=self._dados(intermediacao_cro_aro='on'))
         self.assertFalse(form.is_valid())
         self.assertIn('tipo_intermediadora', form.errors)
@@ -580,7 +581,7 @@ class FormularioFase2Tests(TestCase):
         self.assertEqual((p.tipo_intermediadora, p.intermediadora_id), ('', None))
 
     def test_vigencia_e_valores(self):
-        from .forms import ProjetoForm
+        from projetos.forms import ProjetoForm
         form = ProjetoForm(data=self._dados(
             formalizacao_instrumento='on', tipo_instrumento='Outros',
             data_assinatura_instrumento='2027-02-01', data_fim_vigencia='2027-01-01', taxas_hub='-1'))
@@ -589,8 +590,8 @@ class FormularioFase2Tests(TestCase):
         self.assertIn('taxas_hub', form.errors)
 
     def test_formset_exige_fonte_e_recusa_repetido(self):
-        from .forms import FomentoFormSet
-        from .models import ProvedorFomento
+        from projetos.forms import FomentoFormSet
+        from projetos.models import ProvedorFomento
         ProvedorFomento.objects.get_or_create(nome_provedor='CNPq')
         base = dict(FOMENTO_VAZIO)
 
@@ -608,7 +609,7 @@ class FormularioFase2Tests(TestCase):
         self.assertTrue(fs(('PÚBLICO NACIONAL', 'CNPq'), (Projeto.TIPO_PROPRIO, '')).is_valid())
 
     def test_hospitais_parceiros_sem_o_hub(self):
-        from .forms import ParceriaHospitalForm
+        from projetos.forms import ParceriaHospitalForm
         nomes = [h.nome_hospital for h in ParceriaHospitalForm().fields['hospital'].queryset]
         self.assertEqual(len([n for n in nomes if n.startswith('HC-UFG')]), 1)
         self.assertFalse([n for n in nomes if n.startswith('HUB-UnB')])
@@ -624,7 +625,7 @@ class TelasFase2Tests(TestCase):
 
     def _cadastrar(self, **extra):
         from django.urls import reverse
-        from .models import ProvedorFomento
+        from projetos.models import ProvedorFomento
         ProvedorFomento.objects.get_or_create(nome_provedor='Pfizer')
         dados = {
             'sig_id_projeto': 'Z1', 'titulo': 'Estudo Z', 'apelido': 'ZETA', 'envolve_outro_hu': 'unknown',
@@ -683,7 +684,7 @@ class TelasFase2Tests(TestCase):
         # O <input type="date"> só aceita AAAA-MM-DD; em pt-br o padrão do Django seria DD/MM/AAAA.
         from datetime import date
         from django.utils import translation
-        from .forms import ProjetoEditForm
+        from projetos.forms import ProjetoEditForm
         projeto = Projeto(sig_id_projeto='D1', titulo='D', fim_coleta=date(2027, 3, 5))
         with translation.override('pt-br'):
             html = str(ProjetoEditForm(instance=projeto)['fim_coleta'])
@@ -719,7 +720,7 @@ class TelasFase2Tests(TestCase):
 
     def test_criar_fundacao_pela_lista_generica(self):
         from django.urls import reverse
-        from .models import FundacaoInterveniente
+        from projetos.models import FundacaoInterveniente
         url = reverse('criar_opcao_metodologia_ajax', args=['fundacao'])
         resposta = self.client.post(url, {'nome': 'FUNDEP'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertTrue(resposta.json()['success'])
@@ -788,7 +789,7 @@ class MigracaoVinculoTests(TransactionTestCase):
 
 class EquipeFase3Tests(TestCase):
     def test_participacao_sem_vinculo_e_bolsista(self):
-        from .forms import ParticipacaoForm
+        from projetos.forms import ParticipacaoForm
         form = ParticipacaoForm()
         self.assertNotIn('vinculo', form.fields)
         self.assertIn('Bolsista', [f.pk for f in form.fields['funcao'].queryset])
@@ -797,7 +798,7 @@ class EquipeFase3Tests(TestCase):
         from django.contrib.auth.models import User
         from django.urls import reverse
         from contas.models import Pesquisador
-        from .models import Participacao, VinculoPesquisador
+        from projetos.models import Participacao, VinculoPesquisador
         admin = User.objects.create_superuser('adm4', 'adm4@exemplo.org', 'x')
         self.client.force_login(admin)
         vinc = VinculoPesquisador.objects.get_or_create(nome_vinculo='Graduando')[0]
@@ -834,7 +835,7 @@ class Fase4Base(TestCase):
 
 class HistoricoTests(Fase4Base):
     def test_edicao_grava_cada_campo_alterado(self):
-        from .models import EventoProjeto
+        from projetos.models import EventoProjeto
         resposta = self._editar(titulo='Novo título', parecer_cep='sim', data_parecer_cep='2026-11-03',
                                 **{'met-metodologia': 'outra', 'met-outra_descricao': 'Misto'})
         self.assertEqual(resposta.status_code, 302)
@@ -869,7 +870,7 @@ class HistoricoTests(Fase4Base):
 class ProrrogacaoTests(Fase4Base):
     def test_mudar_fim_preenchido_registra_prorrogacao(self):
         from django.urls import reverse
-        from .models import EventoProjeto, ProrrogacaoColeta
+        from projetos.models import EventoProjeto, ProrrogacaoColeta
         self._editar(fim_coleta='2028-06-30', motivo_prorrogacao='Recrutamento lento')
         p = ProrrogacaoColeta.objects.get()
         self.assertEqual((p.fim_anterior, p.fim_novo, p.motivo),
@@ -878,7 +879,7 @@ class ProrrogacaoTests(Fase4Base):
         self.assertContains(self.client.get(reverse('lista_projetos')), '>Prorrogado</span>')
 
     def test_preencher_fim_vazio_nao_e_prorrogacao(self):
-        from .models import ProrrogacaoColeta
+        from projetos.models import ProrrogacaoColeta
         Projeto.objects.filter(pk='A4').update(fim_coleta=None)
         self._editar(fim_coleta='2028-01-31')
         self.assertFalse(ProrrogacaoColeta.objects.exists())
@@ -887,7 +888,7 @@ class ProrrogacaoTests(Fase4Base):
 class PendenciaTests(Fase4Base):
     def test_devolver_e_registrar_retorno(self):
         from django.urls import reverse
-        from .models import PendenciaPesquisador
+        from projetos.models import PendenciaPesquisador
         self.client.post(self._url('abrir_pendencia'), {'enviado_em': '2026-10-01', 'motivo': 'Falta TCLE'})
         self.assertContains(self.client.get(reverse('lista_projetos')), 'Aguardando pesquisador')
         # Não abre uma segunda enquanto a primeira está aberta.
@@ -905,7 +906,7 @@ class PendenciaTests(Fase4Base):
 
 class RelatorioEntregaTests(Fase4Base):
     def test_entrega_pela_aba_acompanhamento_vai_para_o_historico(self):
-        from .models import EventoProjeto
+        from projetos.models import EventoProjeto
         pagina = self.client.get(self._url('editar_projeto'))
         self.assertContains(pagina, 'id="relatorios"')
         rel = pagina.context['relatorios'][0]
@@ -921,7 +922,7 @@ class RelatorioEntregaTests(Fase4Base):
 
 class ProdutosTests(Fase4Base):
     def test_equipe_so_registra_gerado(self):
-        from .forms import ProdutoForm
+        from projetos.forms import ProdutoForm
         form = ProdutoForm(data={'tipo': 'Artigo científico', 'titulo': 'Um artigo', 'situacao': 'esperado'},
                            admin=False)
         self.assertTrue(form.is_valid(), form.errors)
@@ -932,7 +933,7 @@ class ProdutosTests(Fase4Base):
         self.assertFalse(ProdutoForm(data={'tipo': 'Artigo científico', 'titulo': ''}, admin=False).is_valid())
 
     def test_admin_cria_esperado_sem_titulo_e_marca_gerado(self):
-        from .models import ProdutoCientifico, TipoProduto
+        from projetos.models import ProdutoCientifico, TipoProduto
         self.client.post(self._url('adicionar_produto'), {'tipo': 'Tese', 'situacao': 'esperado'})
         produto = ProdutoCientifico.objects.get()
         self.assertEqual(produto.situacao, 'esperado')
@@ -946,9 +947,9 @@ class ProdutosTests(Fase4Base):
 
     def test_sugestao_por_detalhamento(self):
         from django.urls import reverse
-        from . import classificacao as c
-        from .forms import _garantir_tipos_pesquisa_iniciais
-        from .models import SubTipoPesquisa, SugestaoProdutoEsperado
+        from projetos import classificacao as c
+        from projetos.forms import _garantir_tipos_pesquisa_iniciais
+        from projetos.models import SubTipoPesquisa, SugestaoProdutoEsperado
         _garantir_tipos_pesquisa_iniciais()
         sub = SubTipoPesquisa.objects.get(nome_sub_tipo=c.PIC, tipo_id=c.GRADUACAO)
         self.client.post(reverse('produtos_esperados'), {'detalhamento': sub.pk,
@@ -965,7 +966,7 @@ class ProdutosTests(Fase4Base):
 class LancamentosDemandasTests(Fase4Base):
     def test_lancamentos_validam_e_somam(self):
         from decimal import Decimal
-        from .models import FomentoProjeto, LancamentoFinanceiro
+        from projetos.models import FomentoProjeto, LancamentoFinanceiro
         FomentoProjeto.objects.create(projeto=self.projeto, tipo='PRIVADO NACIONAL')
         url = self._url('adicionar_lancamento')
         self.client.post(url, {'categoria': 'recrutamento', 'data': '2026-10-01', 'valor': '10'})
@@ -984,14 +985,14 @@ class LancamentosDemandasTests(Fase4Base):
         self.assertContains(pagina, 'Financeiro realizado')
 
     def test_demandas_com_outra(self):
-        from .models import EventoProjeto
+        from projetos.models import EventoProjeto
         self.client.post(self._url('salvar_demandas'), {'demandas': ['Farmácia de pesquisa'], 'outra': 'Biobanco'})
         self.assertEqual(sorted(self.projeto.demandas.values_list('nome', flat=True)),
                          ['Biobanco', 'Farmácia de pesquisa'])
         self.assertTrue(EventoProjeto.objects.filter(campo='Demandas ao centro de pesquisa').exists())
 
     def test_listas_semeadas(self):
-        from .models import DemandaCentro, TipoProduto
+        from projetos.models import DemandaCentro, TipoProduto
         self.assertEqual(DemandaCentro.objects.count(), 8)
         self.assertEqual(TipoProduto.objects.count(), 22)
 
@@ -1037,8 +1038,8 @@ class EntregaViewsTests(TestCase):
 
 class DominiosPadraoTests(TestCase):
     def test_garantir_valores_nao_apaga_o_que_veio_da_carga(self):
-        from .models import Envolve, Unidade
-        from .forms import _garantir_especialidades_iniciais, _garantir_unidades_iniciais
+        from projetos.models import Envolve, Unidade
+        from projetos.forms import _garantir_especialidades_iniciais, _garantir_unidades_iniciais
 
         projeto = Projeto.objects.create(sig_id_projeto='U-1', titulo='Com unidade da planilha')
         unidade = Unidade.objects.create(nome_unidade='Unidade só da planilha')
@@ -1047,3 +1048,365 @@ class DominiosPadraoTests(TestCase):
         _garantir_especialidades_iniciais()
         self.assertTrue(Envolve.objects.filter(projeto=projeto, unidade=unidade).exists())
         self.assertGreater(Unidade.objects.count(), 1)
+
+
+# =====================================================================================
+# Notificações, comando enviar_avisos e formulários da aba Acompanhamento.
+# Nada sai da máquina: e-mails vão para a caixa de saída de teste do Django e o
+# WhatsApp (CallMeBot) é sempre substituído por um mock.
+# =====================================================================================
+
+class NotificacoesBase(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.models import FuncaoPesquisador, Participacao
+        from projetos.notificacoes import FUNCAO_LIDER
+
+        self.projeto = Projeto.objects.create(sig_id_projeto='N-1', titulo='Estudo N',
+                                              data_aprovacao_inst=date(2026, 1, 10))
+        self.usuario = User.objects.create_user('lider', 'lider@exemplo.org', first_name='Lia', last_name='Reis')
+        self.lider = Pesquisador.objects.create(user=self.usuario, celular='(61) 91234-5678',
+                                                whatsapp_apikey='chave123')
+        funcao = FuncaoPesquisador.objects.get_or_create(nome_funcao=FUNCAO_LIDER)[0]
+        Participacao.objects.create(pesquisador=self.lider, projeto=self.projeto, funcao=funcao)
+
+    def preferir(self, email=False, celular=False):
+        self.lider.preferencia_comunicacao_email = email
+        self.lider.preferencia_comunicacao_celular = celular
+        self.lider.save()
+
+
+def _resposta_falsa(corpo=b'Message queued'):
+    from unittest import mock
+    resposta = mock.MagicMock()
+    resposta.__enter__.return_value.read.return_value = corpo
+    return resposta
+
+
+class RenderizarMensagemTests(NotificacoesBase):
+    def test_variaveis_conhecidas_desconhecidas_e_chaves_quebradas(self):
+        from projetos.notificacoes import renderizar_mensagem
+        self.assertEqual(renderizar_mensagem('Olá {nome}, {titulo} ({sig_id}) {outra}', self.lider, self.projeto),
+                         'Olá Lia Reis, Estudo N (N-1) {outra}')
+        self.assertEqual(renderizar_mensagem('Chave {quebrada', self.lider, self.projeto), 'Chave {quebrada')
+
+    def test_sem_nome_usa_o_usuario(self):
+        from projetos.notificacoes import renderizar_mensagem
+        self.usuario.first_name = self.usuario.last_name = ''
+        self.usuario.save()
+        self.assertEqual(renderizar_mensagem('{nome}', self.lider, self.projeto), 'lider')
+
+    def test_mensagem_de_alerta(self):
+        from projetos.notificacoes import renderizar_mensagem_alerta
+        config = ConfiguracaoAlertas.carregar()
+        texto = renderizar_mensagem_alerta('{data_aprovacao}|{data_parecer_cep}|{prazo_cep}|{x}',
+                                           self.lider, self.projeto, config)
+        self.assertEqual(texto, f'10/01/2026|-|{config.prazo_cep_meses}|{{x}}')
+
+
+class ObterLiderTests(NotificacoesBase):
+    def test_lider_primeiro_participante_ou_ninguem(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.models import Participacao
+        from projetos.notificacoes import obter_lider
+
+        self.assertEqual(obter_lider(self.projeto), self.lider)
+        # Lido com prefetch (como na lista de projetos), o resultado é o mesmo.
+        com_prefetch = Projeto.objects.prefetch_related('participacao_set').get(pk='N-1')
+        self.assertEqual(obter_lider(com_prefetch), self.lider)
+
+        outro = Projeto.objects.create(sig_id_projeto='N-2', titulo='Sem líder')
+        self.assertIsNone(obter_lider(outro))
+        membro = Pesquisador.objects.create(user=User.objects.create_user('membro'))
+        Participacao.objects.create(pesquisador=membro, projeto=outro)
+        self.assertEqual(obter_lider(outro), membro)
+        self.assertEqual(obter_lider(Projeto.objects.prefetch_related('participacao_set').get(pk='N-2')), membro)
+
+
+class EnvioEmailTests(NotificacoesBase):
+    def test_envia_sem_email_e_falha_do_servidor(self):
+        from unittest import mock
+
+        from django.core import mail
+
+        from projetos.notificacoes import enviar_email
+
+        self.assertEqual(enviar_email(self.lider, 'Assunto', 'Texto'), (True, 'E-mail enviado para lider@exemplo.org.'))
+        self.assertEqual(mail.outbox[0].to, ['lider@exemplo.org'])
+
+        with mock.patch('projetos.notificacoes.send_mail', side_effect=OSError('servidor fora')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            self.assertEqual(enviar_email(self.lider, 'A', 'T'), (False, 'Erro ao enviar e-mail: servidor fora'))
+
+        self.usuario.email = ''
+        self.usuario.save()
+        self.assertEqual(enviar_email(self.lider, 'A', 'T'), (False, 'Pesquisador sem e-mail cadastrado.'))
+
+
+class EnvioWhatsappTests(NotificacoesBase):
+    def test_monta_a_url_do_callmebot(self):
+        from unittest import mock
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        with mock.patch('projetos.notificacoes.urlopen', return_value=_resposta_falsa()) as urlopen:
+            sucesso, detalhe = enviar_whatsapp(self.lider, 'Olá, tudo bem?')
+        url = urlopen.call_args.args[0]
+        self.assertTrue(url.startswith('https://api.callmebot.com/whatsapp.php?phone=61912345678&'))
+        self.assertIn('text=Ol%C3%A1%2C%20tudo%20bem%3F', url)
+        self.assertIn('apikey=chave123', url)
+        self.assertEqual((sucesso, detalhe), (True, 'WhatsApp enviado para 61912345678. Resposta: Message queued'))
+
+    def test_sem_celular_ou_sem_chave_nao_chama_a_api(self):
+        from unittest import mock
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        with mock.patch('projetos.notificacoes.urlopen') as urlopen:
+            self.lider.whatsapp_apikey = ''
+            self.assertEqual(enviar_whatsapp(self.lider, 'x'),
+                             (False, 'Pesquisador sem apikey do WhatsApp (CallMeBot) configurada.'))
+            self.lider.celular = ''
+            self.assertEqual(enviar_whatsapp(self.lider, 'x'), (False, 'Pesquisador sem celular cadastrado.'))
+        urlopen.assert_not_called()
+
+    def test_falha_de_rede(self):
+        from unittest import mock
+        from urllib.error import URLError
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        with mock.patch('projetos.notificacoes.urlopen', side_effect=URLError('sem rede')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            sucesso, detalhe = enviar_whatsapp(self.lider, 'x')
+        self.assertFalse(sucesso)
+        self.assertIn('sem rede', detalhe)
+
+    @unittest.expectedFailure
+    def test_tempo_esgotado_na_leitura_vira_falha(self):
+        """Só URLError é tratado. Se a API demora a responder depois de conectar, a leitura
+        levanta TimeoutError, que escapa e interrompe o comando enviar_avisos no meio."""
+        from unittest import mock
+
+        from projetos.notificacoes import enviar_whatsapp
+
+        resposta = _resposta_falsa()
+        resposta.__enter__.return_value.read.side_effect = TimeoutError('timed out')
+        with mock.patch('projetos.notificacoes.urlopen', return_value=resposta):
+            self.assertFalse(enviar_whatsapp(self.lider, 'x')[0])
+
+
+class AvisoParaLiderTests(NotificacoesBase):
+    def test_um_registro_por_canal_preferido(self):
+        from unittest import mock
+
+        from projetos.models import AvisoEnviado
+        from projetos.notificacoes import enviar_aviso_para_lider
+
+        self.assertEqual(enviar_aviso_para_lider(self.projeto), [])  # sem preferência
+
+        self.preferir(email=True, celular=True)
+        with mock.patch('projetos.notificacoes.urlopen', return_value=_resposta_falsa()):
+            registros = enviar_aviso_para_lider(self.projeto)
+        self.assertEqual([(r.canal, r.destino, r.sucesso) for r in registros],
+                         [('email', 'lider@exemplo.org', True), ('whatsapp', '(61) 91234-5678', True)])
+        self.assertEqual(AvisoEnviado.objects.count(), 2)
+        self.assertIn('Lia Reis', registros[0].mensagem)
+
+    def test_projeto_sem_lider(self):
+        from projetos.notificacoes import enviar_aviso_para_lider
+        self.assertEqual(enviar_aviso_para_lider(Projeto.objects.create(sig_id_projeto='N-9', titulo='X')), [])
+
+
+class CobrancaEmailTests(NotificacoesBase):
+    def test_texto_padrao_editado_e_tipo_invalido(self):
+        from django.core import mail
+
+        from projetos.models import AvisoEnviado
+        from projetos.notificacoes import enviar_cobranca_email, montar_cobranca_email
+
+        config = ConfiguracaoAlertas.carregar()
+        pesquisador, assunto, _ = montar_cobranca_email(self.projeto, 'relatorio')
+        self.assertEqual((pesquisador, assunto), (self.lider, config.assunto_relatorio))
+        self.assertEqual(montar_cobranca_email(self.projeto, 'outro'), (self.lider, '', ''))
+
+        self.assertEqual(enviar_cobranca_email(self.projeto, 'outro'), (False, 'Tipo de alerta inválido.'))
+        self.assertEqual(len(mail.outbox), 0)
+
+        self.assertTrue(enviar_cobranca_email(self.projeto, 'cep')[0])
+        self.assertEqual(mail.outbox[0].subject, config.assunto_cep)
+        enviar_cobranca_email(self.projeto, 'cep', assunto='Editado', mensagem='Texto editado')
+        self.assertEqual((mail.outbox[1].subject, mail.outbox[1].body), ('Editado', 'Texto editado'))
+        self.assertEqual(AvisoEnviado.objects.filter(projeto=self.projeto, canal='email').count(), 2)
+
+
+class AvisoNisTests(NotificacoesBase):
+    def setUp(self):
+        super().setUp()
+        Projeto.objects.filter(pk='N-1').update(desenvolvimento_tecnologico='sim', enviar_nis='sim', apelido='ENE')
+        self.projeto.refresh_from_db()
+        config = ConfiguracaoAlertas.carregar()
+        config.email_nis = 'nis@exemplo.org'
+        config.save()
+
+    def test_texto(self):
+        from projetos.notificacoes import _texto_aviso_nis
+        assunto, corpo = _texto_aviso_nis(self.projeto)
+        self.assertEqual(assunto, 'ELO: projeto N-1 para avaliação do NIS')
+        for linha in ('SIG: N-1', 'Apelido: ENE', 'Pesquisador principal: Lia Reis',
+                      'E-mail do pesquisador principal: lider@exemplo.org', 'Data de entrada no SIG: -'):
+            self.assertIn(linha, corpo)
+
+    def test_envio_reenvio_e_falha(self):
+        from unittest import mock
+
+        from projetos.models import EventoProjeto
+        from projetos.notificacoes import enviar_aviso_nis, notificar_nis_se_preciso
+
+        self.assertTrue(notificar_nis_se_preciso(self.projeto)[0])
+        self.assertIsNotNone(self.projeto.nis_enviado_em)
+        self.assertIsNone(notificar_nis_se_preciso(self.projeto))  # só uma vez
+
+        enviar_aviso_nis(self.projeto)
+        self.assertEqual(list(EventoProjeto.objects.filter(tipo='nis').values_list('descricao', flat=True)
+                              .order_by('pk')),
+                         ['Aviso enviado ao NIS (nis@exemplo.org).', 'Aviso reenviado ao NIS (nis@exemplo.org).'])
+
+        enviado_em = self.projeto.nis_enviado_em
+        with mock.patch('projetos.notificacoes.send_mail', side_effect=OSError('fora')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            self.assertEqual(enviar_aviso_nis(self.projeto), (False, 'Erro ao enviar o aviso ao NIS: fora'))
+        self.projeto.refresh_from_db()
+        self.assertEqual(self.projeto.nis_enviado_em, enviado_em)
+
+    def test_so_quando_marcado_e_com_desenvolvimento_tecnologico(self):
+        from projetos.notificacoes import notificar_nis_se_preciso
+        self.projeto.enviar_nis = 'nao'
+        self.assertIsNone(notificar_nis_se_preciso(self.projeto))
+        self.projeto.enviar_nis, self.projeto.desenvolvimento_tecnologico = 'sim', 'nao'
+        self.assertIsNone(notificar_nis_se_preciso(self.projeto))
+
+
+class EnviarAvisosComandoTests(NotificacoesBase):
+    def rodar(self, *args):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        saida = StringIO()
+        call_command('enviar_avisos', *args, stdout=saida)
+        return saida.getvalue()
+
+    def avisos(self):
+        from projetos.models import AvisoEnviado
+        return AvisoEnviado.objects.count()
+
+    def test_respeita_o_intervalo_e_o_force(self):
+        self.preferir(email=True)
+        Projeto.objects.create(sig_id_projeto='N-2', titulo='Sem líder')
+        self.assertIn('Projetos com aviso: 1 | Envios com sucesso: 1 | Falhas: 0.', self.rodar())
+        self.assertIn('Projetos com aviso: 0', self.rodar())  # dentro do intervalo
+        self.assertEqual(self.avisos(), 1)
+        self.assertIn('Projetos com aviso: 1', self.rodar('--force'))
+        self.assertEqual(self.avisos(), 2)
+
+    def test_desativado(self):
+        from projetos.models import ConfiguracaoAviso
+        self.preferir(email=True)
+        config = ConfiguracaoAviso.carregar()
+        config.ativo = False
+        config.save()
+        self.assertIn('Envio de avisos desativado na configuração.', self.rodar())
+        self.assertEqual(self.avisos(), 0)
+        self.rodar('--force')
+        self.assertEqual(self.avisos(), 1)
+
+    def test_filtra_projeto_e_avisa_lider_sem_preferencia(self):
+        self.assertIn('N-1: líder sem preferência de comunicação definida.', self.rodar())
+        self.preferir(email=True)
+        self.assertIn('Projetos com aviso: 0', self.rodar('--projeto', 'OUTRO'))
+        self.assertIn('[OK] N-1', self.rodar('--projeto', 'N-1'))
+
+    def test_falha_de_um_canal_e_contada(self):
+        from unittest import mock
+        from urllib.error import URLError
+        self.preferir(email=True, celular=True)
+        with mock.patch('projetos.notificacoes.urlopen', side_effect=URLError('sem rede')), \
+                self.assertLogs('projetos.notificacoes', 'ERROR'):
+            saida = self.rodar()
+        self.assertIn('[FALHA] N-1', saida)
+        self.assertIn('Envios com sucesso: 1 | Falhas: 1.', saida)
+
+
+class FormulariosAcompanhamentoTests(TestCase):
+    def test_produto_com_tipo_novo_e_situacao_so_para_admin(self):
+        from projetos.forms import ProdutoForm
+        from projetos.models import TipoProduto
+
+        form = ProdutoForm(data={'novo_tipo': 'Patente de teste', 'titulo': 'Invenção'})
+        self.assertNotIn('situacao', form.fields)
+        self.assertTrue(form.is_valid(), form.errors)
+        produto = form.save(commit=False)
+        self.assertEqual((produto.tipo_id, produto.situacao), ('Patente de teste', 'gerado'))
+        self.assertTrue(TipoProduto.objects.filter(nome='Patente de teste').exists())
+
+        form = ProdutoForm(data={'titulo': 'Sem tipo'}, admin=True)
+        self.assertIn('tipo', form.errors)
+        # Esperado pode ficar sem título; gerado não.
+        self.assertTrue(ProdutoForm(data={'tipo': 'Patente de teste', 'situacao': 'esperado'}, admin=True).is_valid())
+        self.assertIn('titulo', ProdutoForm(data={'tipo': 'Patente de teste', 'situacao': 'gerado'}, admin=True).errors)
+
+    def test_lancamento_por_categoria(self):
+        from projetos.forms import LancamentoForm
+        base = {'data': '2026-04-01'}
+        casos = {
+            'recrutamento sem quantidade': ({'categoria': 'recrutamento'}, 'quantidade'),
+            'valor ausente': ({'categoria': 'gru'}, 'valor'),
+            'valor negativo': ({'categoria': 'gru', 'valor': '-1'}, 'valor'),
+            'aquisição sem item': ({'categoria': 'aquisicao', 'valor': '10'}, 'item'),
+        }
+        for caso, (dados, campo) in casos.items():
+            with self.subTest(caso=caso):
+                self.assertIn(campo, LancamentoForm(data={**base, **dados}).errors)
+        form = LancamentoForm(data={**base, 'categoria': 'gru', 'valor': '10', 'item': 'Descartado'})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['item'], '')  # item só vale para aquisição
+
+    def test_rotulo_do_pesquisador_na_busca(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.forms import _rotulo_pesquisador
+
+        p = Pesquisador.objects.create(user=User.objects.create_user('ana', 'ana@exemplo.org', first_name='Ana'))
+        self.assertEqual(_rotulo_pesquisador(p), 'Ana (ana@exemplo.org)')
+        p.user.email, p.user.first_name = '', ''
+        self.assertEqual(_rotulo_pesquisador(p), 'ana')
+
+
+class ClassificacaoRegrasTests(SimpleTestCase):
+    def test_detalhamento_novo_em_tipo_antigo_e_validacao(self):
+        from projetos import classificacao as c
+        self.assertEqual(c.converter('Graduação (IC, PIT, TC)', c.TCC), (c.GRADUACAO, c.TCC))
+        self.assertTrue(c.detalhamento_valido(c.POS_GRADUACAO, c.MESTRADO))
+        self.assertFalse(c.detalhamento_valido(c.GRADUACAO, c.MESTRADO))
+        self.assertFalse(c.detalhamento_valido(c.CLINICA_PATROCINADA, 'Qualquer'))
+        self.assertFalse(c.detalhamento_valido('Inexistente', c.TCC))
+
+
+class HistoricoTextoTests(SimpleTestCase):
+    def test_formata_cada_tipo_de_valor(self):
+        from datetime import datetime
+        from decimal import Decimal
+
+        from projetos.historico import _texto
+        casos = [(None, ''), ('', ''), (True, 'Sim'), (False, 'Não'), (date(2026, 3, 5), '05/03/2026'),
+                 (datetime(2026, 3, 5, 14, 7), '05/03/2026 14:07'), (Decimal('1234567.5'), '1.234.567,50'),
+                 (0, '0'), ('texto', 'texto')]
+        for valor, esperado in casos:
+            with self.subTest(valor=valor):
+                self.assertEqual(_texto(valor), esperado)
