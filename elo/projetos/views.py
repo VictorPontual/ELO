@@ -726,6 +726,7 @@ def adicionar_pesquisador(request, projeto_id):
     return redirect('editar_projeto', projeto_id=projeto.sig_id_projeto)
 
 @login_required
+@require_POST
 def remover_pesquisador(request, projeto_id, participacao_id):
     # Verificar se o usuário é admin
     if not (request.user.is_staff or request.user.is_superuser):
@@ -770,6 +771,7 @@ def adicionar_unidade(request, projeto_id):
 
 
 @login_required
+@require_POST
 def remover_unidade(request, projeto_id, envolve_id):
     # Verificar se o usuário é admin
     if not (request.user.is_staff or request.user.is_superuser):
@@ -814,6 +816,7 @@ def adicionar_hospital(request, projeto_id):
 
 
 @login_required
+@require_POST
 def remover_hospital(request, projeto_id, parceria_id):
     # Verificar se o usuário é admin
     if not (request.user.is_staff or request.user.is_superuser):

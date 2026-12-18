@@ -165,6 +165,9 @@ CATALOGO = {
     'fechar_pendencia': (lambda c: [c.projeto.pk, c.pendencia.pk], 405),
     'registrar_entrega_relatorio': (P, 405),
     'remover_entrega_relatorio': (lambda c: [c.projeto.pk, c.entrega.pk], 405),
+    'remover_pesquisador': (lambda c: [c.projeto.pk, c.participacao.pk], 405),
+    'remover_unidade': (lambda c: [c.projeto.pk, c.envolve.pk], 405),
+    'remover_hospital': (lambda c: [c.projeto.pk, c.parceria.pk], 405),
     'enviar_cobranca_alerta': (lambda c: [c.projeto.pk, 'cep'], 405),
     'reenviar_nis': (P, 405),
     # projetos: ações que aceitam GET sem fazer nada (só voltam para o projeto)
@@ -172,10 +175,6 @@ CATALOGO = {
     'adicionar_unidade': (P, 302),
     'adicionar_hospital': (P, 302),
     'salvar_config_aviso': (P, 302),
-    # projetos: remoções que hoje apagam também no GET (ver tests/test_controle_acesso.py)
-    'remover_pesquisador': (lambda c: [c.projeto.pk, c.participacao.pk], None),
-    'remover_unidade': (lambda c: [c.projeto.pk, c.envolve.pk], None),
-    'remover_hospital': (lambda c: [c.projeto.pk, c.parceria.pk], None),
     # projetos: AJAX (respondem JSON; sem POST + X-Requested-With dão 405)
     'criar_unidade_ajax': (lambda c: [], 405),
     'criar_hospital_ajax': (lambda c: [], 405),
@@ -197,7 +196,8 @@ CATALOGO = {
 # Rotas que não passam pelo controle por página (contas.acesso.URL_AREA) de propósito.
 ROTAS_LIVRES = {'home', 'login', 'logout', 'gerenciar_acessos'}
 
-# Remoções que hoje aceitam GET (ver tests/test_controle_acesso.py.RemocaoPorGetTests).
+# Remoções da equipe e dos vínculos do projeto (só aceitam POST; ver
+# tests/test_controle_acesso.py.RemocaoPorGetTests).
 REMOCOES_POR_GET = {'remover_pesquisador', 'remover_unidade', 'remover_hospital'}
 
 
