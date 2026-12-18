@@ -25,7 +25,7 @@ Para rodar só uma parte, troque `tests` pelo caminho do módulo:
 ... web python manage.py test tests.projetos.test_endpoints.AjaxTests   # uma classe
 ```
 
-O resultado esperado hoje é `Ran 228 tests` e `OK (expected failures=5)`. As cinco falhas
+O resultado esperado hoje é `Ran 228 tests` e `OK (expected failures=3)`. As três falhas
 esperadas são bugs conhecidos, descritos mais abaixo.
 
 ## Cobertura
@@ -164,25 +164,20 @@ Cada bug tem um teste marcado com `@unittest.expectedFailure`, que descreve o co
 correto e falha enquanto o bug existir. Quando o bug for corrigido, o teste passa e a
 execução acusa `unexpected success` (e sai como `FAILED`): aí é só tirar o decorador.
 
-1. **Remoção por GET** (`RemocaoPorGetTests`, 2 testes). `remover_pesquisador`,
-   `remover_unidade` e `remover_hospital` não têm `@require_POST`. As telas usam formulário
-   POST, mas abrir o link da URL também apaga. Como o controle de acesso só barra escrita em
-   POST, uma conta com acesso só de "ver" consegue apagar a equipe, as unidades e os hospitais
-   de um projeto. Correção: `@require_POST` nas três views.
-2. **Redirecionamento externo na cobrança** (`CobrancaTests.test_next_externo_nao_e_seguido`).
+1. **Redirecionamento externo na cobrança** (`CobrancaTests.test_next_externo_nao_e_seguido`).
    `enviar_cobranca_alerta` redireciona para o campo `next` sem conferir o domínio. As
    entregas de relatório já conferem com `_voltar()` em `projetos/views.py`. Correção: usar a
    mesma checagem.
-3. **`?detalhamento=abc` em Produtos esperados dá erro 500**
+2. **`?detalhamento=abc` em Produtos esperados dá erro 500**
    (`AjustesTests.test_produtos_esperados_com_detalhamento_nao_numerico`). Um valor não
    numérico gera `ValueError` em vez de 404. É menor, só acontece com a URL digitada à mão.
-4. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
+3. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
    (`EnvioWhatsappTests.test_tempo_esgotado_na_leitura_vira_falha`). `enviar_whatsapp` só
    trata `URLError`. Se a API conecta mas demora a responder, a leitura levanta
    `TimeoutError`, que escapa e para o comando no meio, sem avisar os projetos seguintes.
    Correção: tratar também `OSError` (que inclui os dois).
 
-São cinco testes com falha esperada para quatro bugs (o bug 1 tem dois testes).
+São três testes com falha esperada, um para cada bug.
 
 Há ainda um comportamento a decidir, registrado como está hoje em
 `StaffSoVerTests.test_registro_de_acoes_liberado_para_ver_ainda_exige_superusuario`: a tela
