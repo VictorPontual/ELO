@@ -1,0 +1,43 @@
+# Documentação do ELO
+
+O ELO é o sistema em que a Unidade de Gestão da Pesquisa (UGPesq) de um hospital universitário registra e acompanha os projetos de pesquisa da instituição: cadastro, pesquisadores, prazos do comitê de ética, relatórios, avisos e um painel de indicadores.
+
+Este site é para quem vai **usar**, **alterar** ou **manter no ar** o ELO, inclusive equipes que não participaram do desenvolvimento original.
+
+!!! info "Site em construção"
+    A documentação está sendo escrita em etapas, acompanhadas na [issue #7](https://github.com/VictorPontual/ELO/issues/7). Cada seção aparece no menu quando a etapa dela termina. O que ainda não está aqui continua no [`README.md`](https://github.com/VictorPontual/ELO/blob/dev/README.md) e no [`RUNBOOK_DEPLOY.md`](https://github.com/VictorPontual/ELO/blob/dev/RUNBOOK_DEPLOY.md) do repositório.
+
+## Por onde começar
+
+```mermaid
+flowchart LR
+    inicio([Você é...])
+    inicio --> usuario[Usuário da UGPesq]
+    inicio --> dev[Quem vai alterar o código]
+    inicio --> ops[Quem mantém o servidor]
+    usuario --> manual[Manual do usuário<br/>e regras de negócio]
+    dev --> passos[Primeiros passos, arquitetura<br/>e desenvolvimento]
+    ops --> operacao[Operação, segurança<br/>e privacidade]
+```
+
+### Usuário da UGPesq
+
+Como cadastrar e acompanhar projetos, o que significa cada indicador do painel e quais regras o sistema aplica (prazos do CEP, relatórios, classificação). Seções **Manual do usuário** e **Regras de negócio**, em preparação na [issue #12](https://github.com/VictorPontual/ELO/issues/12).
+
+### Quem vai alterar o código
+
+Como subir o ambiente local, como o sistema está organizado e como contribuir. Seções **Primeiros passos**, **Arquitetura** e **Desenvolvimento**, em preparação na [issue #10](https://github.com/VictorPontual/ELO/issues/10). Já disponível:
+
+- [Como editar a documentação](desenvolvimento/documentacao.md)
+
+### Quem mantém o servidor
+
+Instalação, atualização, rollback, backup, tarefas agendadas e segurança. Seções **Operação** e **Segurança e privacidade**, em preparação na [issue #11](https://github.com/VictorPontual/ELO/issues/11).
+
+## Decisões registradas
+
+As escolhas de arquitetura e de processo ficam registradas como [ADRs](decisoes/index.md), para que uma equipe nova saiba por que as coisas são como são antes de mudá-las.
+
+## O que este site não contém
+
+O repositório e o site são públicos. Por isso, aqui não há senhas, endereços IP, nomes de servidores, contatos ou dados reais do hospital. Os exemplos usam valores fictícios (domínios `.example`, endereços `192.0.2.x`). Quando um passo depender de informação interna, a página diz a quem pedir: à **infra do hospital** (rede, servidor, certificados, AD) ou à **UGPesq** (regras de negócio e dados). A regra está no [ADR 0001](decisoes/0001-gerador-zensical.md#informacao-publica).
