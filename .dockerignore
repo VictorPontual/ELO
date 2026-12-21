@@ -9,3 +9,12 @@ __pycache__
 .vscode
 .idea
 node_modules
+
+# Site de documentação: fora da imagem de produção.
+docs/
+site/
+.cache/
+.venv-docs/
+.github/
+zensical.toml
+requirements-docs.txt

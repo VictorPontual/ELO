@@ -224,3 +224,5 @@ dist/
 
 
 .codegraph/
+# Ambiente virtual do site de documentação (docs/desenvolvimento/documentacao.md)
+.venv-docs/
