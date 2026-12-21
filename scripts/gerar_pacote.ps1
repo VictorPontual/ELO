@@ -66,15 +66,17 @@ try {
     $nomes = $zip.Entries | ForEach-Object { $_.FullName }
 } finally { $zip.Dispose() }
 
+# O .env.example (modelo sem valores reais) vai no pacote para a primeira instalação.
 $proibidos = $nomes | Where-Object {
-    $_ -match '(^|/)\.env($|\.)' -or $_ -match '\.(pem|key|sql|csv|dump|sqlite3)$' -or
+    ($_ -match '(^|/)\.env($|\.)' -and $_ -notmatch '(^|/)\.env\.example$') -or
+    $_ -match '\.(pem|key|sql|csv|dump|sqlite3)$' -or
     $_ -match '^elo/(importacao|api)/' -or $_ -match '^elo/vercel\.json$'
 }
 if ($proibidos) {
     Remove-Item $saida -Force
     Parar "o pacote teria arquivos proibidos e foi apagado:`n  $($proibidos -join "`n  ")"
 }
-foreach ($obrigatorio in 'elo/VERSAO', 'elo/deploy/atualizar.sh', 'elo/docker-compose.yml', 'elo/Dockerfile', 'ATUALIZAR.txt') {
+foreach ($obrigatorio in 'elo/VERSAO', 'elo/deploy/atualizar.sh', 'elo/docker-compose.yml', 'elo/Dockerfile', 'elo/.env.example', 'ATUALIZAR.txt') {
     if ($nomes -notcontains $obrigatorio) { Remove-Item $saida -Force; Parar "falta $obrigatorio no pacote." }
 }
 
