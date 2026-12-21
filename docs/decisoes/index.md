@@ -28,3 +28,4 @@ Um ADR aceito não é editado para mudar a decisão. Se a decisão mudar, escrev
 | Nº | Decisão | Status |
 |----|---------|--------|
 | [0001](0001-gerador-zensical.md) | Gerador do site e regra de informação pública | Aceita |
+| [0002](0002-cadastro-proposta-elo.md) | Cadastro de projeto e pesquisador segundo a "Proposta ELO" | Aceita |

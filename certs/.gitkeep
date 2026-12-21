@@ -1,6 +1,4 @@
-# Coloque aqui o certificado TLS fornecido pela infra:
-#   fullchain.pem  -> certificado + cadeia intermediária
-#   privkey.pem    -> chave privada
-#
-# Esta pasta é montada em /etc/nginx/certs no container nginx e persiste entre
-# rebuilds. Os arquivos .pem são ignorados pelo git (ver .gitignore).
+# Pasta para certificados TLS, se um dia o TLS for terminado no próprio servidor.
+# Na instalação atual o TLS fica no Traefik da infra e esta pasta fica vazia.
+# Ela é preservada pelo deploy/atualizar.sh. Os arquivos .pem são ignorados
+# pelo git (ver .gitignore).

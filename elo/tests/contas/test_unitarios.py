@@ -142,7 +142,7 @@ class MiddlewaresTests(TestCase):
     def test_sessao_trocada_desloga_com_mensagem(self):
         """Se a sessão registrada for outra (ex.: sessões em cache em vez de banco), o
         SessaoUnicaMiddleware desloga e avisa. Hoje dá erro 500 pelo mesmo motivo da conta
-        sem is_staff: messages.error() antes do MessageMiddleware (ver docs/testes.md)."""
+        sem is_staff: messages.error() antes do MessageMiddleware (ver docs/desenvolvimento/testes.md)."""
         from contas.models import SessaoAtiva
         self.client.force_login(self.raiz)
         SessaoAtiva.objects.filter(user=self.raiz).update(session_key='outra-sessao')

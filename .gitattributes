@@ -5,6 +5,7 @@
 # Ferramentas de desenvolvimento, importação local e arquivos da demo (Vercel).
 importacao/                   export-ignore
 docker-compose.import.yml     export-ignore
+docker-compose.dev.yml        export-ignore
 elo/elo/settings_localtest.py export-ignore
 run_elo.bat                   export-ignore
 scripts/                      export-ignore
