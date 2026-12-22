@@ -1,0 +1,21 @@
+# Executa os roteiros da seção Operação do site (instalação, backup,
+# atualização, rollback com restauração do banco e tarefas agendadas) num
+# servidor descartável. O roteiro está em scripts/testar_operacao.sh.
+name: Operação
+
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roteiros:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar, atualizar, voltar e restaurar
+        run: bash scripts/testar_operacao.sh
