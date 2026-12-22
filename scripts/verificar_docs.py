@@ -25,7 +25,8 @@ import pathspec
 RAIZ = Path(__file__).resolve().parent.parent
 
 # Arquivos fora de docs/ que também são documentação pública.
-EXTRAS = ['zensical.toml', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md']
+EXTRAS = ['zensical.toml', 'README.md', '.env.example', 'docker-compose.dev.yml',
+          'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md']
 
 EMAIL_PERMITIDO = re.compile(
     r'@([a-z0-9-]+\.)*(example|example\.(com|org|net)|exemplo\.(org|gov\.br))$',

@@ -1,118 +1,33 @@
 # ELO
 
-## Requisitos
+Sistema em que a Unidade de Gestão da Pesquisa (UGPesq) de um hospital universitário registra e acompanha os projetos de pesquisa da instituição: cadastro de projetos e pesquisadores, prazos do comitê de ética, relatórios, avisos e um painel de indicadores.
 
-- Docker Desktop (Windows/Linux/macOS)
-- Git
-- Opcional para desenvolvimento sem Docker: Python 3.12+ e PostgreSQL 16+
+Feito em Django e PostgreSQL. Cada hospital tem a própria instalação.
 
-## Hospedagem local (Docker)
+**Documentação:** <https://victorpontual.github.io/ELO/>
 
-O `docker-compose.yml` sobe o app (gunicorn) e um Postgres em container,
-servindo por HTTP na rede interna. As migracoes e o `collectstatic` rodam
-automaticamente no start.
+## Início rápido
 
-1) Clone o repositorio
-```
-git clone <URL_DO_REPO>
+Com Git e Docker instalados:
+
+```bash
+git clone https://github.com/VictorPontual/ELO.git
 cd ELO
+docker compose -f docker-compose.dev.yml up --build
 ```
 
-2) Crie o arquivo `.env` na raiz do projeto
-```
-DJANGO_SECRET_KEY=uma-chave-forte
-DJANGO_DEBUG=False
-# Inclua o IP/hostname do servidor (ex.: localhost,127.0.0.1,192.168.0.10):
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-DJANGO_CSRF_TRUSTED_ORIGINS=
-DJANGO_SECURE_SSL=False
+Em outro terminal, crie o seu usuário:
 
-DB_NAME=elo
-DB_USER=postgres
-DB_PASSWORD=uma-senha-forte
-DB_HOST=db
-DB_PORT=5432
-
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=seu-email@gmail.com
-EMAIL_HOST_PASSWORD=senha-de-app
-EMAIL_USE_TLS=True
-DEFAULT_FROM_EMAIL=seu-email@gmail.com
+```bash
+docker compose -f docker-compose.dev.yml exec web python manage.py createsuperuser
 ```
 
-3) Suba os containers
-```
-docker compose up -d --build
-```
+Abra <http://localhost:8000>. O caminho sem Docker, os testes e a instalação no servidor estão na documentação:
 
-4) Crie o admin (primeira vez)
-```
-docker compose exec web python manage.py createsuperuser
-```
+- [Ambiente local](https://victorpontual.github.io/ELO/primeiros-passos/ambiente-local/)
+- [Testes](https://victorpontual.github.io/ELO/desenvolvimento/testes/)
+- [Instalação no servidor](https://victorpontual.github.io/ELO/operacao/instalacao/) e [atualização](https://victorpontual.github.io/ELO/operacao/atualizacao/)
 
-5) Acesse pela rede
-- `http://IP-DO-SERVIDOR:8000/` (ou http://localhost:8000/ na propria maquina)
+## Licença
 
-### Observacoes
-
-- **HTTPS (opcional):** atras de um proxy reverso (Nginx/Traefik), defina no
-  `.env` `DJANGO_SECURE_SSL=True` e `DJANGO_CSRF_TRUSTED_ORIGINS=https://seu-dominio`.
-- **Avisos periodicos:** agende no host (cron no Linux ou Agendador de Tarefas no
-  Windows) o comando:
-  ```
-  docker compose exec -T web python manage.py enviar_avisos
-  ```
-- **Atualizar apos mudancas no codigo:**
-  ```
-  docker compose up -d --build
-  ```
-- **Erro "password authentication failed"** ao subir pela primeira vez apos ter
-  usado outra senha: o volume do Postgres foi criado com a senha antiga. Resete
-  (apaga o banco):
-  ```
-  docker compose down -v
-  docker compose up -d --build
-  ```
-
-## Instalacao e execucao (local sem Docker)
-
-1) Clone o repositorio
-```
-git clone <URL_DO_REPO>
-cd ELO
-```
-
-2) Crie e ative a venv
-```
-python -m venv .venv
-.
-venv\Scripts\Activate.ps1
-```
-
-3) Instale dependencias
-```
-pip install -r requirements.txt
-```
-
-4) Configure o `.env`
-```
-DJANGO_SECRET_KEY=uma-chave-forte
-DJANGO_DEBUG=True
-DB_NAME=elo
-DB_USER=elo_user
-DB_PASSWORD=senha
-DB_HOST=localhost
-DB_PORT=5432
-```
-
-5) Rode migracoes e suba o servidor
-```
-cd elo
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
-
-6) Acesse
-- http://127.0.0.1:8000/
+[MIT](LICENSE).

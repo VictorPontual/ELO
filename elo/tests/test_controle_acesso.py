@@ -169,7 +169,7 @@ class StaffSoVerTests(AcessoBase):
     def test_registro_de_acoes_liberado_para_ver_ainda_exige_superusuario(self):
         """A tela de acessos permite dar "ver" no Registro de Ações a uma conta comum, mas
         a view só aceita superusuário e manda para o login. Comportamento atual, registrado
-        para decidir se é o desejado (ver docs/testes.md)."""
+        para decidir se é o desejado (ver docs/desenvolvimento/testes.md)."""
         resposta = self.client.get(reverse('registro_acoes'))
         self.assertEqual(resposta.status_code, 302)
         self.assertTrue(resposta['Location'].startswith(LOGIN))

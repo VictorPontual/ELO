@@ -1,5 +1,5 @@
 # Configuração do coverage (medição de quanto do código os testes executam).
-# Uso: ver docs/testes.md
+# Uso: ver docs/desenvolvimento/testes.md
 [run]
 source = .
 branch = True

@@ -5,7 +5,7 @@ O ELO é o sistema em que a Unidade de Gestão da Pesquisa (UGPesq) de um hospit
 Este site é para quem vai **usar**, **alterar** ou **manter no ar** o ELO, inclusive equipes que não participaram do desenvolvimento original.
 
 !!! info "Site em construção"
-    A documentação está sendo escrita em etapas, acompanhadas na [issue #7](https://github.com/VictorPontual/ELO/issues/7). Cada seção aparece no menu quando a etapa dela termina. O que ainda não está aqui continua no [`README.md`](https://github.com/VictorPontual/ELO/blob/dev/README.md) e no [`RUNBOOK_DEPLOY.md`](https://github.com/VictorPontual/ELO/blob/dev/RUNBOOK_DEPLOY.md) do repositório.
+    A documentação está sendo escrita em etapas, acompanhadas na [issue #7](https://github.com/VictorPontual/ELO/issues/7). Cada seção aparece no menu quando a etapa dela termina.
 
 ## Por onde começar
 
@@ -22,17 +22,26 @@ flowchart LR
 
 ### Usuário da UGPesq
 
-Como cadastrar e acompanhar projetos, o que significa cada indicador do painel e quais regras o sistema aplica (prazos do CEP, relatórios, classificação). Seções **Manual do usuário** e **Regras de negócio**, em preparação na [issue #12](https://github.com/VictorPontual/ELO/issues/12).
+Como cadastrar e acompanhar projetos, o que significa cada indicador do painel e quais regras o sistema aplica (prazos do CEP, relatórios, classificação). Seções **Manual do usuário** e **Regras de negócio**, em preparação na [issue #12](https://github.com/VictorPontual/ELO/issues/12). Já disponível:
+
+- [Regras do cadastro de projeto](regras/cadastro-de-projeto.md)
 
 ### Quem vai alterar o código
 
 Como subir o ambiente local, como o sistema está organizado e como contribuir. Seções **Primeiros passos**, **Arquitetura** e **Desenvolvimento**, em preparação na [issue #10](https://github.com/VictorPontual/ELO/issues/10). Já disponível:
 
+- [Ambiente local](primeiros-passos/ambiente-local.md), com e sem Docker
+- [Variáveis de ambiente](primeiros-passos/variaveis.md)
+- [Testes](desenvolvimento/testes.md)
 - [Como editar a documentação](desenvolvimento/documentacao.md)
 
 ### Quem mantém o servidor
 
-Instalação, atualização, rollback, backup, tarefas agendadas e segurança. Seções **Operação** e **Segurança e privacidade**, em preparação na [issue #11](https://github.com/VictorPontual/ELO/issues/11).
+Instalação, atualização, rollback, backup, tarefas agendadas e segurança. Seções **Operação** e **Segurança e privacidade**, em preparação na [issue #11](https://github.com/VictorPontual/ELO/issues/11). Já disponível:
+
+- [Instalação no servidor](operacao/instalacao.md)
+- [Atualização e rollback](operacao/atualizacao.md)
+- [Carga da planilha](operacao/carga-planilha.md)
 
 ## Decisões registradas
 

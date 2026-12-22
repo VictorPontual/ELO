@@ -15,24 +15,31 @@ edit_uri = "edit/dev/docs/"
 docs_dir = "docs"
 site_dir = "site"
 
-# Arquivos de docs/ que ainda não foram revisados para publicação.
-# Saem desta lista quando forem migrados (issue #9).
-exclude_docs = """
-testes.md
-superpowers/
-"""
-
 # Seções sem conteúdo ficam fora do menu até a etapa que as escreve (#7).
 nav = [
   { "Início" = "index.md" },
+  { "Primeiros passos" = [
+    { "Ambiente local" = "primeiros-passos/ambiente-local.md" },
+    { "Variáveis de ambiente" = "primeiros-passos/variaveis.md" },
+  ] },
+  { "Regras de negócio" = [
+    { "Cadastro de projeto" = "regras/cadastro-de-projeto.md" },
+  ] },
   { "Desenvolvimento" = [
+    { "Testes" = "desenvolvimento/testes.md" },
     { "Como editar a documentação" = "desenvolvimento/documentacao.md" },
+  ] },
+  { "Operação" = [
+    { "Instalação no servidor" = "operacao/instalacao.md" },
+    { "Atualização e rollback" = "operacao/atualizacao.md" },
+    { "Carga da planilha" = "operacao/carga-planilha.md" },
   ] },
   { "Governança e histórico" = [
     { "Decisões (ADRs)" = [
       "decisoes/index.md",
       { "Modelo de ADR" = "decisoes/modelo.md" },
       { "0001 · Gerador do site" = "decisoes/0001-gerador-zensical.md" },
+      { "0002 · Cadastro segundo a Proposta ELO" = "decisoes/0002-cadastro-proposta-elo.md" },
     ] },
   ] },
 ]
@@ -89,6 +96,9 @@ pymdownx.inlinehilite = {}
 pymdownx.keys = {}
 pymdownx.mark = {}
 pymdownx.smartsymbols = {}
+# Inclui arquivos do repositório nas páginas (ex.: o .env.example), para não copiar à mão.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
 pymdownx.superfences.custom_fences = [
   { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
 ]
