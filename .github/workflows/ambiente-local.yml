@@ -51,6 +51,9 @@ jobs:
               && python -m coverage run manage.py test tests \
               && python -m coverage report'
 
+      - name: Gerar a referência pelo contêiner (Como editar a documentação)
+        run: $DC run --rm --no-deps web python /app/scripts/gerar_referencia_docs.py --check
+
       - name: Apagar o ambiente
         if: always()
         run: $DC down -v

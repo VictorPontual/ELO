@@ -18,3 +18,8 @@ site/
 .github/
 zensical.toml
 requirements-docs.txt
+CONTRIBUTING.md
+
+# Ferramentas de desenvolvimento (pacote, referência e verificação do site).
+# O docker-compose.dev.yml monta o repositório, então elas seguem acessíveis lá.
+scripts/

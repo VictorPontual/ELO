@@ -13,6 +13,7 @@ api/                          export-ignore
 vercel.json                   export-ignore
 DEPLOY_DEMO.md                export-ignore
 docs/                         export-ignore
+CONTRIBUTING.md               export-ignore
 zensical.toml                 export-ignore
 requirements-docs.txt         export-ignore
 .github/                      export-ignore

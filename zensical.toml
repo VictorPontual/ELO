@@ -18,21 +18,45 @@ site_dir = "site"
 # Seções sem conteúdo ficam fora do menu até a etapa que as escreve (#7).
 nav = [
   { "Início" = "index.md" },
+  { "Visão geral" = [
+    "visao-geral/index.md",
+    { "Glossário" = "visao-geral/glossario.md" },
+  ] },
   { "Primeiros passos" = [
+    "primeiros-passos/index.md",
     { "Ambiente local" = "primeiros-passos/ambiente-local.md" },
     { "Variáveis de ambiente" = "primeiros-passos/variaveis.md" },
+  ] },
+  { "Arquitetura" = [
+    "arquitetura/index.md",
+    { "Fluxos" = "arquitetura/fluxos.md" },
   ] },
   { "Regras de negócio" = [
     { "Cadastro de projeto" = "regras/cadastro-de-projeto.md" },
   ] },
   { "Desenvolvimento" = [
+    { "Como contribuir" = "desenvolvimento/contribuir.md" },
+    { "Padrões de código e de interface" = "desenvolvimento/padroes.md" },
     { "Testes" = "desenvolvimento/testes.md" },
+    { "Guias" = [
+      { "Criar uma migration" = "desenvolvimento/guias/migration.md" },
+      { "Criar uma rota" = "desenvolvimento/guias/rota.md" },
+      { "Criar um indicador" = "desenvolvimento/guias/indicador.md" },
+      { "Criar um tipo de aviso" = "desenvolvimento/guias/aviso.md" },
+    ] },
     { "Como editar a documentação" = "desenvolvimento/documentacao.md" },
   ] },
   { "Operação" = [
     { "Instalação no servidor" = "operacao/instalacao.md" },
     { "Atualização e rollback" = "operacao/atualizacao.md" },
     { "Carga da planilha" = "operacao/carga-planilha.md" },
+  ] },
+  { "Referência" = [
+    "referencia/index.md",
+    { "Modelo de dados" = "referencia/modelo-de-dados.md" },
+    { "Rotas e permissões" = "referencia/rotas.md" },
+    { "Variáveis de ambiente" = "referencia/variaveis.md" },
+    { "Listas de domínio" = "referencia/listas.md" },
   ] },
   { "Governança e histórico" = [
     { "Decisões (ADRs)" = [
