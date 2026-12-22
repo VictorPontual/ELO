@@ -18,3 +18,4 @@ site/
 .github/
 zensical.toml
 requirements-docs.txt
+CONTRIBUTING.md

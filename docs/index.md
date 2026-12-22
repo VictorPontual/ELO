@@ -28,12 +28,13 @@ Como cadastrar e acompanhar projetos, o que significa cada indicador do painel e
 
 ### Quem vai alterar o código
 
-Como subir o ambiente local, como o sistema está organizado e como contribuir. Seções **Primeiros passos**, **Arquitetura** e **Desenvolvimento**, em preparação na [issue #10](https://github.com/VictorPontual/ELO/issues/10). Já disponível:
+Como subir o ambiente local, como o sistema está organizado e como contribuir. Comece pelo [Roteiro de entrada](primeiros-passos/index.md), que leva, na ordem, a:
 
-- [Ambiente local](primeiros-passos/ambiente-local.md), com e sem Docker
-- [Variáveis de ambiente](primeiros-passos/variaveis.md)
-- [Testes](desenvolvimento/testes.md)
-- [Como editar a documentação](desenvolvimento/documentacao.md)
+- [O que é o ELO](visao-geral/index.md) e o [Glossário](visao-geral/glossario.md)
+- [Ambiente local](primeiros-passos/ambiente-local.md), com e sem Docker, e [Variáveis de ambiente](primeiros-passos/variaveis.md)
+- [Arquitetura](arquitetura/index.md) e [Fluxos](arquitetura/fluxos.md)
+- [Como contribuir](desenvolvimento/contribuir.md), [Padrões](desenvolvimento/padroes.md), [Testes](desenvolvimento/testes.md) e os guias de [migration](desenvolvimento/guias/migration.md), [rota](desenvolvimento/guias/rota.md), [indicador](desenvolvimento/guias/indicador.md) e [aviso](desenvolvimento/guias/aviso.md)
+- [Referência](referencia/index.md) gerada do código: modelo de dados, rotas e permissões, variáveis e listas
 
 ### Quem mantém o servidor
 

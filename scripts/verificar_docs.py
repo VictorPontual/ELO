@@ -33,6 +33,11 @@ EMAIL_PERMITIDO = re.compile(
     re.IGNORECASE,
 )
 
+# Endereços que aparecem no código mas não são caixas reais.
+EMAILS_DO_CODIGO = {
+    'avisos@elo.local',  # padrão de DEFAULT_FROM_EMAIL em elo/elo/settings.py
+}
+
 PADROES = [
     ('IP de rede privada', re.compile(
         r'\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}'
@@ -66,7 +71,8 @@ def problemas(caminho):
     for numero, linha in enumerate(texto.splitlines(), start=1):
         for descricao, padrao in PADROES:
             for achado in padrao.finditer(linha):
-                if descricao == 'e-mail' and EMAIL_PERMITIDO.search(achado.group()):
+                if descricao == 'e-mail' and (EMAIL_PERMITIDO.search(achado.group())
+                                              or achado.group() in EMAILS_DO_CODIGO):
                     continue
                 yield numero, descricao, achado.group()
 

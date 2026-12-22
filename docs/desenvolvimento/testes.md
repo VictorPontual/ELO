@@ -150,6 +150,20 @@ Dois testes falham até que ela seja registrada:
 Com isso, a rota nova já passa pelos testes de visitante sem login, conta sem `is_staff`,
 conta sem acesso, conta só de leitura e superusuário.
 
+## Como escrever um teste
+
+1. **Escolha o arquivo.** Regra de negócio (cálculo, formulário, notificação) vai em `tests/<app>/test_unitarios.py`. Comportamento de uma rota (o que grava, para onde redireciona, que mensagem mostra) vai em `tests/<app>/test_endpoints.py`.
+2. **Escolha a classe base:**
+    - `SimpleTestCase` quando não há banco, como nos cálculos de `dashboard/indicadores.py`. É o mais rápido.
+    - `TestCase` para quase todo o resto: cada teste roda numa transação desfeita no fim.
+    - `TransactionTestCase` só para testes que aplicam migrations (ver o [guia de migration](guias/migration.md#migration-de-dados)).
+3. **Monte os dados com o `apoio.py`:** `criar_staff(nivel=acesso.NIVEL_VER)` para uma conta com acesso, `montar_cenario()` para um projeto completo, `dados_do_formulario(form)` para um POST que não muda nada. Dados novos são sempre fictícios (`exemplo.org`, `P-1`).
+4. **Descreva o comportamento no nome:** `test_get_nao_apaga`, `test_relatorio_vence_no_fim_do_ciclo`. Quem lê a falha deve entender a regra sem abrir o código.
+5. **Não acesse a rede:** e-mail vai para `mail.outbox`, e o WhatsApp é substituído com `mock.patch('projetos.notificacoes.urlopen')`.
+6. **Bug que você achou e não vai corrigir agora:** escreva o teste com o comportamento certo, marque com `@unittest.expectedFailure`, explique na docstring e inclua o bug na lista [Bugs encontrados](#bugs-encontrados).
+
+Exemplos completos estão nos guias de [rota](guias/rota.md#5-teste-o-comportamento), [indicador](guias/indicador.md#3-teste-o-calculo) e [aviso](guias/aviso.md#5-testes).
+
 ## O que os testes de endpoint verificam
 
 **Controle de acesso** (`test_controle_acesso.py`), para cada rota do catálogo:

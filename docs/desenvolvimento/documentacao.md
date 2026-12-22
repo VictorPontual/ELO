@@ -10,10 +10,32 @@ Este site é gerado pelo [Zensical](https://zensical.org/) a partir dos arquivos
 | `docs/decisoes/` | Registros de decisão ([ADRs](../decisoes/index.md)) |
 | `zensical.toml` | Nome do site, menu, tema e extensões de Markdown |
 | `requirements-docs.txt` | Versões fixadas das ferramentas do site |
+| `docs/referencia/` | Referência gerada do código: não edite à mão (ver [abaixo](#referencia-gerada-do-codigo)) |
+| `scripts/gerar_referencia_docs.py` | Gera a referência a partir dos models, das rotas e do `.env.example` |
 | `scripts/verificar_docs.py` | Procura informação que não pode ser publicada |
 | `.github/workflows/docs.yml` | Verifica o site nos PRs e publica a partir da `main` |
 
 Nenhum desses arquivos entra na imagem Docker de produção nem no pacote de atualização enviado ao hospital.
+
+## Referência gerada do código
+
+As páginas de `docs/referencia/` (modelo de dados, rotas e permissões, variáveis de ambiente e listas de domínio) são escritas pelo script `scripts/gerar_referencia_docs.py`. Ele lê o `_meta` dos models, as rotas, `contas/acesso.py`, o `CATALOGO` dos testes, as listas de `projetos/forms.py` e o `.env.example`. Assim a referência não fica velha.
+
+Rode o script depois de mudar um model, uma rota, as regras de acesso, uma lista de domínio ou o `.env.example`. Ele precisa das dependências do app (`requirements.txt`), mas não de banco: use o ambiente do [ambiente local sem Docker](../primeiros-passos/ambiente-local.md#sem-docker). Na raiz do repositório:
+
+```bash
+python scripts/gerar_referencia_docs.py
+```
+
+Com Docker, rode dentro do contêiner, que monta o repositório em `/app`:
+
+```bash
+docker compose -f docker-compose.dev.yml run --rm --no-deps web python /app/scripts/gerar_referencia_docs.py
+```
+
+**Como conferir:** o script lista os arquivos que mudou (`atualizado: docs/referencia/...`). Faça commit deles junto com a mudança de código. `python scripts/gerar_referencia_docs.py --check` responde `Referência em dia.`
+
+O workflow da documentação roda o `--check` em todo PR e falha se a referência estiver diferente do código. Para mudar o texto dessas páginas, mude o script, não o Markdown.
 
 ## Ver o site localmente
 
@@ -99,6 +121,8 @@ zensical build --strict
 python scripts/verificar_docs.py
 ```
 
+Se mudou model, rota, regra de acesso, lista de domínio ou `.env.example`, gere também a [referência](#referencia-gerada-do-codigo).
+
 **Como conferir:**
 
 - o build termina com `No issues found`. Com `--strict`, qualquer link para página ou âncora inexistente interrompe o build;
@@ -108,7 +132,7 @@ Se um comando da página depende do servidor do hospital e você não pôde exec
 
 ## O que acontece depois
 
-O workflow `.github/workflows/docs.yml` repete essas verificações em todo PR para a `dev` ou a `main` e também confere os links do site já gerado. Se falhar, o PR mostra o erro.
+O workflow `.github/workflows/docs.yml` repete essas verificações em todo PR para a `dev` ou a `main`, confere se a referência gerada está em dia e também confere os links do site já gerado. Se falhar, o PR mostra o erro.
 
 Quando um PR chega à `main`, o mesmo workflow publica o site no GitHub Pages, sem passo manual. A publicação leva alguns minutos e aparece na aba **Actions** do repositório.
 
@@ -125,6 +149,9 @@ Quando um PR chega à `main`, o mesmo workflow publica o site no GitHub Pages, s
 
 A página nova não aparece no menu
 :   Falta incluí-la no `nav` do `zensical.toml`.
+
+`Referência desatualizada` no workflow
+:   Rode `python scripts/gerar_referencia_docs.py` e faça commit dos arquivos de `docs/referencia/`.
 
 ## Atualizar o Zensical
 

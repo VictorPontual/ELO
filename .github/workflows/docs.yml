@@ -1,6 +1,7 @@
 # Site de documentação (docs/desenvolvimento/documentacao.md).
-# Em PR para dev ou main: gera o site em modo estrito, procura informação
-# não pública e confere os links internos do HTML gerado.
+# Em PR para dev ou main: confere se a referência gerada do código está em dia,
+# gera o site em modo estrito, procura informação não pública e confere os
+# links internos do HTML gerado.
 # Em push na main: faz o mesmo e publica no GitHub Pages.
 name: Documentação
 
@@ -28,10 +29,16 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: requirements-docs.txt
+          cache-dependency-path: |
+            requirements-docs.txt
+            requirements.txt
 
-      - name: Instalar ferramentas da documentação
-        run: pip install -r requirements-docs.txt
+      - name: Instalar ferramentas da documentação e o app
+        # O app (requirements.txt) é preciso para ler models e rotas na referência.
+        run: pip install -r requirements-docs.txt -r requirements.txt
+
+      - name: Conferir a referência gerada do código
+        run: python scripts/gerar_referencia_docs.py --check
 
       - name: Gerar o site (falha com aviso ou link interno quebrado)
         run: zensical build --strict --clean
