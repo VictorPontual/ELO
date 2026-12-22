@@ -27,13 +27,25 @@ SENHA_BANCO=senha-banco-teste
 SITE=elo.hospital.example
 mkdir -p "$TRABALHO/opt" "$BACKUP"
 
-passo() { echo; echo "=== $* ==="; }
-falhar() { echo "FALHOU: $*" >&2; exit 1; }
+# Cada passo fica num resumo que, no GitHub Actions, vira uma anotação do job
+# (visível na aba Checks do PR, sem precisar abrir o log).
+RESUMO=""
+passo() { echo; echo "=== $* ==="; RESUMO="$RESUMO$(date +%T) $*%0A"; }
+nota() { echo "    $*"; RESUMO="$RESUMO    $*%0A"; }
+falhar() {
+  echo "FALHOU: $*" >&2
+  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error title=testar_operacao::$*"
+  exit 1
+}
 
 limpar() {
+  local status=$?
   set +e
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "::notice title=testar_operacao (saída $status)::${RESUMO}$(date +%T) fim"
+  fi
   [ -d "$INSTALACAO" ] && (cd "$INSTALACAO" && docker compose down --rmi local >/dev/null 2>&1)
-  docker rm -f banco-teste >/dev/null 2>&1
+  docker rm -f banco-teste elo-restauracao >/dev/null 2>&1
   docker network rm traefik_proxy >/dev/null 2>&1
   git -C "$RAIZ" switch -q --detach "$ORIGEM" 2>/dev/null
   for b in teste-operacao-a teste-operacao-b teste-operacao-c; do
@@ -163,7 +175,7 @@ esperar_site
 dc exec -T -e DJANGO_SUPERUSER_PASSWORD=senha-de-teste-ci web \
   python manage.py createsuperuser --noinput --username admin --email admin@hospital.example
 django showmigrations | grep -q '\[ \]' && falhar "migration pendente na instalação"
-echo "Instalada: $(cat "$INSTALACAO/VERSAO")"
+nota "instalada: $(cat "$INSTALACAO/VERSAO")"
 
 passo "Tarefas agendadas (tarefas-agendadas.md)"
 django enviar_avisos
@@ -177,6 +189,25 @@ pg pg_dump -h banco-teste -U elo -d elo -Fc -f elo_antes_atualizacao.dump
 pg pg_restore --list elo_antes_atualizacao.dump | grep -q "TABLE DATA public auth_user" \
   || falhar "o backup não tem a tabela de usuários"
 
+passo "Testar um backup numa máquina descartável (backup.md)"
+docker run -d --name elo-restauracao -e POSTGRES_PASSWORD=teste postgres:16 >/dev/null
+for _ in $(seq 1 30); do
+  docker exec elo-restauracao pg_isready -U postgres >/dev/null 2>&1 && break
+  sleep 2
+done
+sleep 2
+docker cp "$BACKUP/elo_antes_atualizacao.dump" elo-restauracao:/tmp/elo_AAAAMMDD.dump
+docker exec elo-restauracao createdb -U postgres elo
+docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner /tmp/elo_AAAAMMDD.dump
+docker exec elo-restauracao psql -U postgres -d elo -c "select count(*) from projetos_projeto;"
+# Por que a página manda apagar o banco: o --clean não remove tabela nova.
+docker exec elo-restauracao psql -U postgres -d elo -qc "create table tabela_de_migration_nova (id int);"
+docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner --clean /tmp/elo_AAAAMMDD.dump
+[ "$(docker exec elo-restauracao psql -U postgres -d elo -tAc "select to_regclass('public.tabela_de_migration_nova')")" = tabela_de_migration_nova ] \
+  || falhar "o --clean apagou a tabela nova: rever a explicação em backup.md"
+nota "pg_restore --clean manteve a tabela criada depois do backup"
+docker rm -f elo-restauracao >/dev/null
+
 passo "Atualização para B (atualizacao.md, passo 3)"
 PACOTE_B="$(extrair "$ZIP_B" b)"
 (cd "$PACOTE_B" && bash elo/deploy/atualizar.sh "$INSTALACAO") | tee "$TRABALHO/saida-b.txt"
@@ -188,6 +219,7 @@ django showmigrations contas | grep -q '\[X\] 9999_teste_operacao' || falhar "mi
 [ -n "$(sql "select to_regclass('public.contas_testeoperacao')")" ] || falhar "tabela de B"
 django shell -c "from django.contrib.auth.models import User; User.objects.create_user('depois')"
 [ "$(usuarios)" = "admin antes depois" ] || falhar "usuários antes do rollback: $(usuarios)"
+nota "atualizada: $(cat "$INSTALACAO/VERSAO"); usuários: $(usuarios)"
 
 passo "Rollback com restauração do banco (atualizacao.md e backup.md)"
 ANTERIOR="$(ls -d "$INSTALACAO".anterior-*)"
@@ -204,6 +236,7 @@ grep -q "teste: versão B" "$INSTALACAO/VERSAO" && falhar "VERSAO continua a de 
 [ -z "$(sql "select to_regclass('public.contas_testeoperacao')")" ] || falhar "tabela de B ficou no banco"
 [ "$(sql "select count(*) from django_migrations where name = '9999_teste_operacao'")" = 0 ] \
   || falhar "migration B ficou registrada"
+nota "depois do rollback: $(cat "$INSTALACAO/VERSAO"); usuários: $(usuarios); tabela de B ausente"
 rm -rf "$INSTALACAO.falhou-$CARIMBO"
 
 passo "Atualizar de novo para B depois do rollback"
@@ -225,6 +258,7 @@ cat "$TRABALHO/voltar.sh"
 bash -e "$TRABALHO/voltar.sh"
 esperar_site
 grep -q "teste: versão B" "$INSTALACAO/VERSAO" || falhar "não voltou para B"
+nota "depois da falha de C: $(cat "$INSTALACAO/VERSAO")"
 
 passo "Limpeza (atualizacao.md)"
 rm -rf "$INSTALACAO".anterior-* "$INSTALACAO".falhou-*
