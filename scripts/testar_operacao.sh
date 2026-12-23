@@ -183,6 +183,47 @@ django atualizar_indicadores
 django clearsessions
 dc logs --since 10m web | grep -q "GET /contas/" || falhar "log de acesso do gunicorn"
 
+passo "Erros chegam ao log (logs-e-incidentes.md)"
+dc exec -T web python -c "
+import urllib.request, urllib.error
+r = urllib.request.Request('http://localhost:8000/contas/', headers={'Host': 'invalido.example', 'X-Forwarded-Proto': 'https'})
+try:
+    urllib.request.urlopen(r, timeout=5)
+except urllib.error.HTTPError as e:
+    assert e.code == 400, e.code
+"
+dc logs --since 10m web | grep -q "Invalid HTTP_HOST header: 'invalido.example'" \
+  || falhar "o erro não apareceu em docker compose logs web"
+nota "erro do Django visível em docker compose logs web"
+
+passo "Conta de emergência (seguranca/autenticacao.md; sem AD aqui)"
+(cd "$INSTALACAO" && cp .env .env.antes-emergencia \
+  && sed -i 's/^AUTH_LDAP_SERVER_URI=.*/AUTH_LDAP_SERVER_URI=/' .env)
+dc up -d
+esperar_site
+dc exec -T -e DJANGO_SUPERUSER_PASSWORD=senha-de-emergencia-ci web \
+  python manage.py createsuperuser --noinput --username emergencia --email emergencia@hospital.example
+django shell -c "from django.contrib.auth import authenticate; assert authenticate(username='emergencia', password='senha-de-emergencia-ci')"
+django shell -c "from django.contrib.auth.models import User; print(User.objects.filter(username='emergencia').delete())"
+(cd "$INSTALACAO" && mv .env.antes-emergencia .env)
+dc up -d
+esperar_site
+[ "$(usuarios)" = admin ] || falhar "conta de emergência não foi apagada: $(usuarios)"
+
+passo "Trocar a DJANGO_SECRET_KEY (seguranca/segredos.md)"
+NOVA_CHAVE="$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")"
+chave_no_conteiner() { dc exec -T web python -c "import os; print(os.environ['DJANGO_SECRET_KEY'])" | tail -1; }
+sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$NOVA_CHAVE|" "$INSTALACAO/.env"
+dc restart web
+esperar_site
+[ "$(chave_no_conteiner)" != "$NOVA_CHAVE" ] || falhar "restart releu o .env: rever segredos.md"
+dc up -d
+esperar_site
+[ "$(chave_no_conteiner)" = "$NOVA_CHAVE" ] || falhar "up -d não aplicou a chave nova"
+nota "restart não relê o .env; up -d relê"
+django sendtestemail admin@hospital.example | grep -q "Subject: Test email from" \
+  || falhar "sendtestemail"
+
 passo "Backup antes da atualização (backup.md)"
 django shell -c "from django.contrib.auth.models import User; User.objects.create_user('antes')"
 pg pg_dump -h banco-teste -U elo -d elo -Fc -f elo_antes_atualizacao.dump

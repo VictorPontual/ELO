@@ -72,15 +72,23 @@ docker network ls --filter name=traefik_proxy
 sudo docker compose up -d --build
 ```
 
-### 5. Criar um superusuário de emergência (opcional)
+### 5. Criar um superusuário provisório (opcional)
 
-Só funciona enquanto `AUTH_LDAP_SERVER_URI` estiver vazio, porque com o AD ativo o login local é desligado.
+Para conferir o sistema antes de ligar o AD. Só funciona enquanto `AUTH_LDAP_SERVER_URI` estiver vazio, porque com o AD ativo o login local é desligado.
 
 ```bash
-sudo docker compose exec web python manage.py createsuperuser
+sudo docker compose exec web python manage.py createsuperuser --username provisorio
 ```
 
 Entre com esse usuário, confira o sistema, preencha o bloco do AD no `.env` e aplique com `sudo docker compose up -d`. A partir daí, o login é só pelo AD.
+
+Depois que o primeiro superusuário do AD entrar (ver [Autenticação → O primeiro superusuário](../seguranca/autenticacao.md#o-primeiro-superusuario)), apague o provisório:
+
+```bash
+sudo docker compose exec web python manage.py shell -c "from django.contrib.auth.models import User; print(User.objects.filter(username='provisorio').delete())"
+```
+
+Uma conta local esquecida vira uma porta de entrada se alguém desligar o AD. Para emergências, siga [Conta de emergência](../seguranca/autenticacao.md#conta-de-emergencia).
 
 ## Validação
 
@@ -118,6 +126,14 @@ curl -I https://elo.hospital.example
 ```
 
 Troque pelo endereço real. Esperado: `HTTP/2 302` ou `200`, e o cadeado válido no navegador.
+
+## Depois da instalação
+
+1. Liberar as áreas de cada pessoa da UGPesq: [Permissões](../seguranca/permissoes.md#liberar-ou-mudar-o-acesso-de-alguem).
+2. Agendar as tarefas: [Tarefas agendadas](tarefas-agendadas.md).
+3. Combinar o backup com a infra: [Backup e restauração](backup.md#politica-de-backup).
+4. Se houver planilha antiga, fazer a [carga](carga-planilha.md).
+5. Cadastrar o endereço no monitoramento da infra: [Saber se o ELO está no ar](logs-e-incidentes.md#saber-se-o-elo-esta-no-ar).
 
 ## Problemas comuns
 
