@@ -31,8 +31,22 @@ nav = [
     "arquitetura/index.md",
     { "Fluxos" = "arquitetura/fluxos.md" },
   ] },
+  { "Manual do usuário" = [
+    "manual/index.md",
+    { "Projetos" = "manual/projetos.md" },
+    { "Pesquisadores" = "manual/pesquisadores.md" },
+    { "Relatórios" = "manual/relatorios.md" },
+    { "Alertas, cobranças e avisos" = "manual/alertas-e-avisos.md" },
+    { "Painel" = "manual/painel.md" },
+    { "Administração" = "manual/administracao.md" },
+    { "Perguntas frequentes" = "manual/perguntas-frequentes.md" },
+  ] },
   { "Regras de negócio" = [
+    "regras/index.md",
     { "Cadastro de projeto" = "regras/cadastro-de-projeto.md" },
+    { "CEP e relatórios" = "regras/cep-e-relatorios.md" },
+    { "Indicadores do painel" = "regras/indicadores.md" },
+    { "Ajustes" = "regras/ajustes.md" },
   ] },
   { "Desenvolvimento" = [
     { "Como contribuir" = "desenvolvimento/contribuir.md" },

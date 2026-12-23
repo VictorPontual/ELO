@@ -2,8 +2,10 @@
 
 Regras do cadastro de projeto e de pesquisador, definidas pela "Proposta ELO" com a UGPesq. O porquê das escolhas está no [ADR 0002](../decisoes/0002-cadastro-proposta-elo.md).
 
-!!! note "Em revisão"
-    Esta página vem da especificação de 14/12/2026. A tabela de classificação foi conferida com `elo/projetos/classificacao.py`. As demais regras ainda serão conferidas com o código, uma a uma, e validadas pela UGPesq na [issue #12](https://github.com/VictorPontual/ELO/issues/12).
+!!! note "Conferida com o código, falta a UGPesq"
+    Esta página vem da especificação de 14/12/2026 e foi conferida com o código em 23/12/2026. Falta a validação da UGPesq, na [issue #12](https://github.com/VictorPontual/ELO/issues/12). Os campos que a especificação pede como obrigatórios e o código deixa opcionais estão na [#28](https://github.com/VictorPontual/ELO/issues/28).
+
+Código: os campos estão em `elo/projetos/models.py` e `elo/projetos/forms.py`; a classificação em `elo/projetos/classificacao.py`; as telas em `elo/projetos/views.py` e `elo/projetos/views_acompanhamento.py`; o histórico em `elo/projetos/historico.py`.
 
 ## Identificação
 
@@ -25,7 +27,7 @@ Fonte: `CLASSIFICACOES` e `DETALHAMENTOS` em `elo/projetos/classificacao.py`. Os
 ## Perguntas-chave
 
 - **Desenvolvimento tecnológico** (sim, não, em dúvida). É independente da classificação "Pesquisa de desenvolvimento tecnológico" e da metodologia de mesmo nome: não há regra entre elas.
-- **Avaliação pelo Núcleo de Inovação (UGITS/NIS)** (sim, N/A). Aparece só quando o desenvolvimento tecnológico for "sim" ou "em dúvida". Ao salvar com "sim", o ELO envia **um único** e-mail ao NIS, com código SIG, título, apelido, classificação, pesquisador principal e e-mail dele, natureza do desenvolvimento e data de entrada no SIG. O endereço do NIS é definido em **Ajustes**. O envio fica no histórico, e há um botão "Reenviar ao NIS".
+- **Avaliação pelo Núcleo de Inovação (UGITS/NIS)** (sim, N/A). Aparece só quando o desenvolvimento tecnológico for "sim" ou "em dúvida". Ao salvar com "sim", o ELO envia **um único** e-mail ao NIS, com código SIG, título, apelido, classificação, pesquisador principal e e-mail dele, natureza do desenvolvimento e data de entrada no SIG. O endereço do NIS é definido em **Ajustes**. O envio fica no histórico, e há um botão "Reenviar ao NIS". Se o envio falhar, ou se o endereço do NIS estiver vazio, o ELO avisa na tela e tenta de novo no próximo salvamento do projeto.
 - **Multicêntrico, papel do HUB, outro HU da rede, parceria HUB/UnB:** perguntas que abrem os blocos correspondentes.
 - **Lista de HUs da rede:** vem pré-carregada com os hospitais das páginas oficiais do HU Brasil, no formato "SIGLA – Nome", sem o próprio hospital. Hospitais que faltarem entram pelo botão de criar.
 - **Instituição proponente:** não há caixa "HUB proponente". O valor é calculado a partir da instituição proponente.
@@ -76,36 +78,16 @@ Uma metodologia por projeto, obrigatória no cadastro novo. Nos projetos antigos
 
 - **Relatórios:** lista dos relatórios devidos (parcial, anual e final), com o vencimento calculado em `elo/projetos/alertas.py`. A equipe registra a data de entrega e uma observação. Só os relatórios que vencem a partir da data de corte de **Ajustes** ("Cobrar relatórios que vencem a partir de") geram alerta e contam como pendentes. Os anteriores aparecem como "não cobrado". O alerta fica aceso até a entrega ser registrada.
 - **Demandas ao centro de pesquisa:** seleção múltipla, com botão de criar.
-- **Produtos científicos:** cada produto tem tipo, título, data, link ou DOI opcional, e a situação **esperado** ou **gerado**. Só administradores criam um produto como esperado ou mudam a situação. Em **Ajustes › Produtos esperados**, os administradores definem quais produtos se esperam para cada detalhamento. Essa tela é só uma sugestão: nada é criado automaticamente.
+- **Produtos científicos:** cada produto tem tipo, título, data, link ou DOI opcional, e a situação **esperado** ou **gerado**. Qualquer conta com "editar" em Projetos inclui produtos, como esperado ou gerado, e marca um esperado como gerado. Em **Ajustes › Produtos esperados**, quem tem "editar" em Ajustes define quais produtos se esperam para cada detalhamento. Essa tela é só uma sugestão: nada é criado automaticamente (ver [Ajustes](ajustes.md#produtos-esperados)).
 - **Financeiro realizado** (só projetos patrocinados): lançamentos com data, valor ou quantidade e observação, para recrutamento, aquisições e equipamentos, ressarcimentos, resíduos e rendimentos devolvidos, e valor captado por GRU. Os totais são calculados a partir dos lançamentos.
 
 ## Histórico
 
 - Cada projeto tem a aba "Histórico", que registra cada campo alterado, com o valor antigo e o novo, quem alterou e quando.
 - Registra também eventos: envio ao NIS, prorrogação, pendência aberta e fechada, entrega de relatório e parecer registrado.
-- Quem pode ver o projeto pode ver o histórico. Os projetos antigos começam com o histórico vazio.
+- O histórico fica na edição do projeto, que exige "editar" em Projetos. Os projetos antigos começam com o histórico vazio.
+- As entradas e saídas da equipe ficam como texto ("Fulano entrou na equipe"), e o texto continua lá mesmo se a pessoa for apagada (ver [Dados pessoais](../seguranca/dados-pessoais.md)).
 
-## Indicadores definidos na proposta
+## Indicadores
 
-Visões por ano, trimestre, bimestre e acumulado. A fórmula exata de cada indicador, conferida com `elo/dashboard/indicadores.py`, entra numa página própria na [issue #12](https://github.com/VictorPontual/ELO/issues/12).
-
-| Indicador | Origem |
-|-----------|--------|
-| Aprovação institucional | data da aprovação institucional |
-| Pesquisas em andamento | aprovadas e com fim da coleta ainda não passado, ou vazio |
-| Tipo de pesquisa, classificação institucional, metodologia, linhas | os campos de mesmo nome |
-| Desenvolvimento tecnológico, multicêntrico, HUB com outro HU | as perguntas-chave |
-| Integração HU e universidade | parceria HUB/UnB e vínculos que contam como membro do HU |
-| Tipo de fomento | cada tipo marcado conta |
-| Pesquisadores ativos | pessoas em projetos em andamento |
-| Características dos pesquisadores | formação × vínculo |
-| Produtos gerados | produtos com situação "gerado", por tipo |
-| Tempo por etapa | diferença entre datas vizinhas: entrada no SIG → liberação → aprovação institucional → parecer do CEP → assinatura do instrumento |
-| Tempo total até o parecer de ética | da entrada no SIG ao parecer do CEP |
-| Tempo líquido institucional | da liberação para análise à aprovação institucional, menos os dias de pendência com o pesquisador nesse intervalo |
-| Orçamento total estimado | soma dos valores globais estimados |
-| Recursos estimados a captar e diferença | estimado × (GRU + aquisições lançadas) |
-| Pareceres entregues e pendentes | CEP |
-| Relatórios no prazo e em atraso | entregas registradas; pendentes a partir da data de corte de Ajustes |
-
-Os alertas de CEP e de relatório continuam, e o de relatório é apagado pela entrega registrada.
+A definição de cada indicador do painel, com a fórmula e o campo de onde vem, está em [Indicadores do painel](indicadores.md). As regras dos alertas de CEP e de relatório estão em [CEP e relatórios](cep-e-relatorios.md).

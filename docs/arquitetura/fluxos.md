@@ -157,4 +157,4 @@ flowchart LR
 
 Retratos também são gravados pelos comandos `aplicar_carga` (origem "carga") e `atualizar_indicadores` (origem "manual"). A versão do formato fica em `retratos.VERSAO`: aumente quando mudar o contrato.
 
-A fórmula de cada indicador entra em Regras de negócio, na [issue #12](https://github.com/VictorPontual/ELO/issues/12). Para criar um: [guia de indicador](../desenvolvimento/guias/indicador.md).
+A definição e a fórmula de cada indicador estão em [Indicadores do painel](../regras/indicadores.md). Para criar um: [guia de indicador](../desenvolvimento/guias/indicador.md).
