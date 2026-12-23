@@ -45,14 +45,9 @@ python manage.py test tests.projetos.test_endpoints           # um arquivo
 python manage.py test tests.projetos.test_endpoints.AjaxTests # uma classe
 ```
 
-<<<<<<< HEAD:docs/testes.md
-O resultado esperado hoje é `Ran 228 tests` e `OK (expected failures=5)`. As cinco falhas
-esperadas são bugs conhecidos, descritos mais abaixo.
-=======
-**Como conferir:** a execução termina com `OK (expected failures=7)`. Em 23/12/2026 eram
-234 testes (`Ran 234 tests`). As sete falhas esperadas são bugs conhecidos, descritos mais
+**Como conferir:** a execução termina com `OK (expected failures=5)`. Em 23/12/2026 eram
+233 testes (`Ran 233 tests`). As cinco falhas esperadas são bugs conhecidos, descritos mais
 abaixo. Qualquer `FAILED` é um problema.
->>>>>>> origin/dev:docs/desenvolvimento/testes.md
 
 ## Cobertura
 
