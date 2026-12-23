@@ -97,7 +97,7 @@ assert urllib.request.urlopen(r, timeout=5).status == 200
 pacote() {
   git switch -q "$1"
   rm -rf "$RAIZ/dist"
-  TEMP="$TRABALHO" pwsh -NoProfile -File scripts/gerar_pacote.ps1 -Branch "$1" -PermitirNaoPublicado >&2
+  TMPDIR="$TRABALHO" pwsh -NoProfile -File scripts/gerar_pacote.ps1 -Branch "$1" -PermitirNaoPublicado >&2
   ls "$RAIZ"/dist/elo-*.zip
 }
 
