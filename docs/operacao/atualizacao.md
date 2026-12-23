@@ -15,7 +15,7 @@ As branches são `dev` (desenvolvimento) e `main` (o que roda no hospital). A de
 
 ## 1. Gerar o pacote
 
-No Windows, na raiz do repositório:
+Na raiz do repositório, no Windows ou no Linux:
 
 1. Leve o que vai para produção para a `main`:
 
@@ -28,11 +28,27 @@ No Windows, na raiz do repositório:
 
 2. Gere o pacote:
 
-    ```powershell
-    powershell -ExecutionPolicy Bypass -File scripts\gerar_pacote.ps1
-    ```
+    === "Windows (PowerShell)"
 
-**Como conferir:** o script termina com `OK: ...\dist\elo-AAAAMMDD-<hash>.zip` e mostra a versão.
+        ```powershell
+        powershell -ExecutionPolicy Bypass -File scripts\gerar_pacote.ps1
+        ```
+
+    === "Linux"
+
+        O script é de PowerShell e roda no `pwsh`, o PowerShell para Linux. Se ele ainda não estiver instalado, no Ubuntu:
+
+        ```bash
+        sudo snap install powershell --classic
+        ```
+
+        Depois:
+
+        ```bash
+        pwsh -NoProfile -File scripts/gerar_pacote.ps1
+        ```
+
+**Como conferir:** o script termina com `OK: .../dist/elo-AAAAMMDD-<hash>.zip` e mostra a versão.
 
 O script só aceita a `main` sem alterações pendentes e igual à do GitHub, para que o pacote corresponda ao que está publicado. Ele usa `git archive`, então só leva arquivos versionados: o `.env`, os certificados e os dados locais nunca entram. Os itens marcados com `export-ignore` no `.gitattributes` também ficam de fora (importação da planilha, arquivos da demo, ferramentas de desenvolvimento e o site de documentação). Antes de terminar, o script confere que o zip não tem arquivos proibidos e tem os obrigatórios.
 
