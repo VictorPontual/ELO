@@ -45,8 +45,8 @@ python manage.py test tests.projetos.test_endpoints           # um arquivo
 python manage.py test tests.projetos.test_endpoints.AjaxTests # uma classe
 ```
 
-**Como conferir:** a execução termina com `OK (expected failures=7)`. Em 23/12/2026 eram
-234 testes (`Ran 234 tests`). As sete falhas esperadas são bugs conhecidos, descritos mais
+**Como conferir:** a execução termina com `OK (expected failures=6)`. Em 23/12/2026 eram
+234 testes (`Ran 234 tests`). As seis falhas esperadas são bugs conhecidos, descritos mais
 abaixo. Qualquer `FAILED` é um problema.
 
 ## Cobertura
@@ -232,18 +232,15 @@ execução acusa `unexpected success` (e sai como `FAILED`): aí é só tirar o 
    `enviar_cobranca_alerta` redireciona para o campo `next` sem conferir o domínio. As
    entregas de relatório já conferem com `_voltar()` em `projetos/views.py`. Correção: usar a
    mesma checagem.
-4. **`?detalhamento=abc` em Produtos esperados dá erro 500**
-   (`AjustesTests.test_produtos_esperados_com_detalhamento_nao_numerico`). Um valor não
-   numérico gera `ValueError` em vez de 404. É menor, só acontece com a URL digitada à mão.
-5. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
+4. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
    (`EnvioWhatsappTests.test_tempo_esgotado_na_leitura_vira_falha`). `enviar_whatsapp` só
    trata `URLError`. Se a API conecta mas demora a responder, a leitura levanta
    `TimeoutError`, que escapa e para o comando no meio, sem avisar os projetos seguintes.
    Correção: tratar também `OSError` (que inclui os dois).
 
 O bug 2 também aparece em `MiddlewaresTests.test_sessao_trocada_desloga_com_mensagem`: o
-`SessaoUnicaMiddleware` tem o mesmo problema da ordem do `MessageMiddleware`. São sete
-testes com falha esperada para cinco bugs.
+`SessaoUnicaMiddleware` tem o mesmo problema da ordem do `MessageMiddleware`. São seis
+testes com falha esperada para quatro bugs.
 
 Há ainda um comportamento a decidir, registrado como está hoje em
 `StaffSoVerTests.test_registro_de_acoes_liberado_para_ver_ainda_exige_superusuario`: a tela
