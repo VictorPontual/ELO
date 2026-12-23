@@ -17,6 +17,8 @@
 #     de dentro do contêiner, com os cabeçalhos que o Traefik mandaria;
 #   - a instalação fica numa pasta temporária, não em /opt/elo, e sem sudo.
 set -euo pipefail
+# Atenção: com pipefail, não use "| grep -q": ele fecha a entrada na primeira
+# linha encontrada e o comando da esquerda falha com SIGPIPE.
 
 RAIZ="$(git rev-parse --show-toplevel)"
 cd "$RAIZ"
@@ -169,19 +171,19 @@ for nome, valor in valores.items():
 open(caminho, 'w', encoding='utf-8').write(texto)
 EOF
 chmod 600 "$INSTALACAO/.env"
-docker network ls --filter name=traefik_proxy | grep -q traefik_proxy || falhar "rede traefik_proxy"
+docker network ls --filter name=traefik_proxy | grep traefik_proxy >/dev/null || falhar "rede traefik_proxy"
 dc up -d --build
 esperar_site
 dc exec -T -e DJANGO_SUPERUSER_PASSWORD=senha-de-teste-ci web \
   python manage.py createsuperuser --noinput --username admin --email admin@hospital.example
-django showmigrations | grep -q '\[ \]' && falhar "migration pendente na instalação"
+django showmigrations | grep '\[ \]' >/dev/null && falhar "migration pendente na instalação"
 nota "instalada: $(cat "$INSTALACAO/VERSAO")"
 
 passo "Tarefas agendadas (tarefas-agendadas.md)"
 django enviar_avisos
 django atualizar_indicadores
 django clearsessions
-dc logs --since 10m web | grep -q "GET /contas/" || falhar "log de acesso do gunicorn"
+dc logs --since 10m web | grep "GET /contas/" >/dev/null || falhar "log de acesso do gunicorn"
 
 passo "Erros chegam ao log (logs-e-incidentes.md)"
 dc exec -T web python -c "
@@ -192,7 +194,7 @@ try:
 except urllib.error.HTTPError as e:
     assert e.code == 400, e.code
 "
-dc logs --since 10m web | grep -q "Invalid HTTP_HOST header: 'invalido.example'" \
+dc logs --since 10m web | grep "Invalid HTTP_HOST header: 'invalido.example'" >/dev/null \
   || falhar "o erro não apareceu em docker compose logs web"
 nota "erro do Django visível em docker compose logs web"
 
@@ -221,13 +223,13 @@ dc up -d
 esperar_site
 [ "$(chave_no_conteiner)" = "$NOVA_CHAVE" ] || falhar "up -d não aplicou a chave nova"
 nota "restart não relê o .env; up -d relê"
-django sendtestemail admin@hospital.example | grep -q "Subject: Test email from" \
+django sendtestemail admin@hospital.example | grep "Subject: Test email from" >/dev/null \
   || falhar "sendtestemail"
 
 passo "Backup antes da atualização (backup.md)"
 django shell -c "from django.contrib.auth.models import User; User.objects.create_user('antes')"
 pg pg_dump -h banco-teste -U elo -d elo -Fc -f elo_antes_atualizacao.dump
-pg pg_restore --list elo_antes_atualizacao.dump | grep -q "TABLE DATA public auth_user" \
+pg pg_restore --list elo_antes_atualizacao.dump | grep "TABLE DATA public auth_user" >/dev/null \
   || falhar "o backup não tem a tabela de usuários"
 
 passo "Testar um backup numa máquina descartável (backup.md)"
@@ -256,7 +258,7 @@ grep -q "OK: ELO atualizado para" "$TRABALHO/saida-b.txt" || falhar "mensagem fi
 esperar_site
 grep -q "teste: versão B" "$INSTALACAO/VERSAO" || falhar "VERSAO depois da atualização"
 cmp -s "$INSTALACAO/.env" "$(ls -d "$INSTALACAO".anterior-*)/.env" || falhar ".env não preservado"
-django showmigrations contas | grep -q '\[X\] 9999_teste_operacao' || falhar "migration B não aplicada"
+django showmigrations contas | grep '\[X\] 9999_teste_operacao' >/dev/null || falhar "migration B não aplicada"
 [ -n "$(sql "select to_regclass('public.contas_testeoperacao')")" ] || falhar "tabela de B"
 django shell -c "from django.contrib.auth.models import User; User.objects.create_user('depois')"
 [ "$(usuarios)" = "admin antes depois" ] || falhar "usuários antes do rollback: $(usuarios)"
