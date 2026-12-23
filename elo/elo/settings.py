@@ -181,6 +181,27 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+# --- Logs ---
+# Tudo vai para a saída do contêiner (docker compose logs web). Sem isto, com
+# DEBUG=False o Django só manda o erro 500 por e-mail aos ADMINS (que não
+# existem), e o traceback se perde. O logger 'django' é redefinido para
+# escrever no console também fora do DEBUG, sem repetir linhas. Os 404 ficam
+# de fora (django.request em ERROR); os avisos de segurança, como falha de CSRF
+# (403) e Host inválido (400), entram pelo django.security.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler'},
+    },
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+    'loggers': {
+        'django': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'django.request': {'level': 'ERROR'},
+    },
+}
+
+
 # --- Autenticação LDAP (opcional) ---
 # Integração com o diretório institucional (Active Directory ou OpenLDAP).
 # Só é ativada quando AUTH_LDAP_SERVER_URI está preenchida no .env; caso
@@ -290,18 +311,10 @@ if AUTH_LDAP_SERVER_URI:
     # Sem isto o django_auth_ldap engole o motivo real da falha e o usuário só
     # vê "credenciais inválidas". Com LDAP_DEBUG=True o log mostra bind, busca
     # e avaliação de grupos em docker compose logs web.
-    LOGGING = {
-        'version': 1,
-        'disable_existing_loggers': False,
-        'handlers': {
-            'console': {'class': 'logging.StreamHandler'},
-        },
-        'loggers': {
-            'django_auth_ldap': {
-                'handlers': ['console'],
-                'level': 'DEBUG' if os.environ.get('LDAP_DEBUG', 'False') == 'True' else 'INFO',
-            },
-        },
+    LOGGING['loggers']['django_auth_ldap'] = {
+        'handlers': ['console'],
+        'propagate': False,
+        'level': 'DEBUG' if os.environ.get('LDAP_DEBUG', 'False') == 'True' else 'INFO',
     }
 
 

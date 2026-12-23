@@ -14,7 +14,7 @@
 #
 # Nada do servidor é sobrescrito: o pacote não contém .env nem certificados.
 # Se a instalação usa vários arquivos de compose (-f ...), exporte
-# COMPOSE_FILE antes, ex.: COMPOSE_FILE=docker-compose.yml:docker-compose.macvlan.yml
+# COMPOSE_FILE antes, ex.: COMPOSE_FILE=docker-compose.yml:docker-compose.extra.yml
 set -euo pipefail
 
 # Itens que são do servidor e passam da instalação atual para a nova.

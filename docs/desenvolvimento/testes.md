@@ -1,47 +1,91 @@
 # Testes automatizados
 
-Os testes do ELO ficam todos em `elo/tests/`, separados por app. Rodam no contêiner `web`
-com um banco SQLite descartável, então não mexem no Postgres do projeto.
+Os testes do ELO ficam todos em `elo/tests/`, separados por app. Rodam com
+`elo.settings_localtest`, que troca o banco por um SQLite descartável e desliga o que exige
+HTTPS. Por isso não mexem no PostgreSQL de desenvolvimento nem precisam dele.
 
 ## Como rodar
 
-Na raiz do repositório:
+Primeiro prepare o [ambiente local](../primeiros-passos/ambiente-local.md), com ou sem Docker.
+Depois, na raiz do repositório:
 
-```bash
-docker compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$PWD/elo":/app/elo -e DJANGO_SETTINGS_MODULE=elo.settings_localtest \
-  web python manage.py test tests
-```
+=== "Com Docker"
 
-- `-v "$PWD/elo":/app/elo` usa o código da máquina, sem precisar refazer a imagem.
-- `elo.settings_localtest` troca o banco por SQLite e desliga o que exige HTTPS.
-- `--no-deps` dispensa o contêiner `db`.
+    ```bash
+    docker compose -f docker-compose.dev.yml run --rm --no-deps \
+      -e DJANGO_SETTINGS_MODULE=elo.settings_localtest \
+      web python manage.py test tests
+    ```
+
+    `--no-deps` dispensa o contêiner `db`. O código é o da sua máquina, montado no
+    contêiner, então não é preciso refazer a imagem. No Linux, acrescente
+    `--user "$(id -u):$(id -g)"` depois de `--no-deps` para os arquivos gerados não ficarem
+    com dono `root`.
+
+=== "Sem Docker (PowerShell)"
+
+    ```powershell
+    cd elo
+    $env:DJANGO_SETTINGS_MODULE = "elo.settings_localtest"
+    python manage.py test tests
+    ```
+
+=== "Sem Docker (Linux e macOS)"
+
+    ```bash
+    cd elo
+    DJANGO_SETTINGS_MODULE=elo.settings_localtest python manage.py test tests
+    ```
 
 Para rodar só uma parte, troque `tests` pelo caminho do módulo:
 
 ```bash
-... web python manage.py test tests.projetos                       # uma app
-... web python manage.py test tests.projetos.test_endpoints        # um arquivo
-... web python manage.py test tests.projetos.test_endpoints.AjaxTests   # uma classe
+python manage.py test tests.projetos                          # uma app
+python manage.py test tests.projetos.test_endpoints           # um arquivo
+python manage.py test tests.projetos.test_endpoints.AjaxTests # uma classe
 ```
 
+<<<<<<< HEAD:docs/testes.md
 O resultado esperado hoje é `Ran 228 tests` e `OK (expected failures=5)`. As cinco falhas
 esperadas são bugs conhecidos, descritos mais abaixo.
+=======
+**Como conferir:** a execução termina com `OK (expected failures=7)`. Em 23/12/2026 eram
+234 testes (`Ran 234 tests`). As sete falhas esperadas são bugs conhecidos, descritos mais
+abaixo. Qualquer `FAILED` é um problema.
+>>>>>>> origin/dev:docs/desenvolvimento/testes.md
 
 ## Cobertura
 
 O `coverage` mede quais linhas do código os testes executam. Ele fica em
-`requirements-dev.txt`, fora da imagem de produção, e é instalado no próprio contêiner a
-cada execução:
+`requirements-dev.txt`, fora da imagem de produção.
 
-```bash
-docker compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$PWD/elo":/app/elo -v "$PWD/requirements-dev.txt":/app/requirements-dev.txt \
-  -e DJANGO_SETTINGS_MODULE=elo.settings_localtest -e HOME=/tmp \
-  web sh -c 'pip install -q --user -r /app/requirements-dev.txt \
-    && python -m coverage run manage.py test tests \
-    && python -m coverage report'
-```
+=== "Com Docker"
+
+    ```bash
+    docker compose -f docker-compose.dev.yml run --rm --no-deps \
+      -e DJANGO_SETTINGS_MODULE=elo.settings_localtest -e HOME=/tmp \
+      web sh -c 'pip install -q --user -r /app/requirements-dev.txt \
+        && python -m coverage run manage.py test tests \
+        && python -m coverage report'
+    ```
+
+    O `coverage` é instalado no contêiner a cada execução e some quando ele termina.
+
+=== "Sem Docker"
+
+    Com o ambiente virtual ativo, na raiz do repositório:
+
+    ```bash
+    pip install -r requirements-dev.txt
+    cd elo
+    ```
+
+    Depois defina `DJANGO_SETTINGS_MODULE` como em [Como rodar](#como-rodar) e rode:
+
+    ```bash
+    python -m coverage run manage.py test tests
+    python -m coverage report
+    ```
 
 Para ver linha a linha no navegador, troque `coverage report` por `coverage html` e abra
 `elo/htmlcov/index.html`. A configuração fica em `elo/.coveragerc`: as migrations, os
@@ -64,6 +108,7 @@ Evolução em 15/12/2026:
 elo/tests/
   apoio.py                  usuários por perfil, cenário de dados e catálogo de rotas
   test_controle_acesso.py   login e permissão em todas as rotas
+  test_env_example.py       o .env.example lista as variáveis que o código lê
   contas/
     test_unitarios.py       formulário do pesquisador, regras de acesso por página, middlewares
     test_endpoints.py       login, logout, sessão única, pesquisadores, registro de ações, acessos
@@ -109,6 +154,20 @@ Dois testes falham até que ela seja registrada:
 
 Com isso, a rota nova já passa pelos testes de visitante sem login, conta sem `is_staff`,
 conta sem acesso, conta só de leitura e superusuário.
+
+## Como escrever um teste
+
+1. **Escolha o arquivo.** Regra de negócio (cálculo, formulário, notificação) vai em `tests/<app>/test_unitarios.py`. Comportamento de uma rota (o que grava, para onde redireciona, que mensagem mostra) vai em `tests/<app>/test_endpoints.py`.
+2. **Escolha a classe base:**
+    - `SimpleTestCase` quando não há banco, como nos cálculos de `dashboard/indicadores.py`. É o mais rápido.
+    - `TestCase` para quase todo o resto: cada teste roda numa transação desfeita no fim.
+    - `TransactionTestCase` só para testes que aplicam migrations (ver o [guia de migration](guias/migration.md#migration-de-dados)).
+3. **Monte os dados com o `apoio.py`:** `criar_staff(nivel=acesso.NIVEL_VER)` para uma conta com acesso, `montar_cenario()` para um projeto completo, `dados_do_formulario(form)` para um POST que não muda nada. Dados novos são sempre fictícios (`exemplo.org`, `P-1`).
+4. **Descreva o comportamento no nome:** `test_get_nao_apaga`, `test_relatorio_vence_no_fim_do_ciclo`. Quem lê a falha deve entender a regra sem abrir o código.
+5. **Não acesse a rede:** e-mail vai para `mail.outbox`, e o WhatsApp é substituído com `mock.patch('projetos.notificacoes.urlopen')`.
+6. **Bug que você achou e não vai corrigir agora:** escreva o teste com o comportamento certo, marque com `@unittest.expectedFailure`, explique na docstring e inclua o bug na lista [Bugs encontrados](#bugs-encontrados).
+
+Exemplos completos estão nos guias de [rota](guias/rota.md#5-teste-o-comportamento), [indicador](guias/indicador.md#3-teste-o-calculo) e [aviso](guias/aviso.md#5-testes).
 
 ## O que os testes de endpoint verificam
 

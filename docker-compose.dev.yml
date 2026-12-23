@@ -1,0 +1,57 @@
+# Ambiente de DESENVOLVIMENTO: app com runserver e um Postgres descartável.
+# Não é usado em produção (o de produção é o docker-compose.yml).
+# Guia: https://victorpontual.github.io/ELO/primeiros-passos/ambiente-local/
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#   abra http://localhost:8000
+#
+# O repositório é montado no contêiner: alterações aparecem sem rebuild.
+# Um .env na raiz é opcional (e-mail, LDAP); banco e modo debug vêm daqui.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: elo
+      POSTGRES_USER: elo
+      POSTGRES_PASSWORD: elo_dev
+    volumes:
+      - elo_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elo -d elo"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: .
+    working_dir: /app/elo
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        python manage.py migrate --noinput
+        exec python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - .:/app
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_SECRET_KEY: dev-apenas-local-nao-use-em-producao
+      DJANGO_DEBUG: "True"
+      DJANGO_SECURE_SSL: "False"
+      DATABASE_URL: ""
+      DB_NAME: elo
+      DB_USER: elo
+      DB_PASSWORD: elo_dev
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_SSLMODE: ""
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  elo_dev_pgdata:

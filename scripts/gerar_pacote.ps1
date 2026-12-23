@@ -28,13 +28,18 @@ if (git status --porcelain --untracked-files=no) {
     Parar 'há alterações não commitadas. Faça commit ou descarte antes de gerar o pacote.'
 }
 
-git fetch --quiet origin $Branch
-if ($LASTEXITCODE -ne 0) { Parar "não foi possível buscar origin/$Branch." }
+$local = (git rev-parse --verify --quiet $Branch)
+if (-not $local) { Parar "a branch $Branch não existe neste repositório." }
+$local = $local.Trim()
 
-$local  = (git rev-parse $Branch).Trim()
-$remoto = (git rev-parse "origin/$Branch").Trim()
-if ($local -ne $remoto -and -not $PermitirNaoPublicado) {
-    Parar "$Branch local ($($local.Substring(0,7))) difere de origin/$Branch ($($remoto.Substring(0,7))). Faça push/pull antes, para que o pacote corresponda ao que está no GitHub."
+# Com -PermitirNaoPublicado a branch pode nem existir no GitHub (teste local).
+if (-not $PermitirNaoPublicado) {
+    git fetch --quiet origin $Branch
+    if ($LASTEXITCODE -ne 0) { Parar "não foi possível buscar origin/$Branch." }
+    $remoto = (git rev-parse "origin/$Branch").Trim()
+    if ($local -ne $remoto) {
+        Parar "$Branch local ($($local.Substring(0,7))) difere de origin/$Branch ($($remoto.Substring(0,7))). Faça push/pull antes, para que o pacote corresponda ao que está no GitHub."
+    }
 }
 
 $hash  = $local.Substring(0, 7)
@@ -66,15 +71,17 @@ try {
     $nomes = $zip.Entries | ForEach-Object { $_.FullName }
 } finally { $zip.Dispose() }
 
+# O .env.example (modelo sem valores reais) vai no pacote para a primeira instalação.
 $proibidos = $nomes | Where-Object {
-    $_ -match '(^|/)\.env($|\.)' -or $_ -match '\.(pem|key|sql|csv|dump|sqlite3)$' -or
+    ($_ -match '(^|/)\.env($|\.)' -and $_ -notmatch '(^|/)\.env\.example$') -or
+    $_ -match '\.(pem|key|sql|csv|dump|sqlite3)$' -or
     $_ -match '^elo/(importacao|api)/' -or $_ -match '^elo/vercel\.json$'
 }
 if ($proibidos) {
     Remove-Item $saida -Force
     Parar "o pacote teria arquivos proibidos e foi apagado:`n  $($proibidos -join "`n  ")"
 }
-foreach ($obrigatorio in 'elo/VERSAO', 'elo/deploy/atualizar.sh', 'elo/docker-compose.yml', 'elo/Dockerfile', 'ATUALIZAR.txt') {
+foreach ($obrigatorio in 'elo/VERSAO', 'elo/deploy/atualizar.sh', 'elo/docker-compose.yml', 'elo/Dockerfile', 'elo/.env.example', 'ATUALIZAR.txt') {
     if ($nomes -notcontains $obrigatorio) { Remove-Item $saida -Force; Parar "falta $obrigatorio no pacote." }
 }
 

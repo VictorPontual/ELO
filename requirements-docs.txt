@@ -1,0 +1,15 @@
+# Ferramentas do site de documentação (não entram na imagem de produção).
+# Uso: docs/desenvolvimento/documentacao.md
+# Para atualizar: instale a versão nova num venv limpo, rode
+# `zensical build --strict` e copie o resultado de `pip freeze` para cá.
+zensical==0.1.7
+zensical-ui==0.0.46
+click==8.5.1
+Jinja2==3.1.6
+Markdown==3.11.4
+MarkupSafe==3.0.4
+pathspec==1.1.1
+Pygments==2.21.0
+pymdown-extensions==14.0.1
+PyYAML==6.0.5
+tomli==2.5.0

@@ -138,7 +138,12 @@ class MiddlewaresTests(TestCase):
 
     def test_sessao_trocada_desloga_com_mensagem(self):
         """Se a sessão registrada for outra (ex.: sessões em cache em vez de banco), o
+<<<<<<< HEAD
         SessaoUnicaMiddleware desloga, manda para o login e avisa."""
+=======
+        SessaoUnicaMiddleware desloga e avisa. Hoje dá erro 500 pelo mesmo motivo da conta
+        sem is_staff: messages.error() antes do MessageMiddleware (ver docs/desenvolvimento/testes.md)."""
+>>>>>>> origin/dev
         from contas.models import SessaoAtiva
         from tests.apoio import mensagens
         self.client.force_login(self.raiz)
