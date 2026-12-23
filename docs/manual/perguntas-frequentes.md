@@ -22,6 +22,9 @@ A área não está liberada para você. O ELO leva você para a primeira área l
 **Ao cadastrar um projeto apareceu "você não possui um perfil de pesquisador". Deu errado?**
 Não: o projeto foi salvo. Edite o projeto e inclua o pesquisador principal ([#41](https://github.com/VictorPontual/ELO/issues/41)).
 
+**Cadastrei um projeto e eu apareço como pesquisador principal.**
+A sua conta tem um cadastro de pesquisador, e o ELO inclui quem cadastra como pesquisador principal. Edite o projeto, tire você da equipe e inclua a pessoa certa ([#41](https://github.com/VictorPontual/ELO/issues/41)).
+
 **Como marco um projeto como cancelado ou arquivado?**
 Ainda não há como ([#15](https://github.com/VictorPontual/ELO/issues/15)).
 
@@ -46,11 +49,11 @@ O campo **Tipo de pesquisa** está vazio. Sem ele, o ELO não sabe se o projeto 
 O relatório venceu antes da data em que o ELO começou a cobrar (Ajustes). Se a entrega aconteceu, registre-a; se não, a linha só informa.
 
 **A cobrança deu erro.**
-Veja o motivo na mensagem. O mais comum é o pesquisador principal estar sem e-mail. Corrija o cadastro dele e envie de novo.
+Veja o motivo na mensagem. O mais comum é o líder do projeto estar sem e-mail. Corrija o cadastro dele e envie de novo.
 
 **O pesquisador diz que não recebe os avisos.**
 Na aba **Avisos** do projeto, confira:
-- se há pesquisador principal;
+- quem aparece em "Líder deste projeto": é o pesquisador principal ou, sem ele, o primeiro membro incluído na equipe;
 - qual a preferência de contato dele;
 - o resultado dos últimos envios em **Avisos Enviados**.
 

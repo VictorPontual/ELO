@@ -2,7 +2,9 @@
 
 Abre um ELO já rodando, com os dados fictícios da demo, entra com o
 superusuário e salva uma imagem de cada tela usada no manual. Nunca use com o
-ELO de produção: as imagens vão para o site público.
+ELO de produção: as imagens vão para o site público. Por isso o script só aceita
+endereços locais (localhost, 127.0.0.1) sem --permitir-host, e para antes de
+salvar as telas com dados se a lista não tiver o projeto da demo (PROJETO).
 
 Roteiro completo em docs/desenvolvimento/documentacao.md ("Capturas do manual").
 
@@ -19,7 +21,9 @@ import argparse
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
+HOSTS_LOCAIS = {'localhost', '127.0.0.1', '::1'}
 RAIZ = Path(__file__).resolve().parents[1]
 SAIDA = RAIZ / 'docs' / 'manual' / 'img'
 PROJETO = 'DEMO-2024-056'  # projeto da demo com relatórios, equipe e histórico
@@ -46,6 +50,8 @@ def argumentos():
     p.add_argument('--url', default='http://127.0.0.1:8000', help='endereço do ELO com os dados da demo')
     p.add_argument('--usuario', default='demo', help='login do superusuário da demo')
     p.add_argument('--navegador', default='msedge', help='canal do Playwright (msedge, chrome, chromium)')
+    p.add_argument('--permitir-host', action='store_true',
+                   help='aceita um endereço que não é local (por exemplo, um contêiner). Só com a demo')
     return p.parse_args()
 
 
@@ -54,6 +60,10 @@ def main():
     senha = os.environ.get('ELO_CAPTURA_SENHA')
     if not senha:
         sys.exit('Defina ELO_CAPTURA_SENHA com a senha do superusuário da demo.')
+    host = urlsplit(args.url).hostname or ''
+    if host not in HOSTS_LOCAIS and not args.permitir_host:
+        sys.exit(f'{host or args.url} não é um endereço local. As capturas vão para o site público: '
+                 'use só um ELO com os dados da demo e, se for o caso, passe --permitir-host.')
     from playwright.sync_api import sync_playwright
 
     base = args.url.rstrip('/')
@@ -83,6 +93,10 @@ def main():
         pg.wait_for_load_state('networkidle')
 
         abrir(pg, '/projetos/')
+        if not pg.locator(f'text={PROJETO}').count():
+            navegador.close()
+            sys.exit(f'A lista de projetos não tem {PROJETO}: este ELO não parece ter só os dados da demo. '
+                     'Nenhuma tela com dados foi salva.')
         foto(pg, 'lista-projetos')
 
         # Um filtro aplicado e o painel aberto com outro campo escolhido.

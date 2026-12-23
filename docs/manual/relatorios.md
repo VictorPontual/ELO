@@ -44,9 +44,9 @@ A data de entrega não pode estar no futuro. Para corrigir a data ou a observaç
 ## Desfazer uma entrega
 
 1. Na aba **Acompanhamento**, bloco **Relatórios**, clique no ✕ ao lado da data de entrega.
-2. Confirme a pergunta "Remover o registro desta entrega? O relatório volta a ficar pendente."
+2. Confirme a pergunta "Remover o registro desta entrega? O relatório volta a ficar pendente.". Apesar da pergunta, um relatório que venceu antes da data de corte volta a **Não cobrado**, e um que ainda não venceu volta a **A vencer**.
 
-**Como conferir:** a linha volta a **Pendente** (ou **A vencer**, se o vencimento ainda não chegou), e a remoção fica no **Histórico**.
+**Como conferir:** a linha volta a **Pendente** (ou **Não cobrado** ou **A vencer**, como no passo 2), e a remoção fica no **Histórico**.
 
 ## O que significa cada situação
 

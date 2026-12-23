@@ -9,7 +9,7 @@ Comandos que o ELO espera que rodem sozinhos, todo dia ou toda semana. O contêi
 
 | Comando | O que faz | Frequência sugerida | Se não rodar |
 |---------|-----------|---------------------|--------------|
-| `enviar_avisos` | manda o aviso periódico ao pesquisador principal de cada projeto, por e-mail ou WhatsApp, conforme a preferência dele | todo dia útil, de manhã | os pesquisadores não recebem o aviso periódico |
+| `enviar_avisos` | manda o aviso periódico ao líder de cada projeto (o pesquisador principal ou, sem ele, o primeiro membro da equipe), por e-mail ou WhatsApp, conforme a preferência dele | todo dia útil, de manhã | os pesquisadores não recebem o aviso periódico |
 | `atualizar_indicadores` | grava um retrato dos dados do painel, se algo mudou desde o último | todo dia, de madrugada | o histórico do painel só ganha retrato quando alguém abre o painel |
 | `clearsessions` | apaga do banco as sessões de login vencidas | toda semana | a tabela `django_session` cresce sem parar |
 

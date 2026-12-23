@@ -8,7 +8,7 @@ Só o superusuário.
 
 1. Peça à pessoa que entre no ELO uma vez com o login da rede. Ela vai ver "Sua conta não tem acesso a nenhuma página" e sair: é o esperado, a conta passa a existir.
 2. No menu, **Acessos**.
-3. Na linha da pessoa, escolha o nível de cada área: **Sem acesso**, **Ver** ou **Ver e editar**.
+3. Na linha da pessoa, escolha o nível de cada área: **Sem acesso**, **Ver** ou **Ver e editar**. Na coluna **Registro de Ações**, deixe **Sem acesso**: com outro nível, o link aparece no menu, mas a tela só abre para o superusuário.
 4. Clique em **Salvar acessos**.
 
 ![Tela Gerenciar Acessos](img/acessos.png)
@@ -17,7 +17,7 @@ Só o superusuário.
 
 **Para desfazer:** volte o nível anterior e salve. A mudança vale na próxima página que a pessoa abrir.
 
-Se a pessoa não aparece na lista depois de entrar, ou se aparece "Acesso permitido apenas para contas administrativas", ela não está no grupo do ELO na rede: peça à infra do hospital.
+Se a pessoa não aparece na lista depois de entrar, ou se aparece "Acesso permitido apenas para contas administrativas" ou "Usuário ou senha incorretos" com a senha certa, ela não está no grupo do ELO na rede: peça à infra do hospital.
 
 Para cortar o acesso de alguém que saiu da equipe, marque **Sem acesso** em todas as áreas e peça à infra que tire a pessoa do grupo do ELO na rede. O roteiro completo está em [Autenticação → Tirar o acesso de alguém](../seguranca/autenticacao.md#tirar-o-acesso-de-alguem), e o que cada nível permite em [Permissões](../seguranca/permissoes.md).
 

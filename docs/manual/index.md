@@ -36,7 +36,7 @@ Se não entrar:
 
 | Mensagem | O que fazer |
 |----------|-------------|
-| "Usuário ou senha incorretos. A senha diferencia maiúsculas de minúsculas." | confira o login e a senha da rede. Se a senha da rede venceu, troque-a no computador antes |
+| "Usuário ou senha incorretos. A senha diferencia maiúsculas de minúsculas." | confira o login e a senha da rede. Se a senha da rede venceu, troque-a no computador antes. Se a senha está certa e a mensagem continua, a sua conta pode não estar no grupo do ELO na rede: peça à infra do hospital |
 | "Acesso permitido apenas para contas administrativas." | a sua conta não está no grupo do ELO na rede: peça à infra do hospital |
 | "Sua conta não tem acesso a nenhuma página. Contate o administrador." | a conta existe, mas ainda não tem nenhuma área liberada: peça a quem administra o ELO (ver [Acessos](administracao.md#liberar-o-acesso-de-alguem)) |
 

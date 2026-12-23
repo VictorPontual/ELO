@@ -1,13 +1,15 @@
 # Alertas, cobranças e avisos
 
-O ELO mostra alertas para o que está atrasado, e a UGPesq decide quando cobrar o pesquisador. Além disso, o servidor manda sozinho um aviso periódico a cada pesquisador principal. Esta página explica como agir em cada caso.
+O ELO mostra alertas para o que está atrasado, e a UGPesq decide quando cobrar o pesquisador. Além disso, o servidor manda sozinho um aviso periódico a cada projeto. Esta página explica como agir em cada caso.
+
+Cobranças e avisos vão para o **líder do projeto**: o pesquisador principal ou, se o projeto não tiver um, o primeiro membro incluído na equipe. Sem ninguém na equipe, não sai nada. A aba **Avisos** da edição do projeto mostra quem é o líder, em "Líder deste projeto".
 
 | O quê | Quem dispara | Vai para | Canal |
 |-------|--------------|----------|-------|
 | Alerta de parecer do CEP | o ELO, sozinho, na lista de projetos | ninguém: é só um sinal na tela | — |
 | Alerta de relatório | o ELO, sozinho, na lista de projetos | ninguém: é só um sinal na tela | — |
-| Cobrança | a UGPesq, por um botão | o pesquisador principal | e-mail |
-| Aviso periódico | o servidor, sozinho, nos dias úteis | o pesquisador principal | e-mail, WhatsApp ou os dois, conforme a preferência dele |
+| Cobrança | a UGPesq, por um botão | o líder do projeto | e-mail |
+| Aviso periódico | o servidor, sozinho, quando a infra agenda o envio | o líder do projeto | e-mail, WhatsApp ou os dois, conforme a preferência dele |
 | Aviso ao NIS | o ELO, ao salvar um projeto marcado para avaliação do Núcleo de Inovação | o e-mail do NIS definido em Ajustes | e-mail |
 
 ## Os alertas
@@ -32,7 +34,7 @@ O alerta some sozinho quando o motivo deixa de existir. Enviar uma cobrança **n
 
 ## Cobrar o pesquisador
 
-A cobrança é um e-mail ao pesquisador principal do projeto. O texto padrão fica em [Ajustes](administracao.md#ajustes).
+A cobrança é um e-mail ao líder do projeto. O texto padrão fica em [Ajustes](administracao.md#ajustes).
 
 ### Com o texto padrão
 
@@ -44,6 +46,7 @@ A cobrança é um e-mail ao pesquisador principal do projeto. O texto padrão fi
 1. Na tabela de projetos, clique no ícone ⚠️ ou 📄 da coluna **Alerta**.
 2. A janela **Enviar cobrança** mostra o destinatário, o assunto e a mensagem. Edite o que quiser. A mudança vale só para esta cobrança.
 3. Clique em **Enviar cobrança**.
+4. Confirme a pergunta "Enviar este e-mail de cobrança ao pesquisador principal?". A pergunta fala em pesquisador principal, mas o e-mail vai para o destinatário mostrado na janela.
 
 ![Janela de cobrança com o texto editável](img/cobranca.png)
 
@@ -52,7 +55,7 @@ A cobrança é um e-mail ao pesquisador principal do projeto. O texto padrão fi
 - aparece a mensagem "Cobrança enviada por e-mail." no alto;
 - na edição do projeto, aba **Avisos**, a cobrança aparece em **Avisos Enviados**, com a data e o resultado.
 
-Se aparecer "Não foi possível enviar a cobrança", o motivo vem junto. O mais comum é o pesquisador principal estar sem e-mail: corrija o cadastro dele e envie de novo. Se o motivo for o servidor de e-mail, avise quem administra o ELO.
+Se aparecer "Não foi possível enviar a cobrança", o motivo vem junto. O mais comum é o líder do projeto estar sem e-mail: corrija o cadastro dele e envie de novo. Se o motivo for o servidor de e-mail, avise quem administra o ELO.
 
 Não há como desfazer um e-mail enviado.
 
@@ -60,9 +63,11 @@ Depois de uma cobrança, o aviso periódico daquele projeto só volta a sair qua
 
 ## O aviso periódico
 
-O servidor envia, nos dias úteis, um aviso ao pesquisador principal de cada projeto, pedindo para manter os dados atualizados. Cada projeto recebe no máximo um aviso a cada 30 dias (o intervalo é configurável), contando também as cobranças.
+O servidor envia um aviso ao líder de cada projeto, pedindo para manter os dados atualizados. Cada projeto recebe no máximo um aviso a cada 30 dias (o intervalo é configurável), contando também as cobranças.
 
-Projetos sem pesquisador principal, ou cujo pesquisador principal não tem preferência de contato marcada, não recebem.
+O envio depende de uma tarefa agendada no servidor pela infra do hospital (em geral, nos dias úteis). Se ninguém recebe aviso nenhum, pergunte à infra se a tarefa está agendada (ver [Tarefas agendadas](../operacao/tarefas-agendadas.md)).
+
+Projetos sem ninguém na equipe, ou cujo líder não tem preferência de contato marcada, não recebem.
 
 ### Mudar o texto ou o intervalo
 
@@ -81,7 +86,7 @@ O texto e o intervalo valem para todos os projetos, mas ficam na aba **Avisos** 
 
 ### Ver o que foi enviado
 
-Na aba **Avisos** de cada projeto, **Avisos Enviados** lista os avisos e as cobranças daquele projeto, com a data, o canal, o destino e se deu certo. A mesma aba mostra quem é o pesquisador principal e a preferência de contato dele.
+Na aba **Avisos** de cada projeto, **Avisos Enviados** lista os avisos e as cobranças daquele projeto, com a data, o canal, o destino e se deu certo. A mesma aba mostra quem é o líder do projeto e a preferência de contato dele.
 
 ## O aviso ao Núcleo de Inovação
 

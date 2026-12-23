@@ -7,7 +7,7 @@ Código: as contas estão em `elo/dashboard/indicadores.py`, os campos vêm de `
 ## Regras que valem para todo o painel
 
 - **Só dados do cadastro.** Nenhum número é digitado à parte ou vem de exemplo. Um bloco cujo campo ainda não foi preenchido em nenhum projeto (níveis acadêmicos, hospitais parceiros, papel do HUB) não aparece.
-- **Retratos.** O painel lê um retrato, uma cópia dos dados num momento. Ao abrir o painel, o ELO grava um retrato novo se algo mudou desde o último. No seletor **Dados de**, dá para abrir um retrato antigo: as contas são refeitas com os dados e a data daquele dia. O comando `atualizar_indicadores` também grava retratos (ver [Tarefas agendadas](../operacao/tarefas-agendadas.md)). Código: `elo/dashboard/retratos.py`.
+- **Retratos.** O painel lê um retrato, uma cópia dos dados num momento. Ao abrir o painel, o ELO grava um retrato novo se algo mudou desde o último. No seletor **Dados de**, dá para abrir um retrato antigo: as contas são refeitas com os dados e a data daquele dia. Os parâmetros de [Ajustes](ajustes.md) (prazo do CEP, ciclo dos relatórios, data de corte) são sempre os de hoje: se eles mudaram, um retrato antigo não mostra os mesmos números de quando foi gravado. O comando `atualizar_indicadores` também grava retratos (ver [Tarefas agendadas](../operacao/tarefas-agendadas.md)). Código: `elo/dashboard/retratos.py`.
 - **"Hoje".** No retrato atual, é a data de hoje. Num retrato antigo, é a data em que ele foi gravado.
 - **Tempos em dias úteis**, de segunda a sexta. Feriados não são descontados. Conta-se do dia seguinte à primeira data até a segunda, inclusive.
 - **Mediana:** o valor do meio. **P90:** 9 em cada 10 estudos levaram até esse tempo (método do posto mais próximo).
@@ -53,7 +53,7 @@ Um gráfico com uma **dimensão** escolhida e dois **recortes**: "aprovadas em _
 
 | Dimensão | O que conta |
 |----------|-------------|
-| Situação dos estudos | **Concluídos:** fim da coleta já passou. **Em andamento:** coleta iniciada e não terminada. **Aguardando início:** aprovado, coleta não iniciada. **Em tramitação:** sem aprovação institucional |
+| Situação dos estudos | **Concluídos:** fim da coleta já passou. **Em andamento:** coleta iniciada e não terminada. **Aguardando início:** aprovado, coleta não iniciada. **Em tramitação:** sem aprovação institucional e sem coleta iniciada. Um projeto sem aprovação, mas com coleta iniciada, conta como em andamento ou concluído ([#39](https://github.com/VictorPontual/ELO/issues/39)) |
 | Classificação institucional | a classificação de cada projeto; sem ela, "Não informado". As 10 mais frequentes |
 | Tipo de pesquisa | cada tipo marcado conta |
 | Metodologia | a metodologia; sem ela, "Não informada" |
@@ -137,9 +137,9 @@ Filtro: **Classificação institucional**.
 | Número | Definição |
 |--------|-----------|
 | Orçamento total | soma dos valores informados nos fomentos dos projetos. Abaixo, quantos projetos têm algum valor |
-| Recursos externos | a mesma soma, só dos fomentos cuja fonte não é o próprio pesquisador |
+| Recursos externos | a mesma soma, só dos fomentos com fonte de edital de agência de fomento ou pública ou privada, nacional ou internacional. Ficam de fora "Próprio pesquisador", "Outra" e os fomentos sem fonte informada |
 | Mediana por estudo | mediana do total de fomento de cada projeto com valor |
-| Orçamento estimado (patrocinados) | soma do **valor global estimado** dos projetos patrocinados que o têm preenchido. Patrocinado é o projeto com algum fomento que não é do próprio pesquisador |
+| Orçamento estimado (patrocinados) | soma do **valor global estimado** dos projetos patrocinados que o têm preenchido. Patrocinado é o projeto com algum fomento que não é do próprio pesquisador, incluindo "Outra". Por isso, esta regra é diferente da de "Recursos externos" |
 | Captado | soma dos lançamentos de GRU e de aquisições, no financeiro realizado dos projetos patrocinados. Abaixo, o percentual do estimado |
 | A captar | estimado menos captado |
 

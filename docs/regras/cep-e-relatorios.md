@@ -78,12 +78,12 @@ A entrega é registrada pela UGPesq, na lista de projetos (botão **Registrar en
 - A entrega identifica o relatório pelo **tipo** e pelo **período** (por exemplo, "Parcial, 2º ciclo"), não pela data de vencimento. Por isso, corrigir depois a data de aprovação institucional não desfaz uma entrega: ela continua registrada, e se não bater mais com o calendário novo, aparece como uma linha à parte.
 - A data de entrega não pode estar no futuro.
 - Registrar de novo o mesmo relatório substitui a data e a observação anteriores.
-- Remover a entrega (botão ✕) faz o relatório voltar a pendente, se ele já venceu.
+- Remover a entrega (botão ✕) faz o relatório voltar à situação que teria sem ela: **Pendente** se venceu depois da data de corte, **Não cobrado** se venceu antes, **A vencer** se ainda não venceu.
 - Cada entrega e cada remoção ficam no [histórico do projeto](cadastro-de-projeto.md#historico).
 
 ## Cobranças
 
-Uma cobrança é um e-mail ao **pesquisador principal** do projeto, enviado pela UGPesq no botão **Enviar cobrança** do alerta.
+Uma cobrança é um e-mail ao **líder do projeto**: o pesquisador principal ou, se não houver, o primeiro membro incluído na equipe (`obter_lider`, em `elo/projetos/notificacoes.py`). Sem ninguém na equipe, não há para quem cobrar. Ela é enviada pela UGPesq no botão **Enviar cobrança** do alerta.
 
 - O assunto e a mensagem vêm de [Ajustes](ajustes.md) e podem ser editados antes do envio, só para aquela cobrança.
 - A cobrança vai sempre por e-mail, mesmo que o pesquisador tenha escolhido WhatsApp como preferência.
@@ -93,7 +93,7 @@ Uma cobrança é um e-mail ao **pesquisador principal** do projeto, enviado pela
 
 ## Aviso periódico
 
-Diferente da cobrança, o aviso periódico é enviado sozinho pelo servidor, pelo comando `enviar_avisos`, ao pesquisador principal de cada projeto, pelo canal que ele preferir (e-mail, WhatsApp ou os dois). O texto e o intervalo ficam na aba **Avisos** da edição de qualquer projeto e valem para todos. Os detalhes estão em [Fluxos → Avisos](../arquitetura/fluxos.md#avisos) e em [Tarefas agendadas](../operacao/tarefas-agendadas.md).
+Diferente da cobrança, o aviso periódico é enviado sozinho pelo servidor, pelo comando `enviar_avisos`, ao líder de cada projeto (o mesmo da cobrança), pelo canal que ele preferir (e-mail, WhatsApp ou os dois). O texto e o intervalo ficam na aba **Avisos** da edição de qualquer projeto e valem para todos. Os detalhes estão em [Fluxos → Avisos](../arquitetura/fluxos.md#avisos) e em [Tarefas agendadas](../operacao/tarefas-agendadas.md).
 
 ## Onde as regras aparecem no painel
 

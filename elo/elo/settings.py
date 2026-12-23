@@ -150,12 +150,15 @@ DATABASES = {
 # para o Connection Pooler do Supabase (porta 6543, modo transaction).
 # CONN_MAX_AGE=0 é obrigatório em serverless: cada request abre e fecha a
 # conexão. No HUB essa variável fica vazia e vale o bloco DB_* acima.
+# DATABASE_SSL_REQUIRE=False só para um banco local sem TLS (o Postgres do
+# docker-compose.dev.yml, ao gravar os dados da demo).
 DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 if DATABASE_URL:
     import dj_database_url
 
     DATABASES['default'] = dj_database_url.parse(
-        DATABASE_URL, conn_max_age=0, ssl_require=True,
+        DATABASE_URL, conn_max_age=0,
+        ssl_require=os.environ.get('DATABASE_SSL_REQUIRE', 'True') == 'True',
     )
     # O pooler em modo transaction não mantém cursores entre transações.
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
