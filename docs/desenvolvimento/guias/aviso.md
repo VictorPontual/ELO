@@ -12,7 +12,7 @@ Como os avisos existentes funcionam: [Fluxos › Avisos](../../arquitetura/fluxo
 Quem tem "ver e editar" na área Avisos cadastra, em **Avisos**, um tipo com nome, assunto e mensagem. A mensagem aceita `{nome}`, `{titulo}` e `{sig_id}`.
 
 !!! warning "Hoje nenhum envio usa esses textos"
-    O cadastro existe, mas nem o comando `enviar_avisos` nem as cobranças leem o `TipoAviso`. Para que um tipo cadastrado seja enviado, é preciso escrever o envio, como na seção abaixo, lendo o texto de `TipoAviso` em vez de `ConfiguracaoAlertas`. Antes, confirme com a **UGPesq** como o envio deve ser escolhido (por projeto, por data, manual).
+    O cadastro existe, mas nem o comando `enviar_avisos` nem as cobranças leem o `TipoAviso`. Para que um tipo cadastrado seja enviado, é preciso escrever o envio, como na seção abaixo, lendo o texto de `TipoAviso` em vez de `ConfiguracaoAlertas`. Antes, confirme com a **UGPesq** como o envio deve ser escolhido (por projeto, por data, manual): a decisão está na [issue #40](https://github.com/VictorPontual/ELO/issues/40).
 
 ## Envio automático novo
 

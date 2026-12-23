@@ -28,6 +28,7 @@ Tabela gerada do [`.env.example`](https://github.com/VictorPontual/ELO/blob/dev/
 | `DB_SSLMODE` | não | vazio | TLS da conexão: vazio (sem TLS), require ou verify-full. |
 | `DB_SSLROOTCERT` | não | vazio | Certificado da CA do banco, usado com verify-full. Caminho dentro do contêiner. |
 | `DATABASE_URL` | não | vazio | Alternativa usada só na demo: URL completa do banco. Se preenchida, substitui os DB_*. |
+| `DATABASE_SSL_REQUIRE` | não | `True` | Com DATABASE_URL: exige TLS na conexão. False só para um banco local sem TLS. |
 
 ## Login pelo Active Directory (LDAP)
 

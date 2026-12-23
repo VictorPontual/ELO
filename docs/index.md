@@ -22,9 +22,13 @@ flowchart LR
 
 ### Usuário da UGPesq
 
-Como cadastrar e acompanhar projetos, o que significa cada indicador do painel e quais regras o sistema aplica (prazos do CEP, relatórios, classificação). Seções **Manual do usuário** e **Regras de negócio**, em preparação na [issue #12](https://github.com/VictorPontual/ELO/issues/12). Já disponível:
+Como cadastrar e acompanhar projetos, o que significa cada indicador do painel e quais regras o sistema aplica. Comece pelo [Manual do usuário](manual/index.md), organizado por tarefa:
 
-- [Regras do cadastro de projeto](regras/cadastro-de-projeto.md)
+- [Projetos](manual/projetos.md), [Pesquisadores](manual/pesquisadores.md) e [Relatórios](manual/relatorios.md)
+- [Alertas, cobranças e avisos](manual/alertas-e-avisos.md), [Painel](manual/painel.md) e [Administração](manual/administracao.md)
+- [Perguntas frequentes](manual/perguntas-frequentes.md)
+
+As regras por trás das telas estão em [Regras de negócio](regras/index.md): [cadastro de projeto](regras/cadastro-de-projeto.md), [CEP e relatórios](regras/cep-e-relatorios.md), [indicadores do painel](regras/indicadores.md) e [ajustes](regras/ajustes.md).
 
 ### Quem vai alterar o código
 

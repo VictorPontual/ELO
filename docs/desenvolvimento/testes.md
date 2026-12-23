@@ -187,7 +187,7 @@ verdade.
 
 - **Notificações** (`projetos/notificacoes.py`): troca das variáveis `{nome}`, `{titulo}`,
   `{sig_id}` (variável desconhecida e chave malformada não quebram o texto), escolha do
-  líder (pela função, senão o primeiro participante, com e sem prefetch), envio por e-mail
+  líder (só a função "Pesquisador principal", com e sem prefetch; outro membro não substitui), envio por e-mail
   e por WhatsApp com sucesso, sem contato e com falha, um registro `AvisoEnviado` por canal,
   cobrança com texto padrão ou editado, aviso ao NIS (texto, envio único, reenvio, falha
   do servidor de e-mail sem marcar como enviado).

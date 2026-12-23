@@ -93,8 +93,8 @@ O ELO manda três tipos de mensagem. Todas passam por `projetos/notificacoes.py`
 
 | Mensagem | Quando | Para quem | Canal | Texto |
 |---|---|---|---|---|
-| Aviso periódico | comando `enviar_avisos`, agendado no servidor | líder do projeto | e-mail e/ou WhatsApp, pela preferência do pesquisador | `ConfiguracaoAviso` (aba Avisos da edição de qualquer projeto; vale para todos) |
-| Cobrança de CEP ou relatório | a equipe clica no alerta da lista de projetos | líder do projeto | e-mail | `ConfiguracaoAlertas` (Ajustes), editável antes do envio |
+| Aviso periódico | comando `enviar_avisos`, agendado no servidor | pesquisador principal | e-mail e/ou WhatsApp, pela preferência do pesquisador | `ConfiguracaoAviso` (aba Avisos da edição de qualquer projeto; vale para todos) |
+| Cobrança de CEP ou relatório | a equipe clica no alerta da lista de projetos | pesquisador principal | e-mail | `ConfiguracaoAlertas` (Ajustes), editável antes do envio |
 | Aviso ao NIS | ao salvar o projeto marcado para o NIS, uma vez só, e pelo botão "Reenviar ao NIS" | e-mail do NIS definido em Ajustes | e-mail | montado em `_texto_aviso_nis` |
 
 ```mermaid
@@ -157,4 +157,4 @@ flowchart LR
 
 Retratos também são gravados pelos comandos `aplicar_carga` (origem "carga") e `atualizar_indicadores` (origem "manual"). A versão do formato fica em `retratos.VERSAO`: aumente quando mudar o contrato.
 
-A fórmula de cada indicador entra em Regras de negócio, na [issue #12](https://github.com/VictorPontual/ELO/issues/12). Para criar um: [guia de indicador](../desenvolvimento/guias/indicador.md).
+A definição e a fórmula de cada indicador estão em [Indicadores do painel](../regras/indicadores.md). Para criar um: [guia de indicador](../desenvolvimento/guias/indicador.md).
