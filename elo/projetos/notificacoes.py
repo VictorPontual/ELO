@@ -30,27 +30,22 @@ FUNCAO_LIDER = 'Pesquisador principal'
 
 
 def obter_lider(projeto):
-    """Retorna o Pesquisador líder do projeto, ou o primeiro participante como fallback."""
+    """Retorna o Pesquisador principal do projeto, ou None se não houver.
+
+    Sem pesquisador principal, nenhum aviso ou cobrança é enviado: outros
+    membros da equipe não recebem no lugar dele."""
     # Lista de projetos: as participações já vieram no prefetch, sem nova consulta.
     if 'participacao_set' in getattr(projeto, '_prefetched_objects_cache', {}):
         participacoes = sorted(projeto.participacao_set.all(), key=lambda p: p.pk)
         participacao = next((p for p in participacoes if p.funcao_id == FUNCAO_LIDER), None)
-        if participacao is None and participacoes:
-            participacao = participacoes[0]
         return participacao.pesquisador if participacao else None
     participacao = (
         Participacao.objects
         .filter(projeto=projeto, funcao__nome_funcao=FUNCAO_LIDER)
+        .order_by('pk')
         .select_related('pesquisador__user')
         .first()
     )
-    if participacao is None:
-        participacao = (
-            Participacao.objects
-            .filter(projeto=projeto)
-            .select_related('pesquisador__user')
-            .first()
-        )
     return participacao.pesquisador if participacao else None
 
 

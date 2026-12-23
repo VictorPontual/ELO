@@ -49,11 +49,11 @@ O campo **Tipo de pesquisa** está vazio. Sem ele, o ELO não sabe se o projeto 
 O relatório venceu antes da data em que o ELO começou a cobrar (Ajustes). Se a entrega aconteceu, registre-a; se não, a linha só informa.
 
 **A cobrança deu erro.**
-Veja o motivo na mensagem. O mais comum é o líder do projeto estar sem e-mail. Corrija o cadastro dele e envie de novo.
+Veja o motivo na mensagem. O mais comum é o pesquisador principal estar sem e-mail, ou o projeto não ter pesquisador principal. Corrija o cadastro dele e envie de novo.
 
 **O pesquisador diz que não recebe os avisos.**
 Na aba **Avisos** do projeto, confira:
-- quem aparece em "Líder deste projeto": é o pesquisador principal ou, sem ele, o primeiro membro incluído na equipe;
+- quem aparece em "Pesquisador principal". Se a aba diz que o projeto não tem pesquisador principal, inclua um na equipe;
 - qual a preferência de contato dele;
 - o resultado dos últimos envios em **Avisos Enviados**.
 

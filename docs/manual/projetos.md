@@ -45,7 +45,7 @@ Para mudar algo, clique em **Editar**, no alto da janela.
 
 **Como conferir:** a lista de projetos abre com a mensagem "Projeto cadastrado com sucesso!", e o projeto aparece na busca.
 
-Junto com a mensagem de sucesso aparece também "Projeto criado, mas você não possui um perfil de pesquisador.". Pode ignorar: o projeto foi salvo ([#41](https://github.com/VictorPontual/ELO/issues/41)). Em seguida, edite o projeto e inclua o **pesquisador principal**, como em [Incluir pessoas na equipe](#incluir-pessoas-na-equipe). Sem ele, avisos e cobranças vão para o primeiro membro incluído na equipe, e, com a equipe vazia, não sai nada.
+Junto com a mensagem de sucesso aparece também "Projeto criado, mas você não possui um perfil de pesquisador.". Pode ignorar: o projeto foi salvo ([#41](https://github.com/VictorPontual/ELO/issues/41)). Em seguida, edite o projeto e inclua o **pesquisador principal**, como em [Incluir pessoas na equipe](#incluir-pessoas-na-equipe). Sem ele, o projeto não recebe avisos nem cobranças.
 
 Se esse aviso **não** aparecer, a sua conta tem um cadastro de pesquisador e o ELO incluiu você como pesquisador principal. Edite o projeto, tire você da equipe e inclua a pessoa certa.
 
@@ -73,7 +73,7 @@ O ELO guarda a data antiga, a nova, quem alterou e quando. O projeto ganha a eti
 
 Na aba **Detalhes do Projeto**, bloco **Pesquisadores do Projeto**:
 
-1. Em **Adicionar Pesquisador**, escolha a pessoa e a **Função no projeto**. O pesquisador principal é quem recebe avisos e cobranças. Se não houver um, quem recebe é o primeiro membro incluído na equipe.
+1. Em **Adicionar Pesquisador**, escolha a pessoa e a **Função no projeto**. O pesquisador principal é quem recebe avisos e cobranças. Sem ele, ninguém da equipe recebe.
 2. Clique em **+ Adicionar Pesquisador**.
 
 A pessoa precisa estar cadastrada antes (ver [Pesquisadores](pesquisadores.md)).

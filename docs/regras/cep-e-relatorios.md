@@ -83,7 +83,7 @@ A entrega é registrada pela UGPesq, na lista de projetos (botão **Registrar en
 
 ## Cobranças
 
-Uma cobrança é um e-mail ao **líder do projeto**: o pesquisador principal ou, se não houver, o primeiro membro incluído na equipe (`obter_lider`, em `elo/projetos/notificacoes.py`). Sem ninguém na equipe, não há para quem cobrar. Ela é enviada pela UGPesq no botão **Enviar cobrança** do alerta.
+Uma cobrança é um e-mail ao **pesquisador principal** do projeto (`obter_lider`, em `elo/projetos/notificacoes.py`). Sem pesquisador principal, não há para quem cobrar: outros membros da equipe não recebem no lugar dele. Ela é enviada pela UGPesq no botão **Enviar cobrança** do alerta.
 
 - O assunto e a mensagem vêm de [Ajustes](ajustes.md) e podem ser editados antes do envio, só para aquela cobrança.
 - A cobrança vai sempre por e-mail, mesmo que o pesquisador tenha escolhido WhatsApp como preferência.
@@ -93,7 +93,7 @@ Uma cobrança é um e-mail ao **líder do projeto**: o pesquisador principal ou,
 
 ## Aviso periódico
 
-Diferente da cobrança, o aviso periódico é enviado sozinho pelo servidor, pelo comando `enviar_avisos`, ao líder de cada projeto (o mesmo da cobrança), pelo canal que ele preferir (e-mail, WhatsApp ou os dois). O texto e o intervalo ficam na aba **Avisos** da edição de qualquer projeto e valem para todos. Os detalhes estão em [Fluxos → Avisos](../arquitetura/fluxos.md#avisos) e em [Tarefas agendadas](../operacao/tarefas-agendadas.md).
+Diferente da cobrança, o aviso periódico é enviado sozinho pelo servidor, pelo comando `enviar_avisos`, ao pesquisador principal de cada projeto, pelo canal que ele preferir (e-mail, WhatsApp ou os dois). O texto e o intervalo ficam na aba **Avisos** da edição de qualquer projeto e valem para todos. Os detalhes estão em [Fluxos → Avisos](../arquitetura/fluxos.md#avisos) e em [Tarefas agendadas](../operacao/tarefas-agendadas.md).
 
 ## Onde as regras aparecem no painel
 
