@@ -28,13 +28,18 @@ if (git status --porcelain --untracked-files=no) {
     Parar 'há alterações não commitadas. Faça commit ou descarte antes de gerar o pacote.'
 }
 
-git fetch --quiet origin $Branch
-if ($LASTEXITCODE -ne 0) { Parar "não foi possível buscar origin/$Branch." }
+$local = (git rev-parse --verify --quiet $Branch)
+if (-not $local) { Parar "a branch $Branch não existe neste repositório." }
+$local = $local.Trim()
 
-$local  = (git rev-parse $Branch).Trim()
-$remoto = (git rev-parse "origin/$Branch").Trim()
-if ($local -ne $remoto -and -not $PermitirNaoPublicado) {
-    Parar "$Branch local ($($local.Substring(0,7))) difere de origin/$Branch ($($remoto.Substring(0,7))). Faça push/pull antes, para que o pacote corresponda ao que está no GitHub."
+# Com -PermitirNaoPublicado a branch pode nem existir no GitHub (teste local).
+if (-not $PermitirNaoPublicado) {
+    git fetch --quiet origin $Branch
+    if ($LASTEXITCODE -ne 0) { Parar "não foi possível buscar origin/$Branch." }
+    $remoto = (git rev-parse "origin/$Branch").Trim()
+    if ($local -ne $remoto) {
+        Parar "$Branch local ($($local.Substring(0,7))) difere de origin/$Branch ($($remoto.Substring(0,7))). Faça push/pull antes, para que o pacote corresponda ao que está no GitHub."
+    }
 }
 
 $hash  = $local.Substring(0, 7)

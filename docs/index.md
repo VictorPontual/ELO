@@ -38,11 +38,12 @@ Como subir o ambiente local, como o sistema está organizado e como contribuir. 
 
 ### Quem mantém o servidor
 
-Instalação, atualização, rollback, backup, tarefas agendadas e segurança. Seções **Operação** e **Segurança e privacidade**, em preparação na [issue #11](https://github.com/VictorPontual/ELO/issues/11). Já disponível:
+Comece pela [visão da operação](operacao/index.md), que mostra os ambientes, quem faz o quê e o roteiro de cada tarefa:
 
-- [Instalação no servidor](operacao/instalacao.md)
-- [Atualização e rollback](operacao/atualizacao.md)
-- [Carga da planilha](operacao/carga-planilha.md)
+- [Instalação no servidor](operacao/instalacao.md), [Atualização e rollback](operacao/atualizacao.md) e [Backup e restauração](operacao/backup.md)
+- [Tarefas agendadas](operacao/tarefas-agendadas.md) e [Logs e incidentes](operacao/logs-e-incidentes.md)
+- [Carga da planilha](operacao/carga-planilha.md) e [Nova instância em outro HU](operacao/nova-instancia.md)
+- [Segurança e privacidade](seguranca/index.md): autenticação, permissões, dados pessoais, auditoria, segredos e como relatar uma vulnerabilidade
 
 ## Decisões registradas
 

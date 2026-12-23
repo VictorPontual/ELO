@@ -47,9 +47,23 @@ nav = [
     { "Como editar a documentação" = "desenvolvimento/documentacao.md" },
   ] },
   { "Operação" = [
+    "operacao/index.md",
     { "Instalação no servidor" = "operacao/instalacao.md" },
     { "Atualização e rollback" = "operacao/atualizacao.md" },
+    { "Backup e restauração" = "operacao/backup.md" },
+    { "Tarefas agendadas" = "operacao/tarefas-agendadas.md" },
+    { "Logs e incidentes" = "operacao/logs-e-incidentes.md" },
     { "Carga da planilha" = "operacao/carga-planilha.md" },
+    { "Nova instância em outro HU" = "operacao/nova-instancia.md" },
+  ] },
+  { "Segurança e privacidade" = [
+    "seguranca/index.md",
+    { "Autenticação" = "seguranca/autenticacao.md" },
+    { "Permissões" = "seguranca/permissoes.md" },
+    { "Dados pessoais" = "seguranca/dados-pessoais.md" },
+    { "Auditoria" = "seguranca/auditoria.md" },
+    { "Segredos" = "seguranca/segredos.md" },
+    { "Relatar uma vulnerabilidade" = "seguranca/vulnerabilidades.md" },
   ] },
   { "Referência" = [
     "referencia/index.md",

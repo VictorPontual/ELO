@@ -40,13 +40,23 @@ O script só aceita a `main` sem alterações pendentes e igual à do GitHub, pa
 
 O pacote troca o código, mas o banco é o PostgreSQL institucional. Se a versão nova tiver migrations, elas alteram o banco ao subir, e voltar o código **não** volta o banco.
 
-Antes de mandar o pacote, peça à infra um backup do banco do ELO feito logo antes da atualização, ou faça você mesmo, se tiver acesso:
+Para saber se a versão nova tem migrations, compare as pastas `migrations/` entre a versão instalada e a nova:
+
+```bash
+git diff --stat <hash-instalado> main -- '*/migrations/*'
+```
+
+O hash instalado é o segundo campo do arquivo `VERSAO` do servidor. Sem saída, não há migration nova: o rollback é só trocar as pastas.
+
+Se houver migration, peça à infra um backup do banco feito logo antes da atualização, ou faça você mesmo, se tiver acesso, como em [Fazer um backup](backup.md#fazer-um-backup):
 
 ```bash
 pg_dump -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -Fc -f elo_antes_atualizacao.dump
 ```
 
-Para saber se a versão nova tem migrations, compare as pastas `migrations/` entre a versão instalada e a nova: `git diff --stat <hash-instalado> main -- '*/migrations/*'`. O hash instalado está no arquivo `VERSAO` do servidor.
+**Como conferir:** `pg_restore --list elo_antes_atualizacao.dump | grep "TABLE DATA public auth_user"` mostra uma linha.
+
+Combine com a UGPesq a hora da atualização: o que for cadastrado entre o backup e um eventual rollback se perde.
 
 ## 3. Aplicar no servidor
 
@@ -76,25 +86,46 @@ Se a instalação usa mais de um arquivo de compose, exporte `COMPOSE_FILE` ante
 
 ### Quando o script falha
 
-Se o `web` não subir, o próprio script para e imprime os comandos para voltar. São estes, com a data no lugar de `<data>`:
+Se o `web` não subir, o próprio script para e imprime os comandos para voltar. São estes, com a data no lugar de `<data>` (aqui com `sudo`, como no resto da página):
 
 ```bash
-cd /opt/elo && docker compose down
-mv /opt/elo /opt/elo.falhou-<data> && mv /opt/elo.anterior-<data> /opt/elo
-cd /opt/elo && docker compose up -d --build
+cd /opt/elo && sudo docker compose down
+sudo mv /opt/elo /opt/elo.falhou-<data> && sudo mv /opt/elo.anterior-<data> /opt/elo
+cd /opt/elo && sudo docker compose up -d --build
 ```
+
+Depois, veja onde foi a falha. Se o erro apareceu antes de `==> Aguardando o serviço web...`, a versão nova nem chegou a rodar e o banco não mudou. Se o `web` chegou a subir e caiu, as migrations da versão nova podem ter rodado. Se ela tinha migrations, a versão anterior agora está no ar com o banco da nova: pare de novo (`cd /opt/elo && sudo docker compose down`), restaure o backup como em [Restaurar](backup.md#restaurar), passos 2 a 4, e suba (`cd /opt/elo && sudo docker compose up -d --build`).
 
 ### Quando o problema aparece depois
 
-Se a versão nova subiu, mas não funciona como deveria, use os mesmos três comandos, com a pasta `.anterior-<data>` da última atualização.
+Se a versão nova subiu, mas não funciona como deveria, e **não tinha migrations**, use os mesmos três comandos, com a pasta `.anterior-<data>` da última atualização.
 
-**Se a versão nova tinha migrations**, restaure também o backup do passo 2 antes de subir a versão anterior. Sem isso, o código antigo encontra um banco com estrutura nova e pode falhar. Tudo o que foi cadastrado depois do backup se perde.
+**Se a versão nova tinha migrations**, o código antigo vai encontrar um banco com a estrutura nova e pode falhar. Uma migration pode até ser desfeita com `migrate <app> <migration-anterior>`, mas só se todas as operações dela tiverem volta, e as que alteram dados em geral não têm (ver [Migration que não volta](../desenvolvimento/guias/migration.md#migration-que-nao-volta)). Por isso, o rollback com migration é sempre pela restauração do backup do passo 2. Tudo o que foi cadastrado depois do backup se perde.
 
-```bash
-pg_restore -h <DB_HOST> -U <DB_USER> -d <DB_NAME> --clean elo_antes_atualizacao.dump
-```
+A ordem importa:
 
-**Como conferir:** `cat /opt/elo/VERSAO` mostra a versão anterior, e o site abre.
+1. Pare a versão nova:
+
+    ```bash
+    cd /opt/elo && sudo docker compose down
+    ```
+
+2. Restaure o backup do passo 2 apagando e criando o banco de novo, como em [Restaurar](backup.md#restaurar), passos 2 a 4. Não use `pg_restore --clean` no banco que já existe: as tabelas criadas pela versão nova ficariam lá, e a próxima tentativa de atualização falharia.
+
+3. Troque as pastas e suba a versão anterior:
+
+    ```bash
+    sudo mv /opt/elo /opt/elo.falhou-<data> && sudo mv /opt/elo.anterior-<data> /opt/elo
+    cd /opt/elo && sudo docker compose up -d --build
+    ```
+
+**Como conferir:**
+
+- `cat /opt/elo/VERSAO` mostra a versão anterior, e o site abre;
+- `sudo docker compose exec web python manage.py showmigrations` mostra todas com `[X]`;
+- a UGPesq encontra os dados até a hora do backup.
+
+Corrigida a versão nova, a atualização pode ser feita de novo do passo 1, com um backup novo.
 
 ## Limpeza
 

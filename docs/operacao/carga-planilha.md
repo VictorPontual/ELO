@@ -88,11 +88,7 @@ O comando lê o SQL pela entrada padrão, então o arquivo fica no servidor e n�
 
 Depois, apague o `carga_planilha.sql` do servidor e da sua máquina.
 
-**Se precisar desfazer**, restaure o backup do passo 3. Tudo o que foi cadastrado depois do backup se perde.
-
-```bash
-pg_restore -h <DB_HOST> -U <DB_USER> -d <DB_NAME> --clean elo_antes_carga.dump
-```
+**Se precisar desfazer**, restaure o backup do passo 3 (`elo_antes_carga.dump`) como em [Restaurar](backup.md#restaurar): pare o ELO, apague e crie o banco de novo e restaure. Não use `pg_restore --clean` no banco que já existe (o motivo está naquela página). Tudo o que foi cadastrado depois do backup se perde.
 
 ## Banco que já recebeu uma carga antiga
 
