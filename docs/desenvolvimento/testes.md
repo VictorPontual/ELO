@@ -45,8 +45,8 @@ python manage.py test tests.projetos.test_endpoints           # um arquivo
 python manage.py test tests.projetos.test_endpoints.AjaxTests # uma classe
 ```
 
-**Como conferir:** a execução termina com `OK (expected failures=6)`. Em 23/12/2026 eram
-234 testes (`Ran 234 tests`). As seis falhas esperadas são bugs conhecidos, descritos mais
+**Como conferir:** a execução termina com `OK (expected failures=4)`. Em 23/12/2026 eram
+233 testes (`Ran 233 tests`). As quatro falhas esperadas são bugs conhecidos, descritos mais
 abaixo. Qualquer `FAILED` é um problema.
 
 ## Cobertura
@@ -171,7 +171,7 @@ Exemplos completos estão nos guias de [rota](guias/rota.md#5-teste-o-comportame
 | Quem | Resultado esperado |
 |---|---|
 | Visitante sem login | termina na tela de login, em GET e em POST |
-| Conta sem `is_staff` | é deslogada e vai para o login (hoje dá erro 500, ver bugs) |
+| Conta sem `is_staff` | é deslogada e vai para o login, com aviso |
 | Conta administrativa sem nenhuma área | é deslogada nas rotas controladas |
 | Conta sem a área pedida | vai para a primeira área que pode ver |
 | Conta com "ver" | abre as telas de leitura, não abre telas de edição, nenhum POST passa |
@@ -204,7 +204,8 @@ verdade.
   `pode_ver`/`pode_editar`, primeira área acessível na ordem do menu, quando o método exige
   "editar".
 - **Middlewares**: IP vindo do proxy (`X-Forwarded-For`), falha ao gravar a auditoria sem
-  derrubar a página, sessão antiga sem registro adotada.
+  derrubar a página, sessão antiga sem registro adotada, sessão substituída por outra
+  deslogada com aviso.
 - **Formulários**: produto (tipo novo criado na hora, situação só para administrador,
   título obrigatório quando gerado), lançamento (regras por categoria), pesquisador (nome de
   usuário técnico único, DDD, celular e e-mail na edição).
@@ -222,24 +223,16 @@ execução acusa `unexpected success` (e sai como `FAILED`): aí é só tirar o 
    POST, mas abrir o link da URL também apaga. Como o controle de acesso só barra escrita em
    POST, uma conta com acesso só de "ver" consegue apagar a equipe, as unidades e os hospitais
    de um projeto. Correção: `@require_POST` nas três views.
-2. **Conta sem `is_staff` logada dá erro 500** (`ContaSemStaffTests`). O
-   `AdminOnlyAccessMiddleware` chama `messages.error()`, mas o `MessageMiddleware` vem depois
-   dele na lista `MIDDLEWARE` de `elo/settings.py`. Acontece quando alguém perde o `is_staff`
-   com a sessão aberta. O mesmo vale para o `SessaoUnicaMiddleware`, embora esse caminho
-   quase não seja alcançado com sessões no banco. Correção: subir o `MessageMiddleware` para
-   antes dos middlewares de `contas`.
-3. **`?detalhamento=abc` em Produtos esperados dá erro 500**
+2. **`?detalhamento=abc` em Produtos esperados dá erro 500**
    (`AjustesTests.test_produtos_esperados_com_detalhamento_nao_numerico`). Um valor não
    numérico gera `ValueError` em vez de 404. É menor, só acontece com a URL digitada à mão.
-4. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
+3. **Tempo esgotado no WhatsApp interrompe o `enviar_avisos`**
    (`EnvioWhatsappTests.test_tempo_esgotado_na_leitura_vira_falha`). `enviar_whatsapp` só
    trata `URLError`. Se a API conecta mas demora a responder, a leitura levanta
    `TimeoutError`, que escapa e para o comando no meio, sem avisar os projetos seguintes.
    Correção: tratar também `OSError` (que inclui os dois).
 
-O bug 2 também aparece em `MiddlewaresTests.test_sessao_trocada_desloga_com_mensagem`: o
-`SessaoUnicaMiddleware` tem o mesmo problema da ordem do `MessageMiddleware`. São seis
-testes com falha esperada para quatro bugs.
+São quatro testes com falha esperada para três bugs (o bug 1 tem dois testes).
 
 Há ainda um comportamento a decidir, registrado como está hoje em
 `StaffSoVerTests.test_registro_de_acoes_liberado_para_ver_ainda_exige_superusuario`: a tela

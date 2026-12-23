@@ -1,5 +1,3 @@
-import unittest
-
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -138,19 +136,17 @@ class MiddlewaresTests(TestCase):
         self.client.get(reverse('lista_projetos'))
         self.assertEqual(SessaoAtiva.objects.get(user=self.raiz).session_key, self.client.session.session_key)
 
-    @unittest.expectedFailure
     def test_sessao_trocada_desloga_com_mensagem(self):
         """Se a sessão registrada for outra (ex.: sessões em cache em vez de banco), o
-        SessaoUnicaMiddleware desloga e avisa. Hoje dá erro 500 pelo mesmo motivo da conta
-        sem is_staff: messages.error() antes do MessageMiddleware (ver docs/desenvolvimento/testes.md)."""
+        SessaoUnicaMiddleware desloga, manda para o login e avisa."""
         from contas.models import SessaoAtiva
+        from tests.apoio import mensagens
         self.client.force_login(self.raiz)
         SessaoAtiva.objects.filter(user=self.raiz).update(session_key='outra-sessao')
-        self.client.raise_request_exception = False
-        from tests.apoio import sem_log_de_erro
-        with sem_log_de_erro():
-            resposta = self.client.get(reverse('lista_projetos'))
+        resposta = self.client.get(reverse('lista_projetos'))
         self.assertRedirects(resposta, reverse('login'), fetch_redirect_response=False)
+        self.assertIn('Sua sessão foi encerrada porque esta conta foi acessada em outro dispositivo.',
+                      mensagens(resposta))
 
 
 class ValidacoesPesquisadorTests(TestCase):
