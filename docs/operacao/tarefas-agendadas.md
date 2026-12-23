@@ -15,11 +15,11 @@ Comandos que o ELO espera que rodem sozinhos, todo dia ou toda semana. O contêi
 
 O `enviar_avisos` respeita a configuração do aviso periódico, que fica na aba **Avisos** da edição de qualquer projeto e vale para todos: só envia se o aviso estiver ativo, e só para projetos cujo último aviso foi há mais dias que o intervalo configurado. Rodar todo dia não manda aviso todo dia. Os detalhes estão em [Fluxos → Avisos](../arquitetura/fluxos.md#avisos).
 
-As cobranças de CEP e de relatório não são agendadas: são enviadas pela UGPesq, pelo botão na tela do projeto.
+As cobranças de CEP e de relatório não são agendadas: são enviadas pela UGPesq, pelo botão na tela do projeto. Uma cobrança também conta como último aviso do projeto: depois dela, o aviso periódico daquele projeto só volta a sair quando passar o intervalo.
 
 ## Agendar
 
-No servidor, com o usuário que roda o Docker:
+No servidor, no `crontab` do root (o mesmo usuário que roda o `docker` com `sudo` nas outras páginas):
 
 ```bash
 sudo crontab -e
@@ -40,6 +40,31 @@ O `-T` é obrigatório no `cron`, que não tem terminal. O `cd` é necessário p
 
 O horário do `cron` é o do servidor. O do ELO é `America/Sao_Paulo`.
 
+### O arquivo de log tem dados pessoais
+
+O `enviar_avisos` escreve no log uma linha por envio, com o nome do pesquisador e o e-mail ou celular para onde foi o aviso. O arquivo `/var/log/elo-tarefas.log` é, portanto, um registro de dados pessoais (ver [Dados pessoais](../seguranca/dados-pessoais.md)). Criado pelo `cron` do root, ele em geral fica legível por qualquer usuário do servidor. Antes de agendar, crie o arquivo só para o root:
+
+```bash
+sudo install -m 600 -o root -g root /dev/null /var/log/elo-tarefas.log
+```
+
+e configure a rotação, para ele não crescer nem guardar contatos por tempo indefinido. Em `/etc/logrotate.d/elo-tarefas`:
+
+```text
+/var/log/elo-tarefas.log {
+    monthly
+    rotate 6
+    compress
+    missingok
+    notifempty
+    create 0600 root root
+}
+```
+
+Seis meses é uma sugestão: o prazo segue a decisão de retenção em [Dados pessoais → Retenção](../seguranca/dados-pessoais.md#retencao).
+
+**Como conferir:** `sudo ls -l /var/log/elo-tarefas.log` mostra `-rw-------` e dono `root`; `sudo logrotate -d /etc/logrotate.d/elo-tarefas` não mostra erro.
+
 **Como conferir que ficou agendado:**
 
 ```bash
@@ -48,7 +73,7 @@ sudo crontab -l | grep ELO
 
 Esperado: as três linhas de comentário.
 
-**Para desfazer:** `sudo crontab -e` e apague as linhas do ELO.
+**Para desfazer:** `sudo crontab -e` e apague as linhas do ELO. Apague também `/etc/logrotate.d/elo-tarefas` e, se não for mais precisar, o próprio log.
 
 ## Rodar à mão
 
@@ -83,7 +108,9 @@ sudo tail -n 20 /var/log/elo-tarefas.log
 
 Uma linha `service "web" is not running` no log quer dizer que o ELO estava parado na hora: veja [Logs e incidentes](logs-e-incidentes.md).
 
-Se o log terminar sem a linha `Concluído.`, o comando parou no meio, e os projetos seguintes ficaram sem aviso. Hoje isso acontece quando o CallMeBot conecta mas demora a responder (bug conhecido 5 em [Testes](../desenvolvimento/testes.md)). Rode o comando de novo à mão: quem já recebeu o aviso não recebe outro, por causa do intervalo.
+Se o aviso periódico estiver desativado na configuração, a saída é só `Envio de avisos desativado na configuração. Use --force para ignorar.`, sem a linha `Concluído.`: não é falha.
+
+Fora esse caso, se o log terminar sem a linha `Concluído.`, o comando parou no meio, e os projetos seguintes ficaram sem aviso. Hoje isso acontece quando o CallMeBot conecta mas demora a responder (bug conhecido 5 em [Testes](../desenvolvimento/testes.md)). Rode o comando de novo à mão: quem já recebeu o aviso não recebe outro, por causa do intervalo.
 
 Falhas de envio aparecem com `[FALHA]` e o motivo, por exemplo `Pesquisador sem e-mail cadastrado.` ou o erro do servidor de e-mail. Um aumento repentino de falhas costuma ser problema no servidor de e-mail ou no CallMeBot, não no ELO.
 

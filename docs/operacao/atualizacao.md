@@ -86,15 +86,15 @@ Se a instalação usa mais de um arquivo de compose, exporte `COMPOSE_FILE` ante
 
 ### Quando o script falha
 
-Se o `web` não subir, o próprio script para e imprime os comandos para voltar. São estes, com a data no lugar de `<data>`:
+Se o `web` não subir, o próprio script para e imprime os comandos para voltar. São estes, com a data no lugar de `<data>` (aqui com `sudo`, como no resto da página):
 
 ```bash
-cd /opt/elo && docker compose down
-mv /opt/elo /opt/elo.falhou-<data> && mv /opt/elo.anterior-<data> /opt/elo
-cd /opt/elo && docker compose up -d --build
+cd /opt/elo && sudo docker compose down
+sudo mv /opt/elo /opt/elo.falhou-<data> && sudo mv /opt/elo.anterior-<data> /opt/elo
+cd /opt/elo && sudo docker compose up -d --build
 ```
 
-Depois, veja onde foi a falha. Se o erro apareceu antes de `==> Aguardando o serviço web...`, a versão nova nem chegou a rodar e o banco não mudou. Se o `web` chegou a subir e caiu, as migrations da versão nova podem ter rodado: se ela tinha migrations, siga também o passo 2 do caso abaixo.
+Depois, veja onde foi a falha. Se o erro apareceu antes de `==> Aguardando o serviço web...`, a versão nova nem chegou a rodar e o banco não mudou. Se o `web` chegou a subir e caiu, as migrations da versão nova podem ter rodado. Se ela tinha migrations, a versão anterior agora está no ar com o banco da nova: pare de novo (`cd /opt/elo && sudo docker compose down`), restaure o backup como em [Restaurar](backup.md#restaurar), passos 2 a 4, e suba (`cd /opt/elo && sudo docker compose up -d --build`).
 
 ### Quando o problema aparece depois
 
@@ -107,22 +107,22 @@ A ordem importa:
 1. Pare a versão nova:
 
     ```bash
-    cd /opt/elo && docker compose down
+    cd /opt/elo && sudo docker compose down
     ```
 
-2. Restaure o backup do passo 2 apagando e criando o banco de novo, como em [Restaurar](backup.md#restaurar), passos 2 e 3. Não use `pg_restore --clean` no banco que já existe: as tabelas criadas pela versão nova ficariam lá, e a próxima tentativa de atualização falharia.
+2. Restaure o backup do passo 2 apagando e criando o banco de novo, como em [Restaurar](backup.md#restaurar), passos 2 a 4. Não use `pg_restore --clean` no banco que já existe: as tabelas criadas pela versão nova ficariam lá, e a próxima tentativa de atualização falharia.
 
 3. Troque as pastas e suba a versão anterior:
 
     ```bash
-    mv /opt/elo /opt/elo.falhou-<data> && mv /opt/elo.anterior-<data> /opt/elo
-    cd /opt/elo && docker compose up -d --build
+    sudo mv /opt/elo /opt/elo.falhou-<data> && sudo mv /opt/elo.anterior-<data> /opt/elo
+    cd /opt/elo && sudo docker compose up -d --build
     ```
 
 **Como conferir:**
 
 - `cat /opt/elo/VERSAO` mostra a versão anterior, e o site abre;
-- `docker compose exec web python manage.py showmigrations` mostra todas com `[X]`;
+- `sudo docker compose exec web python manage.py showmigrations` mostra todas com `[X]`;
 - a UGPesq encontra os dados até a hora do backup.
 
 Corrigida a versão nova, a atualização pode ser feita de novo do passo 1, com um backup novo.

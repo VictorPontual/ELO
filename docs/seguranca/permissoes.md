@@ -18,8 +18,8 @@ O acesso é dado por área, em três níveis:
 
 | Nível | Efeito |
 |-------|--------|
-| nenhum | a área some do menu e as telas dela redirecionam para outra área liberada |
-| ver | abre as telas, mas não salva nada |
+| Sem acesso | a área some do menu e as telas dela redirecionam para outra área liberada |
+| ver | abre as listas e consultas da área, mas não salva nada; as telas de cadastro e edição, como abrir um projeto ou um pesquisador, exigem "editar" |
 | editar | abre e salva |
 
 As áreas, com os nomes da tela de Acessos, são **Projetos**, **Dashboard** (o painel), **Pesquisadores**, **Avisos**, **Ajustes** e **Registro de Ações**. **Dashboard** e **Registro de Ações** são só de leitura: "editar" vira "ver".

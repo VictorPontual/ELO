@@ -14,11 +14,13 @@ O ELO não grava arquivo de log. Tudo vai para a saída do contêiner `web`, que
 | Cada requisição (log de acesso do gunicorn) | `192.0.2.5 - - [23/Dec/2026:09:15:02 -0300] "GET /projetos/ HTTP/1.1" 200 ...` |
 | Erro 500, com o traceback | `Internal Server Error: /projetos/editar/...` seguido de `Traceback (most recent call last):` |
 | Endereço fora de `DJANGO_ALLOWED_HOSTS` | `Invalid HTTP_HOST header: '...'` |
-| Falha de envio de aviso | `Falha ao enviar e-mail de aviso` ou `Falha ao enviar WhatsApp de aviso` |
+| Falha de envio feito pela tela: cobrança de CEP ou de relatório, aviso ao NIS | `Falha ao enviar e-mail de aviso`, `Falha ao enviar WhatsApp de aviso` ou `Falha ao enviar o aviso ao NIS`, com o traceback |
 | Login pelo AD (com `LDAP_DEBUG=True`, tudo; sem, só o essencial) | linhas do `django_auth_ldap` |
 | Migrations e arquivos estáticos, a cada subida | `Applying contas.00..._... OK`, `... static files copied` |
 
-Os 404 não entram, para o log não encher com robôs procurando páginas.
+Os 404 não entram, para o log não encher com robôs procurando páginas. Avisos de segurança do Django entram, como `Forbidden (CSRF cookie not set.)`.
+
+O aviso periódico não aparece aqui: o `enviar_avisos` roda pelo `cron` num processo à parte, e as falhas dele, com `[FALHA]`, vão para o log do `cron` (ver [Tarefas agendadas](tarefas-agendadas.md#conferir-se-rodaram)).
 
 Na pasta da instalação:
 

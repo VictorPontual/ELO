@@ -59,7 +59,16 @@ Apagar e criar o banco exige um usuário com essa permissão no PostgreSQL, que 
     sudo docker compose down
     ```
 
-2. **Apague e crie o banco de novo**, como dono o `DB_USER` do ELO:
+2. **Confira o backup e guarde o estado atual.** O passo seguinte apaga o banco e não tem volta: antes dele, confira que o arquivo a restaurar está bom e faça uma cópia do banco como está agora.
+
+    ```bash
+    pg_restore --list elo_AAAAMMDD.dump | grep "TABLE DATA public auth_user"
+    pg_dump -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -Fc -f elo_antes_restauracao.dump
+    ```
+
+    O primeiro comando precisa mostrar uma linha. A cópia `elo_antes_restauracao.dump` permite desfazer a restauração e recuperar o que foi cadastrado depois do backup. Ela tem dados pessoais: guarde-a como os outros backups e apague-a quando não for mais precisar.
+
+3. **Apague e crie o banco de novo**, como dono o `DB_USER` do ELO:
 
     ```bash
     dropdb -h <DB_HOST> -U <usuario-da-infra> --force <DB_NAME>
@@ -68,13 +77,15 @@ Apagar e criar o banco exige um usuário com essa permissão no PostgreSQL, que 
 
     O `--force` derruba as conexões abertas (PostgreSQL 13 ou mais novo).
 
-3. **Restaure** com o usuário do ELO:
+4. **Restaure** com o usuário do ELO:
 
     ```bash
-    pg_restore -h <DB_HOST> -U <DB_USER> -d <DB_NAME> --no-owner elo_AAAAMMDD.dump
+    pg_restore -h <DB_HOST> -U <DB_USER> -d <DB_NAME> --no-owner --exit-on-error --single-transaction elo_AAAAMMDD.dump
     ```
 
-4. **Suba o ELO** com a versão do código que corresponde ao backup. Num rollback, é a versão anterior (ver [Atualização e rollback](atualizacao.md#rollback)).
+    Com `--exit-on-error --single-transaction`, um erro para a restauração e nada fica pela metade. Se aparecer qualquer erro, não suba o ELO: veja **Se não der certo**, abaixo.
+
+5. **Suba o ELO** com a versão do código que corresponde ao backup. Num rollback, é a versão anterior (ver [Atualização e rollback](atualizacao.md#rollback)).
 
     ```bash
     sudo docker compose up -d --build
@@ -85,7 +96,7 @@ Apagar e criar o banco exige um usuário com essa permissão no PostgreSQL, que 
 - `sudo docker compose exec web python manage.py showmigrations` mostra todas as migrations com `[X]`. Uma migration com `[ ]` indica que o código é mais novo que o backup: ela vai ser aplicada na próxima subida;
 - a UGPesq abre o ELO e encontra os projetos cadastrados até a hora do backup.
 
-**Se não der certo:** o backup continua intacto. Repita os passos 2 e 3 com ele, ou com o backup anterior.
+**Se não der certo:** o backup continua intacto. Repita os passos 3 e 4 com ele, ou com o backup anterior. Para voltar ao estado de antes da restauração, repita os passos 3 e 4 com `elo_antes_restauracao.dump`.
 
 ## Testar um backup
 
@@ -93,13 +104,14 @@ Restaure numa máquina descartável, nunca no servidor de produção. Com Docker
 
 ```bash
 docker run -d --name elo-restauracao -e POSTGRES_PASSWORD=teste postgres:16
+until docker exec elo-restauracao pg_isready -U postgres; do sleep 1; done
 docker cp elo_AAAAMMDD.dump elo-restauracao:/tmp/
 docker exec elo-restauracao createdb -U postgres elo
-docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner /tmp/elo_AAAAMMDD.dump
+docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner --exit-on-error /tmp/elo_AAAAMMDD.dump
 docker exec elo-restauracao psql -U postgres -d elo -c "select count(*) from projetos_projeto;"
 ```
 
-Use a mesma versão principal do PostgreSQL do servidor no lugar de `16`. **Como conferir:** o número de projetos bate com o que a UGPesq vê no ELO na data do backup.
+O `until` espera o PostgreSQL terminar de iniciar; sem ele, o `createdb` falha. Use a mesma versão principal do PostgreSQL do servidor no lugar de `16`. **Como conferir:** o número de projetos bate com o que a UGPesq vê no ELO na data do backup.
 
 Depois, apague tudo, porque o contêiner tem os dados pessoais do backup:
 

@@ -40,6 +40,8 @@ Pessoas que participam dos projetos. Elas não entram no ELO: são cadastradas p
 
 - **Avisos enviados:** cada aviso guarda o destino (e-mail ou celular), a mensagem (com o nome da pessoa e o título do projeto) e a resposta do serviço.
 - **Retratos do painel:** guardam o nome de quem coordena cada projeto. O retrato não muda depois de gravado, então o nome continua lá mesmo se a pessoa for apagada.
+- **Histórico do projeto:** as entradas e saídas da equipe ficam como texto, por exemplo "Fulano entrou na equipe". O texto continua lá mesmo se a pessoa for apagada.
+- **Log das tarefas agendadas:** uma linha por aviso enviado, com nome e e-mail ou celular (ver [Tarefas agendadas](../operacao/tarefas-agendadas.md#o-arquivo-de-log-tem-dados-pessoais)).
 - **Logs do contêiner:** caminho e hora de cada página aberta (ver [Logs e incidentes](../operacao/logs-e-incidentes.md#o-que-os-logs-contem)).
 - **Backups do banco:** tudo o que está acima (ver [Backup e restauração](../operacao/backup.md)).
 
@@ -52,7 +54,8 @@ O modelo completo, campo por campo, está em [Modelo de dados](../referencia/mod
 | Servidor de e-mail do hospital (`EMAIL_HOST`) | e-mail do pesquisador, assunto e mensagem com nome, título do projeto e código SIG | avisos periódicos e cobranças |
 | E-mail do Núcleo de Inovação (configurado em Ajustes) | dados do projeto, nome e e-mail do pesquisador principal | projeto marcado para avaliação do Núcleo |
 | **CallMeBot** (`api.callmebot.com`), serviço gratuito de terceiros, fora do hospital | celular do pesquisador, texto da mensagem (com nome, título e código SIG) e a chave dele | aviso a quem prefere WhatsApp |
-| jsDelivr e Google Fonts | só o IP e o navegador de quem abre o ELO, para baixar a biblioteca de gráficos e as fontes | toda vez que uma tela abre |
+| Google Fonts | só o IP e o navegador de quem abre o ELO, para baixar as fontes | toda vez que uma tela abre |
+| jsDelivr | só o IP e o navegador de quem abre o ELO, para baixar a biblioteca de gráficos | toda vez que o painel abre |
 
 Sobre o CallMeBot:
 
@@ -76,7 +79,8 @@ Nada vai para o GitHub, para a demo ou para o desenvolvimento. A demo usa dados 
 |------|----------|
 | Pesquisadores e projetos | alguém apagar |
 | Registro de ações e avisos enviados | sempre: não há rotina de limpeza |
-| Retratos do painel | sempre |
+| Retratos do painel e histórico dos projetos | sempre |
+| Log das tarefas agendadas | a rotação configurada no servidor |
 | Sessões vencidas | a tarefa `clearsessions` rodar |
 | Backups | a política de backup da infra |
 
@@ -94,10 +98,10 @@ Quando um pesquisador pede para ver, corrigir ou apagar os próprios dados:
 |--------|--------------|
 | Ver o que o ELO tem | a UGPesq abre o cadastro da pessoa em **Pesquisadores** e os projetos dela |
 | Corrigir | a UGPesq edita em **Pesquisadores** |
-| Parar de receber avisos | a UGPesq desmarca as preferências de comunicação da pessoa |
+| Parar de receber avisos | a UGPesq desmarca as preferências de comunicação da pessoa. Isso para o aviso periódico, mas não as cobranças de CEP e de relatório por e-mail, que vão ao pesquisador principal mesmo sem preferência: para parar também essas, ele precisa deixar de ser o principal do projeto |
 | Apagar | só o superusuário, em `/admin/`, **Usuários**: apagar a conta da pessoa apaga junto o cadastro, as participações nos projetos e os avisos enviados a ela |
 
-Antes de apagar, confira com a UGPesq e com o encarregado: a participação some dos projetos e dos indicadores, e os retratos antigos do painel continuam com o nome de quem coordenava. Faça um backup antes.
+Antes de apagar, confira com a UGPesq e com o encarregado: a participação some dos projetos e dos indicadores, e o nome continua nos retratos antigos do painel (de quem coordenava) e no histórico dos projetos ("entrou na equipe", "saiu da equipe"), que precisam ser tratados à parte se o pedido incluir esses registros. Faça um backup antes.
 
 ## Antes de usar dados reais fora da produção
 

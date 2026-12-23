@@ -49,13 +49,18 @@ limpar() {
   [ -d "$INSTALACAO" ] && (cd "$INSTALACAO" && docker compose down --rmi local >/dev/null 2>&1)
   docker rm -f banco-teste elo-restauracao >/dev/null 2>&1
   docker network rm traefik_proxy >/dev/null 2>&1
-  git -C "$RAIZ" switch -q --detach "$ORIGEM" 2>/dev/null
+  if [ -n "$BRANCH_ORIGEM" ]; then
+    git -C "$RAIZ" switch -q "$BRANCH_ORIGEM" 2>/dev/null
+  else
+    git -C "$RAIZ" switch -q --detach "$ORIGEM" 2>/dev/null
+  fi
   for b in teste-operacao-a teste-operacao-b teste-operacao-c; do
     git -C "$RAIZ" branch -q -D "$b" 2>/dev/null
   done
   rm -rf "$RAIZ/dist" "$TRABALHO"
 }
 ORIGEM="$(git rev-parse HEAD)"
+BRANCH_ORIGEM="$(git symbolic-ref --short -q HEAD || true)"
 trap limpar EXIT
 
 # Ferramentas do PostgreSQL rodam num contêiner na mesma rede, como rodariam
@@ -65,6 +70,8 @@ pg() {
     -v "$BACKUP:/backup" -w /backup postgres:16 "$@"
 }
 sql() { docker exec banco-teste psql -U elo -d elo -tAc "$1"; }
+# Como no hospital, o DB_USER do ELO (elo) não é superusuário: apagar e criar o
+# banco é feito pelo usuário da infra (infra).
 dc() { (cd "$INSTALACAO" && docker compose "$@"); }
 django() { dc exec -T web python manage.py "$@"; }
 usuarios() { django shell -c "from django.contrib.auth.models import User; print(' '.join(sorted(User.objects.values_list('username', flat=True))))" | tail -1; }
@@ -144,12 +151,16 @@ echo "A: $ZIP_A"; echo "B: $ZIP_B"; echo "C: $ZIP_C"
 passo "Infra simulada: rede traefik_proxy e banco"
 docker network create traefik_proxy >/dev/null
 docker run -d --name banco-teste --network traefik_proxy \
-  -e POSTGRES_DB=elo -e POSTGRES_USER=elo -e POSTGRES_PASSWORD="$SENHA_BANCO" \
-  --health-cmd "pg_isready -U elo -d elo" --health-interval 2s postgres:16 >/dev/null
+  -e POSTGRES_USER=infra -e POSTGRES_PASSWORD="$SENHA_BANCO" \
+  --health-cmd "pg_isready -U infra" --health-interval 2s postgres:16 >/dev/null
 for _ in $(seq 1 30); do
   [ "$(docker inspect -f '{{.State.Health.Status}}' banco-teste)" = healthy ] && break
   sleep 2
 done
+sleep 2
+docker exec banco-teste psql -U infra -qc "create role elo login password '$SENHA_BANCO';"
+docker exec banco-teste createdb -U infra -O elo elo
+[ "$(sql "select rolsuper from pg_roles where rolname = current_user")" = f ] || falhar "elo não deveria ser superusuário"
 
 passo "Instalação (instalacao.md, passos 1 a 5)"
 PACOTE_A="$(extrair "$ZIP_A" a)"
@@ -176,12 +187,16 @@ dc up -d --build
 esperar_site
 dc exec -T -e DJANGO_SUPERUSER_PASSWORD=senha-de-teste-ci web \
   python manage.py createsuperuser --noinput --username admin --email admin@hospital.example
-django showmigrations | grep '\[ \]' >/dev/null && falhar "migration pendente na instalação"
+MIGRATIONS="$(django showmigrations)"
+echo "$MIGRATIONS" | grep '\[X\]' >/dev/null || falhar "showmigrations sem migrations aplicadas"
+echo "$MIGRATIONS" | grep '\[ \]' >/dev/null && falhar "migration pendente na instalação"
 nota "instalada: $(cat "$INSTALACAO/VERSAO")"
 
 passo "Tarefas agendadas (tarefas-agendadas.md)"
-django enviar_avisos
-django atualizar_indicadores
+django enviar_avisos | tee "$TRABALHO/avisos.txt"
+grep "^Concluído\." "$TRABALHO/avisos.txt" >/dev/null || falhar "enviar_avisos não terminou com Concluído."
+django atualizar_indicadores | grep -E "Retrato [0-9]+ gravado|Nada gravado" >/dev/null \
+  || falhar "atualizar_indicadores"
 django clearsessions
 dc logs --since 10m web | grep "GET /contas/" >/dev/null || falhar "log de acesso do gunicorn"
 
@@ -198,11 +213,19 @@ dc logs --since 10m web | grep "Invalid HTTP_HOST header: 'invalido.example'" >/
   || falhar "o erro não apareceu em docker compose logs web"
 nota "erro do Django visível em docker compose logs web"
 
-passo "Conta de emergência (seguranca/autenticacao.md; sem AD aqui)"
+passo "Conta de emergência (seguranca/autenticacao.md)"
+# Liga o LDAP com o endereço do .env.example (não existe: o AD está "fora").
+backends() { django shell -c "from django.conf import settings; print(settings.AUTHENTICATION_BACKENDS)" | tail -1; }
+sed -i 's|^AUTH_LDAP_SERVER_URI=.*|AUTH_LDAP_SERVER_URI=ldaps://ad.hospital.example|' "$INSTALACAO/.env"
+dc up -d
+esperar_site
+backends | grep LDAPBackend >/dev/null || falhar "o LDAP não ligou"
+# Os comandos da página, a partir daqui.
 (cd "$INSTALACAO" && cp .env .env.antes-emergencia \
   && sed -i 's/^AUTH_LDAP_SERVER_URI=.*/AUTH_LDAP_SERVER_URI=/' .env)
 dc up -d
 esperar_site
+backends | grep ModelBackend >/dev/null || falhar "o LDAP não desligou"
 dc exec -T -e DJANGO_SUPERUSER_PASSWORD=senha-de-emergencia-ci web \
   python manage.py createsuperuser --noinput --username emergencia --email emergencia@hospital.example
 django shell -c "from django.contrib.auth import authenticate; assert authenticate(username='emergencia', password='senha-de-emergencia-ci')"
@@ -210,7 +233,13 @@ django shell -c "from django.contrib.auth.models import User; print(User.objects
 (cd "$INSTALACAO" && mv .env.antes-emergencia .env)
 dc up -d
 esperar_site
+backends | grep LDAPBackend >/dev/null || falhar "o LDAP não voltou com o .env restaurado"
 [ "$(usuarios)" = admin ] || falhar "conta de emergência não foi apagada: $(usuarios)"
+nota "conta de emergência: LDAP desligado, conta criada e usada, apagada, LDAP de volta"
+# O resto do roteiro roda sem LDAP, como antes.
+sed -i 's|^AUTH_LDAP_SERVER_URI=.*|AUTH_LDAP_SERVER_URI=|' "$INSTALACAO/.env"
+dc up -d
+esperar_site
 
 passo "Trocar a DJANGO_SECRET_KEY (seguranca/segredos.md)"
 NOVA_CHAVE="$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")"
@@ -233,16 +262,15 @@ pg pg_restore --list elo_antes_atualizacao.dump | grep "TABLE DATA public auth_u
   || falhar "o backup não tem a tabela de usuários"
 
 passo "Testar um backup numa máquina descartável (backup.md)"
+# Os comandos da página, colados em sequência (o until espera o PostgreSQL).
 docker run -d --name elo-restauracao -e POSTGRES_PASSWORD=teste postgres:16 >/dev/null
-for _ in $(seq 1 30); do
-  docker exec elo-restauracao pg_isready -U postgres >/dev/null 2>&1 && break
-  sleep 2
-done
-sleep 2
+timeout 120 bash -c 'until docker exec elo-restauracao pg_isready -U postgres; do sleep 1; done'
 docker cp "$BACKUP/elo_antes_atualizacao.dump" elo-restauracao:/tmp/elo_AAAAMMDD.dump
 docker exec elo-restauracao createdb -U postgres elo
-docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner /tmp/elo_AAAAMMDD.dump
+docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner --exit-on-error /tmp/elo_AAAAMMDD.dump
 docker exec elo-restauracao psql -U postgres -d elo -c "select count(*) from projetos_projeto;"
+[ "$(docker exec elo-restauracao psql -U postgres -d elo -tAc "select count(*) from auth_user")" \
+  = "$(sql "select count(*) from auth_user")" ] || falhar "a cópia restaurada não tem os mesmos usuários"
 # Por que a página manda apagar o banco: o --clean não remove tabela nova.
 docker exec elo-restauracao psql -U postgres -d elo -qc "create table tabela_de_migration_nova (id int);"
 docker exec elo-restauracao pg_restore -U postgres -d elo --no-owner --clean /tmp/elo_AAAAMMDD.dump
@@ -268,9 +296,12 @@ passo "Rollback com restauração do banco (atualizacao.md e backup.md)"
 ANTERIOR="$(ls -d "$INSTALACAO".anterior-*)"
 CARIMBO="${ANTERIOR##*.anterior-}"
 dc down
-pg dropdb -h banco-teste -U elo --force elo
-pg createdb -h banco-teste -U elo -O elo elo
-pg pg_restore -h banco-teste -U elo -d elo --no-owner elo_antes_atualizacao.dump
+pg pg_restore --list elo_antes_atualizacao.dump | grep "TABLE DATA public auth_user" >/dev/null \
+  || falhar "o backup a restaurar não tem a tabela de usuários"
+pg pg_dump -h banco-teste -U elo -d elo -Fc -f elo_antes_restauracao.dump
+pg dropdb -h banco-teste -U infra --force elo
+pg createdb -h banco-teste -U infra -O elo elo
+pg pg_restore -h banco-teste -U elo -d elo --no-owner --exit-on-error --single-transaction elo_antes_atualizacao.dump
 mv "$INSTALACAO" "$INSTALACAO.falhou-$CARIMBO" && mv "$ANTERIOR" "$INSTALACAO"
 dc up -d --build
 esperar_site

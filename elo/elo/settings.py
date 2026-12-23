@@ -184,8 +184,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Tudo vai para a saída do contêiner (docker compose logs web). Sem isto, com
 # DEBUG=False o Django só manda o erro 500 por e-mail aos ADMINS (que não
 # existem), e o traceback se perde. O logger 'django' é redefinido para
-# escrever no console também fora do DEBUG, sem repetir linhas. 404 e outros
-# 4xx ficam de fora (django.request em ERROR).
+# escrever no console também fora do DEBUG, sem repetir linhas. Os 404 ficam
+# de fora (django.request em ERROR); os avisos de segurança, como falha de CSRF
+# (403) e Host inválido (400), entram pelo django.security.
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
