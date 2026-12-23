@@ -673,7 +673,10 @@ def enviar_cobranca_alerta(request, projeto_id, tipo):
     else:
         messages.error(request, f'Não foi possível enviar a cobrança: {detalhe}')
 
-    destino = request.POST.get('next') or reverse('lista_projetos')
+    destino = request.POST.get('next') or ''
+    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        destino = reverse('lista_projetos')
     return redirect(destino)
 
 
