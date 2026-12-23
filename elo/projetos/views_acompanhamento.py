@@ -7,6 +7,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -291,9 +292,13 @@ def produtos_esperados(request):
     subtipos = sorted(SubTipoPesquisa.objects.select_related('tipo'),
                       key=lambda s: (ordem.get(s.tipo_id, 99), s.id))
     escolhido = None
-    if request.GET.get('detalhamento') or request.POST.get('detalhamento'):
-        escolhido = get_object_or_404(
-            SubTipoPesquisa, pk=request.GET.get('detalhamento') or request.POST.get('detalhamento'))
+    detalhamento = request.GET.get('detalhamento') or request.POST.get('detalhamento')
+    if detalhamento:
+        try:
+            detalhamento = int(detalhamento)
+        except ValueError:
+            raise Http404('Detalhamento inválido.')
+        escolhido = get_object_or_404(SubTipoPesquisa, pk=detalhamento)
 
     form = None
     if escolhido:
