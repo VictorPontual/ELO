@@ -31,7 +31,6 @@ Como o ELO controla quem entra, o que cada pessoa pode fazer, que dados pessoais
 Problemas de segurança já conhecidos no código, com teste que falha de propósito até a correção (ver [Testes → bugs conhecidos](../desenvolvimento/testes.md)):
 
 - três rotas de remoção aceitam GET, e uma conta só com "ver" consegue apagar pesquisadores, unidades e hospitais de um projeto;
-- a cobrança redireciona para o endereço do campo `next` sem conferir o domínio;
 - uma conta que perde o `is_staff` com a sessão aberta vê uma tela de erro uma vez antes de sair.
 
 Outros pontos que estas páginas detalham:

@@ -15,7 +15,7 @@ Para quem chega à equipe e vai alterar o código. Siga na ordem: no fim, você 
 2. [Variáveis de ambiente](variaveis.md), se precisar ligar e-mail ou AD.
 3. [Testes](../desenvolvimento/testes.md): rode a suíte inteira.
 
-**Como conferir:** o sistema abre em <http://localhost:8000>, você entra com o superusuário criado no passo a passo, e os testes terminam com `OK (expected failures=7)`.
+**Como conferir:** o sistema abre em <http://localhost:8000>, você entra com o superusuário criado no passo a passo, e os testes terminam com `OK (expected failures=6)`.
 
 ## 3. Conhecer o repositório
 
