@@ -27,7 +27,7 @@ Algumas coisas do hospital atual estão no código. Enquanto não virarem config
 - **Exemplo no cadastro de hospital parceiro**: o texto de exemplo do campo, em `editar_projeto.html`.
 - **Listas iniciais locais**: as unidades organizacionais, as fundações de apoio, as instituições proponentes, as especialidades e as linhas de pesquisa vêm de `elo/projetos/forms.py` e são do hospital atual. O sistema cria os valores que faltam sempre que um formulário abre e nunca apaga: um valor apagado no banco volta. Para outro hospital, essas listas precisam sair do código. As listas completas estão em [Listas de domínio](../referencia/listas.md).
 
-Antes da primeira instalação em outro hospital, abra uma issue para transformar esses pontos em configuração. Não faça uma cópia do repositório por hospital: as correções deixariam de chegar a todos.
+Transformar esses pontos em configuração é a [issue #36](https://github.com/VictorPontual/ELO/issues/36), que precisa ser resolvida antes da primeira instalação em outro hospital. Não faça uma cópia do repositório por hospital: as correções deixariam de chegar a todos.
 
 ## Passo a passo
 
@@ -42,7 +42,7 @@ Antes da primeira instalação em outro hospital, abra uma issue para transforma
     - "traefik.http.routers.elo.middlewares=public-chain@file"
     ```
 
-    O nome do middleware (`public-chain@file`) é da infra do hospital atual: **pedir à infra de lá** o equivalente, ou retirar a linha. No `docker-compose.yml` do repositório, o label do middleware aponta hoje para um roteador com outro nome, e não para o `elo`; confira o seu antes de copiar.
+    O nome do middleware (`public-chain@file`) é da infra do hospital atual: **pedir à infra de lá** o equivalente, ou retirar a linha. No `docker-compose.yml` do repositório, o label do middleware aponta hoje para um roteador com outro nome, e não para o `elo` ([issue #35](https://github.com/VictorPontual/ELO/issues/35)); confira o seu antes de copiar.
 
     Como esse arquivo vem no pacote, a mudança se perde na próxima atualização. Para mantê-la, coloque os labels num `docker-compose.override.yml` na pasta da instalação. O `atualizar.sh` preserva esse arquivo.
 
