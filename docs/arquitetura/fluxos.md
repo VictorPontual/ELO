@@ -83,7 +83,6 @@ A tabela de cada rota com o nível exigido é gerada do código: [Rotas e permis
 
 Problemas conhecidos, registrados nos testes ([Testes › Bugs encontrados](../desenvolvimento/testes.md#bugs-encontrados)):
 
-- o `MessageMiddleware` vem depois dos middlewares de `contas`, e uma conta que perde o `is_staff` com a sessão aberta recebe erro 500;
 - três remoções aceitam GET e passam pelo controle como leitura;
 - a tela **Acessos** permite dar "ver" no Registro de ações, mas a view só aceita superusuário.
 

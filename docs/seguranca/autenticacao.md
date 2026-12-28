@@ -58,7 +58,7 @@ As sessões vencidas ficam no banco até a tarefa `clearsessions` rodar (ver [Ta
 Tirar a pessoa do grupo do AD impede o próximo login, mas **não** encerra uma sessão já aberta, que continua valendo por até duas semanas. Para cortar na hora:
 
 1. **Conta de equipe:** o superusuário abre **Acessos** e marca "Sem acesso" em todas as áreas da pessoa. Na próxima página que ela abrir, a sessão é encerrada com o aviso "Sua conta não tem acesso a nenhuma página".
-2. **Superusuário:** em `/admin/`, **Usuários**, desmarque "Status de superusuário" e "Membro da equipe" da conta. A sessão é encerrada na próxima página, depois de uma tela de erro (bug conhecido, ver [Testes](../desenvolvimento/testes.md)).
+2. **Superusuário:** em `/admin/`, **Usuários**, desmarque "Status de superusuário" e "Membro da equipe" da conta. A sessão é encerrada na próxima página, com o aviso "Acesso permitido apenas para contas administrativas.".
 3. Em ambos os casos, peça à infra que tire a pessoa dos grupos do ELO no AD. Sem isso, o login seguinte devolve o `is_staff` ou o `is_superuser`.
 
 Desmarcar "Ativo" no `/admin/` não basta com o AD ligado: o ELO não confere esse campo numa sessão já aberta.

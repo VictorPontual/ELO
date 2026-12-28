@@ -89,11 +89,12 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Precisa vir antes dos middlewares de contas: eles deslogam e usam messages.error().
+    'django.contrib.messages.middleware.MessageMiddleware',
     'contas.middleware.SessaoUnicaMiddleware',
     'contas.middleware.AdminOnlyAccessMiddleware',
     'contas.middleware.ControleAcessoMiddleware',
     'contas.middleware.RegistroAcoesMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
