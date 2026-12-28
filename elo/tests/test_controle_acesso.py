@@ -3,7 +3,6 @@
 Usa o catálogo de tests/apoio.py: cada rota é testada para o visitante sem login, a conta
 sem is_staff, a conta administrativa sem acesso, com acesso "ver" e o superusuário.
 """
-import unittest
 
 from django.test import TestCase
 from django.urls import reverse
@@ -176,12 +175,9 @@ class SuperusuarioTests(AcessoBase):
 
 
 class RemocaoPorGetTests(AcessoBase):
-    """remover_pesquisador, remover_unidade e remover_hospital não têm @require_POST.
+    """remover_pesquisador, remover_unidade e remover_hospital só aceitam POST.
 
-    As telas usam formulário POST, mas um simples GET (abrir o link) também apaga, e o
-    controle de acesso só bloqueia escrita em POST: quem tem só "ver" consegue apagar.
-    Estes testes descrevem o comportamento correto e falham hoje (expectedFailure).
-    Quando as views receberem @require_POST, eles passam e o decorador deve ser tirado.
+    Um GET (abrir o link) dá 405 e não apaga nada, nem para conta com nível só "ver".
     """
 
     def _get_nao_apaga(self, usuario):
@@ -192,11 +188,9 @@ class RemocaoPorGetTests(AcessoBase):
         self.assertTrue(Envolve.objects.filter(pk=self.c.envolve.pk).exists())
         self.assertTrue(ParceriaHospital.objects.filter(pk=self.c.parceria.pk).exists())
 
-    @unittest.expectedFailure
     def test_get_nao_apaga(self):
         self._get_nao_apaga(criar_superusuario())
 
-    @unittest.expectedFailure
     def test_conta_so_ver_nao_apaga_por_get(self):
         self._get_nao_apaga(criar_staff(nivel=acesso.NIVEL_VER))
 

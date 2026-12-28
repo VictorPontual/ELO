@@ -235,7 +235,7 @@ def gerar_rotas():
     rotulos_area = dict(acesso.AREAS)
     rotulos_nivel = dict(acesso.NIVEIS)
     rotas = rotas_do_projeto()
-    status = {200: '200', 302: '302 (redireciona)', 405: '405 (só POST)', None: 'apaga (ver nota)'}
+    status = {200: '200', 302: '302 (redireciona)', 405: '405 (só POST)'}
 
     linhas = []
     for caminho, nome, callback in rotas:
@@ -253,8 +253,6 @@ def gerar_rotas():
         notas = []
         if nome.endswith('_ajax'):
             notas.append('AJAX: POST com `X-Requested-With`, responde JSON.')
-        if nome in apoio.REMOCOES_POR_GET:
-            notas.append('Bug conhecido: hoje também apaga num GET, até para quem só tem "ver".')
         if nome in apoio.ROTAS_LIVRES and not superusuario:
             notas.append('Fora do controle por página de propósito.')
         if superusuario and area:
@@ -316,12 +314,6 @@ def gerar_rotas():
     saida.append(
         'Quem não tem acesso à página pedida vai para a primeira área liberada, na ordem '
         'da tabela. Sem nenhuma área liberada, a sessão é encerrada.\n')
-    saida.append(
-        '**Bug conhecido, remoções por GET:** `remover_pesquisador`, `remover_unidade` e '
-        '`remover_hospital` não exigem POST. Um GET (abrir o link) também apaga, e o '
-        'controle de acesso só barra escrita em POST, então até quem só tem "ver" consegue '
-        'apagar. Os testes `RemocaoPorGetTests` (`tests/test_controle_acesso.py`) descrevem '
-        'o comportamento certo e estão marcados como falha esperada até a correção.\n')
     return '\n'.join(saida)
 
 

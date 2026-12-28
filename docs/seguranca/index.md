@@ -28,11 +28,7 @@ Como o ELO controla quem entra, o que cada pessoa pode fazer, que dados pessoais
 
 ## Pontos de atenção conhecidos
 
-Problemas de segurança já conhecidos no código, com teste que falha de propósito até a correção (ver [Testes → bugs conhecidos](../desenvolvimento/testes.md)):
-
-- três rotas de remoção aceitam GET, e uma conta só com "ver" consegue apagar pesquisadores, unidades e hospitais de um projeto.
-
-Outros pontos que estas páginas detalham:
+Pontos que estas páginas detalham:
 
 - a sessão dura duas semanas e continua depois de fechar o navegador ([Autenticação](autenticacao.md#duracao-da-sessao));
 - o IP do Registro de ações vem do cabeçalho `X-Forwarded-For`, que o cliente pode forjar ([Auditoria](auditoria.md#limites));

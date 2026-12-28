@@ -37,11 +37,11 @@ A coluna "GET do superusuário" é o que os testes esperam (`tests/test_controle
 | `/projetos/avisos/<int:pk>/remover/` | `remover_aviso` | `projetos.views.remover_aviso` | Avisos | Ver | Ver e editar | 405 (só POST) | — |
 | `/projetos/editar/<str:projeto_id>/` | `editar_projeto` | `projetos.views.editar_projeto` | Projetos | Ver e editar | Ver e editar | 200 | — |
 | `/projetos/editar/<str:projeto_id>/adicionar-pesquisador/` | `adicionar_pesquisador` | `projetos.views.adicionar_pesquisador` | Projetos | Ver | Ver e editar | 302 (redireciona) | — |
-| `/projetos/editar/<str:projeto_id>/remover-pesquisador/<int:participacao_id>/` | `remover_pesquisador` | `projetos.views.remover_pesquisador` | Projetos | Ver | Ver e editar | apaga (ver nota) | Bug conhecido: hoje também apaga num GET, até para quem só tem "ver". |
+| `/projetos/editar/<str:projeto_id>/remover-pesquisador/<int:participacao_id>/` | `remover_pesquisador` | `projetos.views.remover_pesquisador` | Projetos | Ver | Ver e editar | 405 (só POST) | — |
 | `/projetos/editar/<str:projeto_id>/adicionar-unidade/` | `adicionar_unidade` | `projetos.views.adicionar_unidade` | Projetos | Ver | Ver e editar | 302 (redireciona) | — |
-| `/projetos/editar/<str:projeto_id>/remover-unidade/<int:envolve_id>/` | `remover_unidade` | `projetos.views.remover_unidade` | Projetos | Ver | Ver e editar | apaga (ver nota) | Bug conhecido: hoje também apaga num GET, até para quem só tem "ver". |
+| `/projetos/editar/<str:projeto_id>/remover-unidade/<int:envolve_id>/` | `remover_unidade` | `projetos.views.remover_unidade` | Projetos | Ver | Ver e editar | 405 (só POST) | — |
 | `/projetos/editar/<str:projeto_id>/adicionar-hospital/` | `adicionar_hospital` | `projetos.views.adicionar_hospital` | Projetos | Ver | Ver e editar | 302 (redireciona) | — |
-| `/projetos/editar/<str:projeto_id>/remover-hospital/<int:parceria_id>/` | `remover_hospital` | `projetos.views.remover_hospital` | Projetos | Ver | Ver e editar | apaga (ver nota) | Bug conhecido: hoje também apaga num GET, até para quem só tem "ver". |
+| `/projetos/editar/<str:projeto_id>/remover-hospital/<int:parceria_id>/` | `remover_hospital` | `projetos.views.remover_hospital` | Projetos | Ver | Ver e editar | 405 (só POST) | — |
 | `/projetos/editar/<str:projeto_id>/avisos/salvar/` | `salvar_config_aviso` | `projetos.views.salvar_config_aviso` | Projetos | Ver | Ver e editar | 302 (redireciona) | — |
 | `/projetos/editar/<str:projeto_id>/relatorios/entrega/` | `registrar_entrega_relatorio` | `projetos.views.registrar_entrega_relatorio` | Projetos | Ver | Ver e editar | 405 (só POST) | — |
 | `/projetos/editar/<str:projeto_id>/relatorios/entrega/<int:entrega_id>/remover/` | `remover_entrega_relatorio` | `projetos.views.remover_entrega_relatorio` | Projetos | Ver | Ver e editar | 405 (só POST) | — |
@@ -76,5 +76,3 @@ O superusuário define, na tela **Acessos**, o nível de cada conta em cada áre
 | Registro de Ações (`registro_acoes`) (a view exige superusuário) | sim | `registro_acoes` | `registro_acoes` | não se aplica | não se aplica |
 
 Quem não tem acesso à página pedida vai para a primeira área liberada, na ordem da tabela. Sem nenhuma área liberada, a sessão é encerrada.
-
-**Bug conhecido, remoções por GET:** `remover_pesquisador`, `remover_unidade` e `remover_hospital` não exigem POST. Um GET (abrir o link) também apaga, e o controle de acesso só barra escrita em POST, então até quem só tem "ver" consegue apagar. Os testes `RemocaoPorGetTests` (`tests/test_controle_acesso.py`) descrevem o comportamento certo e estão marcados como falha esperada até a correção.
