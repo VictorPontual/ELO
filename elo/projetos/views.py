@@ -562,12 +562,17 @@ def editar_projeto(request, projeto_id):
     return render(request, 'projetos/editar_projeto.html', context)
 
 
-def _voltar(request, projeto):
+def _destino_seguro(request, padrao):
+    """O `next` do formulário, se for deste site; senão, o destino padrão."""
     destino = request.POST.get('next') or ''
-    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
-                                           require_https=request.is_secure()):
-        destino = reverse('editar_projeto', args=[projeto.sig_id_projeto])
-    return redirect(destino)
+    if url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
+                                       require_https=request.is_secure()):
+        return destino
+    return padrao
+
+
+def _voltar(request, projeto):
+    return redirect(_destino_seguro(request, reverse('editar_projeto', args=[projeto.sig_id_projeto])))
 
 
 @login_required
@@ -673,11 +678,7 @@ def enviar_cobranca_alerta(request, projeto_id, tipo):
     else:
         messages.error(request, f'Não foi possível enviar a cobrança: {detalhe}')
 
-    destino = request.POST.get('next') or ''
-    if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
-                                           require_https=request.is_secure()):
-        destino = reverse('lista_projetos')
-    return redirect(destino)
+    return redirect(_destino_seguro(request, reverse('lista_projetos')))
 
 
 @login_required
