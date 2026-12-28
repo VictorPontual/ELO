@@ -30,9 +30,11 @@ Os três exigem `LDAP_GROUP_SEARCH_BASE`. Detalhes em [Variáveis de ambiente](.
 
 Ser de equipe não dá acesso a nenhuma tela: o superusuário ainda precisa liberar as áreas, em **Acessos** (ver [Permissões](permissoes.md)). Os pesquisadores cadastrados no ELO também são contas do Django, mas sem senha e sem `is_staff`: não entram.
 
+Há um problema conhecido no primeiro login: se o login do AD de alguém da equipe for igual ao de um pesquisador já cadastrado, o ELO usa a conta do pesquisador ([#37](https://github.com/VictorPontual/ELO/issues/37)).
+
 ### O primeiro superusuário
 
-- **Com `LDAP_SUPERUSER_GROUP_DN`:** quem está no grupo vira superusuário ao entrar. É o caminho recomendado, porque o controle fica no AD.
+- **Com `LDAP_SUPERUSER_GROUP_DN`:** quem está no grupo vira superusuário ao entrar. É o caminho recomendado, porque o controle fica no AD. Ponha a pessoa também no grupo de `LDAP_STAFF_GROUP_DN`: sem isso ela entra no ELO, mas não no `/admin/`.
 - **Sem o grupo:** a pessoa entra uma vez pelo AD, como equipe, e alguém com acesso ao servidor a promove:
 
     ```bash
@@ -57,8 +59,8 @@ As sessões vencidas ficam no banco até a tarefa `clearsessions` rodar (ver [Ta
 
 Tirar a pessoa do grupo do AD impede o próximo login, mas **não** encerra uma sessão já aberta, que continua valendo por até duas semanas. Para cortar na hora:
 
-1. **Conta de equipe:** o superusuário abre **Acessos** e marca "Sem acesso" em todas as áreas da pessoa. Na próxima página que ela abrir, a sessão é encerrada com o aviso "Sua conta não tem acesso a nenhuma página".
-2. **Superusuário:** em `/admin/`, **Usuários**, desmarque "Status de superusuário" e "Membro da equipe" da conta. A sessão é encerrada na próxima página, com o aviso "Acesso permitido apenas para contas administrativas.".
+1. **Conta de equipe:** o superusuário abre **Acessos** e marca "Sem acesso" em todas as áreas da pessoa. Na próxima página que ela abrir, a sessão é encerrada, e ela volta para a tela de login, sem aviso ([#26](https://github.com/VictorPontual/ELO/issues/26)).
+2. **Superusuário:** em `/admin/`, **Usuários**, desmarque "Status de superusuário" e "Membro da equipe" da conta. A sessão é encerrada na próxima página, e a pessoa volta para a tela de login, também sem aviso.
 3. Em ambos os casos, peça à infra que tire a pessoa dos grupos do ELO no AD. Sem isso, o login seguinte devolve o `is_staff` ou o `is_superuser`.
 
 Desmarcar "Ativo" no `/admin/` não basta com o AD ligado: o ELO não confere esse campo numa sessão já aberta.

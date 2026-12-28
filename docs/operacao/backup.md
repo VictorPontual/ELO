@@ -27,7 +27,7 @@ Sugestão mínima, a confirmar com a infra e com a UGPesq e registrar aqui quand
 
 ## Fazer um backup
 
-De uma máquina com acesso ao banco e com o cliente do PostgreSQL na mesma versão do servidor ou mais nova:
+De uma máquina com acesso ao banco e com o cliente do PostgreSQL (`pg_dump`, `pg_restore`) na **mesma versão principal do servidor**. Um cliente mais novo faz o backup, mas o arquivo pode não abrir com o `pg_restore` da versão do servidor, e a restauração pode parar em `unrecognized configuration parameter`:
 
 ```bash
 pg_dump -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -Fc -f elo_AAAAMMDD.dump
@@ -40,10 +40,10 @@ O `-Fc` gera o formato próprio do PostgreSQL: compactado e restaurável com `pg
 **Como conferir:** o arquivo lista as tabelas do ELO.
 
 ```bash
-pg_restore --list elo_AAAAMMDD.dump | grep "TABLE DATA public auth_user"
+pg_restore --list elo_AAAAMMDD.dump | grep "TABLE DATA public auth_user "
 ```
 
-Esperado: uma linha. Um arquivo vazio ou que dá erro aqui não serve como backup.
+Esperado: uma linha. O espaço depois de `auth_user` deixa de fora as tabelas `auth_user_groups` e `auth_user_user_permissions`. Um arquivo vazio ou que dá erro aqui não serve como backup.
 
 ## Restaurar
 
@@ -62,7 +62,7 @@ Apagar e criar o banco exige um usuário com essa permissão no PostgreSQL, que 
 2. **Confira o backup e guarde o estado atual.** O passo seguinte apaga o banco e não tem volta: antes dele, confira que o arquivo a restaurar está bom e faça uma cópia do banco como está agora.
 
     ```bash
-    pg_restore --list elo_AAAAMMDD.dump | grep "TABLE DATA public auth_user"
+    pg_restore --list elo_AAAAMMDD.dump | grep "TABLE DATA public auth_user "
     pg_dump -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -Fc -f elo_antes_restauracao.dump
     ```
 

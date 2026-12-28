@@ -6,11 +6,11 @@ O que cada conta pode ver e fazer no ELO, e como mudar.
 
 | Perfil | Como se chega a ele | O que pode |
 |--------|---------------------|------------|
-| Superusuário | grupo `LDAP_SUPERUSER_GROUP_DN` do AD, ou promovido no servidor (ver [Autenticação](autenticacao.md#o-primeiro-superusuario)) | tudo, inclusive **Acessos**, **Registro de ações** e `/admin/` |
+| Superusuário | grupo `LDAP_SUPERUSER_GROUP_DN` do AD, ou promovido no servidor (ver [Autenticação](autenticacao.md#o-primeiro-superusuario)) | tudo, inclusive **Acessos** e **Registro de ações**; o `/admin/` exige que a conta também seja de equipe |
 | Equipe | grupo `LDAP_STAFF_GROUP_DN` do AD | só as áreas que o superusuário liberar, com "ver" ou "editar" |
 | Pesquisador | cadastrado no ELO pela UGPesq | não entra no sistema: recebe avisos |
 
-Uma conta de equipe recém-criada não tem nenhuma área: na primeira entrada, ela é desconectada com "Sua conta não tem acesso a nenhuma página. Contate o administrador." até o superusuário liberar.
+Uma conta de equipe recém-criada não tem nenhuma área: na primeira entrada, ela é desconectada e volta para a tela de login, até o superusuário liberar. O ELO cria o aviso "Sua conta não tem acesso a nenhuma página. Contate o administrador.", mas a tela de login não o mostra ([#26](https://github.com/VictorPontual/ELO/issues/26)).
 
 ## Áreas e níveis
 
@@ -30,7 +30,7 @@ Telas fora dessa matriz:
 
 - **Acessos** e **Registro de ações** exigem superusuário, qualquer que seja o nível dado (o nível "ver" em Registro de ações hoje não tem efeito: ver [Testes](../desenvolvimento/testes.md));
 - a tela de login, o **Sair** e o endereço raiz `/`, que só redireciona, não dependem de área;
-- **`/admin/`** é o administrador do Django: só o superusuário tem permissão nos modelos.
+- **`/admin/`** é o administrador do Django: só o superusuário tem permissão nos modelos, e a conta precisa ser também de equipe (`is_staff`). Com o AD, são dois grupos separados: quem administra deve estar nos dois.
 
 ## Liberar ou mudar o acesso de alguém
 
