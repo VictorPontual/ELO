@@ -35,7 +35,6 @@ A tela mostra os 500 registros mais recentes e filtra por login. Não há export
 | Saída (logout) | quando o registro é gravado, a conta já saiu |
 | Tentativas de login que falham | não há conta logada |
 | Gravações que deram erro 500 | o registro ignora respostas de erro do servidor |
-| Remoções feitas pelo link (GET) | bug conhecido das três rotas de remoção (ver [Segurança e privacidade](index.md#pontos-de-atencao-conhecidos)) |
 
 ## Limites
 

@@ -16,7 +16,7 @@ def resumo_projetos(request):
 ```
 
 - Toda view leva `@login_required`.
-- Ação que só grava (salvar, remover) leva também `@require_POST`, de `django.views.decorators.http`. Sem ele, um GET (abrir o link) executa a ação e passa pelo controle de acesso como leitura: é o bug conhecido das três remoções em [Testes](../testes.md#bugs-encontrados).
+- Ação que só grava (salvar, remover) leva também `@require_POST`, de `django.views.decorators.http`. Sem ele, um GET (abrir o link) executa a ação e passa pelo controle de acesso como leitura: quem só tem "ver" conseguiria executá-la.
 - Endpoint AJAX responde `JsonResponse` e só aceita POST com o cabeçalho `X-Requested-With: XMLHttpRequest`, como os `criar_*_ajax`.
 
 E o template `elo/projetos/templates/projetos/resumo.html`:

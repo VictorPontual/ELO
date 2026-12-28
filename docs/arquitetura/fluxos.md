@@ -81,9 +81,8 @@ As regras ficam em `contas/acesso.py`:
 
 A tabela de cada rota com o nível exigido é gerada do código: [Rotas e permissões](../referencia/rotas.md).
 
-Problemas conhecidos, registrados nos testes ([Testes › Bugs encontrados](../desenvolvimento/testes.md#bugs-encontrados)):
+Problema conhecido, registrado nos testes ([Testes › Bugs encontrados](../desenvolvimento/testes.md#bugs-encontrados)):
 
-- três remoções aceitam GET e passam pelo controle como leitura;
 - a tela **Acessos** permite dar "ver" no Registro de ações, mas a view só aceita superusuário.
 
 ## Avisos
