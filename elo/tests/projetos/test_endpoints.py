@@ -288,14 +288,12 @@ class CobrancaTests(ProjetosBase):
                       mensagens(resposta))
         self.assertEqual(len(mail.outbox), 0)
 
-    @unittest.expectedFailure
     def test_next_externo_nao_e_seguido(self):
-        """O campo `next` vai direto para o redirect, sem conferir o domínio (as entregas de
-        relatório conferem, em projetos.views._voltar). Um link pode mandar o usuário para
-        outro site depois da cobrança."""
+        """Um `next` de outro domínio é ignorado, como nas entregas de relatório
+        (projetos.views._voltar): o usuário volta para a lista de projetos."""
         resposta = self.client.post(self.url_projeto('enviar_cobranca_alerta', 'cep'),
                                     {'next': 'https://site-externo.exemplo/'})
-        self.assertFalse(resposta['Location'].startswith('http'), resposta['Location'])
+        self.assertRedirects(resposta, reverse('lista_projetos'), fetch_redirect_response=False)
 
 
 class ReenviarNisTests(ProjetosBase):

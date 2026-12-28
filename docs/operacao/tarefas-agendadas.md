@@ -110,7 +110,7 @@ Uma linha `service "web" is not running` no log quer dizer que o ELO estava para
 
 Se o aviso periódico estiver desativado na configuração, a saída é só `Envio de avisos desativado na configuração. Use --force para ignorar.`, sem a linha `Concluído.`: não é falha.
 
-Fora esse caso, se o log terminar sem a linha `Concluído.`, o comando parou no meio, e os projetos seguintes ficaram sem aviso. Hoje isso acontece quando o CallMeBot conecta mas demora a responder (bug conhecido 5 em [Testes](../desenvolvimento/testes.md)). Rode o comando de novo à mão: quem já recebeu o aviso não recebe outro, por causa do intervalo.
+Fora esse caso, se o log terminar sem a linha `Concluído.`, o comando parou no meio, e os projetos seguintes ficaram sem aviso. Hoje isso acontece quando o CallMeBot conecta mas demora a responder (bug conhecido do tempo esgotado no WhatsApp, em [Testes](../desenvolvimento/testes.md#bugs-encontrados)). Rode o comando de novo à mão: quem já recebeu o aviso não recebe outro, por causa do intervalo.
 
 Falhas de envio aparecem com `[FALHA]` e o motivo, por exemplo `Pesquisador sem e-mail cadastrado.` ou o erro do servidor de e-mail. Um aumento repentino de falhas costuma ser problema no servidor de e-mail ou no CallMeBot, não no ELO.
 
