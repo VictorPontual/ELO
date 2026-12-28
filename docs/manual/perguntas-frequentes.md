@@ -2,8 +2,8 @@
 
 ## Acesso
 
-**Entrei e fui desconectado na hora, com "Sua conta não tem acesso a nenhuma página".**
-A sua conta ainda não tem nenhuma área liberada. Peça a quem administra o ELO (ver [Liberar o acesso de alguém](administracao.md#liberar-o-acesso-de-alguem)).
+**Digito a senha certa e volto para a tela de entrada, sem aviso.**
+Em geral, a sua conta ainda não tem nenhuma área liberada ([#26](https://github.com/VictorPontual/ELO/issues/26)). Peça a quem administra o ELO (ver [Liberar o acesso de alguém](administracao.md#liberar-o-acesso-de-alguem)).
 
 **Estava no ELO e, de repente, voltei para a tela de entrada.**
 Alguém entrou com a sua conta em outro computador ou navegador, talvez você mesmo. Cada conta tem uma sessão por vez. Se não foi você, troque a senha da rede e avise quem administra o ELO.
@@ -15,7 +15,7 @@ Você tem só "Ver" naquela área. Peça "Ver e editar" a quem administra o ELO.
 Abrir a edição de um projeto exige "Ver e editar" em Projetos. Com "Ver", use o botão **+** da lista para ver os dados.
 
 **Aparece "Você não tem acesso a esta página.".**
-A área não está liberada para você. O ELO leva você para a primeira área liberada.
+A área não está liberada para você. O ELO leva você para a primeira área liberada. Em algumas telas, como as do Dashboard, a mensagem não aparece.
 
 ## Projetos
 
@@ -32,7 +32,7 @@ Ainda não há como ([#15](https://github.com/VictorPontual/ELO/issues/15)).
 A aba **Histórico** do projeto mostra o valor antigo. Edite de novo com ele.
 
 **Criei uma opção nova numa lista por engano (uma unidade, uma especialidade).**
-As telas não apagam opções. Peça a quem administra o ELO.
+As telas não apagam opções, nem o `/admin/`. Peça a quem administra o ELO: a remoção precisa de acesso ao servidor.
 
 **O projeto não mostra relatórios na aba Acompanhamento.**
 Falta a data de aprovação institucional.
@@ -71,7 +71,7 @@ Todos os números vêm do cadastro. Confira a definição em [Indicadores do pai
 São contagens diferentes ([#39](https://github.com/VictorPontual/ELO/issues/39)). O número em destaque conta os projetos aprovados com a coleta não encerrada. O gráfico conta os projetos com a coleta já iniciada.
 
 **Preciso do número que estava no painel no mês passado.**
-No seletor **Dados de**, escolha a data mais próxima. O painel mostra os dados como eram naquele dia.
+No seletor **Dados de**, escolha a data mais próxima. O painel mostra os dados como eram naquele dia, com os parâmetros de Ajustes de hoje. A lista tem só as 30 datas mais recentes: se o ELO mudou muito desde então, a data que você procura pode não estar nela.
 
 ## Dados pessoais
 

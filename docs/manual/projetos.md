@@ -37,8 +37,8 @@ Para mudar algo, clique em **Editar**, no alto da janela.
 ## Cadastrar um projeto
 
 1. Na lista de projetos, clique em **+ Novo Projeto**.
-2. Preencha os campos. São obrigatórios o **Título do Projeto** e a **Metodologia** (com os campos que ela pede, marcados com *).
-3. O **SIG ID do Projeto** é o código do projeto no SIG e identifica o projeto no ELO: confira antes de salvar, porque ele não deve se repetir.
+2. Preencha os campos. São obrigatórios o **SIG ID do Projeto**, o **Título do Projeto** e a **Metodologia** (com os campos que ela pede, marcados com *).
+3. O **SIG ID do Projeto** é o código do projeto no SIG e identifica o projeto no ELO: um código repetido é recusado. Confira antes de salvar: depois ele não pode ser corrigido, e não há botão para apagar o projeto.
 4. Clique em **Cadastrar Projeto**, no fim da página.
 
 ![Início do formulário de cadastro](img/cadastro-projeto.png)
@@ -82,7 +82,7 @@ A pessoa precisa estar cadastrada antes (ver [Pesquisadores](pesquisadores.md)).
 
 As **Unidades Organizacionais** e os **Hospitais Parceiros** funcionam do mesmo jeito, nos blocos seguintes.
 
-Os botões **+ Nova...** ao lado de alguns campos criam uma opção nova na lista (uma especialidade, uma instituição, uma função). A opção fica disponível para todos os projetos e não pode ser apagada pelas telas: confira se ela já não existe com outro nome antes de criar.
+Os botões **+ Nova...** ao lado de alguns campos criam uma opção nova na lista (uma especialidade, uma instituição, uma função). A opção fica disponível para todos os projetos e não pode ser apagada pelas telas (só por quem tem acesso ao servidor): confira se ela já não existe com outro nome antes de criar.
 
 ## Acompanhar um projeto
 
@@ -102,7 +102,7 @@ O projeto passa a mostrar **Aguardando pesquisador** na lista. Quando o pesquisa
 1. Informe a data em **Retornou em**.
 2. Clique em **Registrar retorno**.
 
-Só cabe uma devolução aberta por vez. A tabela abaixo do bloco mostra todas as devoluções e os dias parados, que são descontados do "tempo líquido institucional" do painel.
+Só cabe uma devolução aberta por vez. A tabela abaixo do bloco mostra todas as devoluções e os dias parados, em dias corridos. O "tempo líquido institucional" do painel desconta em dias úteis, e só os que caem entre a liberação para análise e a aprovação.
 
 ### Relatórios
 

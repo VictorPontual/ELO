@@ -48,4 +48,4 @@ Decisões que dependem da UGPesq. A situação de cada uma está na issue.
 | "Em andamento" com duas contagens diferentes no painel | [#39](https://github.com/VictorPontual/ELO/issues/39) |
 | Tipos de aviso cadastrados que nenhum envio usa | [#40](https://github.com/VictorPontual/ELO/issues/40) |
 
-**Como conferir:** a lista de issues abertas com o rótulo [`question`](https://github.com/VictorPontual/ELO/issues?q=is%3Aissue+is%3Aopen+label%3Aquestion) deve bater com esta tabela. Quando uma pergunta for decidida, atualize a regra na página certa e tire a linha daqui.
+**Como conferir:** a lista de issues abertas com o rótulo [`question`](https://github.com/VictorPontual/ELO/issues?q=is%3Aissue+is%3Aopen+label%3Aquestion) deve bater com esta tabela, fora a [#23](https://github.com/VictorPontual/ELO/issues/23), que é uma melhoria e só tem o rótulo `enhancement`. Quando uma pergunta for decidida, atualize a regra na página certa e tire a linha daqui.

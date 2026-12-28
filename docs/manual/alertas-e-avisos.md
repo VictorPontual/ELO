@@ -18,7 +18,7 @@ No alto da lista de projetos ficam os quadros **Parecer do CEP pendente** e **Re
 
 ![Quadros de alertas na lista de projetos](img/lista-projetos.png)
 
-- **Parecer do CEP pendente:** o projeto foi aprovado institucionalmente há mais de 6 meses (prazo de Ajustes) e não tem parecer registrado. Projetos com parecer "N/A" ou que não envolvem seres humanos não entram.
+- **Parecer do CEP pendente:** o projeto foi aprovado institucionalmente há 6 meses ou mais (prazo de Ajustes) e não tem parecer registrado. Projetos com parecer "N/A" ou que não envolvem seres humanos não entram.
 - **Relatório pendente:** um relatório venceu e não tem entrega registrada.
 
 A regra completa está em [CEP e relatórios](../regras/cep-e-relatorios.md).
@@ -55,7 +55,7 @@ A cobrança é um e-mail ao pesquisador principal do projeto. O texto padrão fi
 - aparece a mensagem "Cobrança enviada por e-mail." no alto;
 - na edição do projeto, aba **Avisos**, a cobrança aparece em **Avisos Enviados**, com a data e o resultado.
 
-Se aparecer "Não foi possível enviar a cobrança", o motivo vem junto. O mais comum é o pesquisador principal estar sem e-mail, ou o projeto não ter pesquisador principal: corrija o cadastro o cadastro dele e envie de novo. Se o motivo for o servidor de e-mail, avise quem administra o ELO.
+Se aparecer "Não foi possível enviar a cobrança", o motivo vem junto. O mais comum é o pesquisador principal estar sem e-mail, ou o projeto não ter pesquisador principal: corrija o cadastro dele e envie de novo. Se o motivo for o servidor de e-mail, avise quem administra o ELO.
 
 Não há como desfazer um e-mail enviado.
 
@@ -95,5 +95,7 @@ Quando um projeto tem **Desenvolvimento Tecnológico** "Sim" ou "Em dúvida" e �
 Para mandar de novo, use o botão **Reenviar ao NIS** na edição do projeto. O endereço do NIS fica em [Ajustes](administracao.md#ajustes).
 
 ## Tipos de aviso
+
+![Tela de tipos de aviso](img/tipos-de-aviso.png)
 
 O menu **Avisos** cadastra tipos de aviso, com nome, assunto e mensagem. Hoje nenhum envio usa esses tipos: cadastrar um tipo não faz nada ser enviado ([#40](https://github.com/VictorPontual/ELO/issues/40)). Os textos que de fato são enviados são o do aviso periódico (acima) e os das cobranças (em Ajustes).

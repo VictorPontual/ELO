@@ -48,7 +48,9 @@ Código: `SugestaoProdutoEsperado` em `elo/projetos/models.py` e `produtos_esper
 
 As opções dos campos do projeto e do pesquisador (unidades, especialidades, instituições, funções, fontes de fomento, detalhamentos) não ficam em Ajustes. Novas opções são criadas pelos botões "+ Nova..." do próprio formulário. As listas iniciais e a regra de cada uma estão em [Listas de domínio](../referencia/listas.md).
 
-Uma opção criada não pode ser apagada pelas telas do ELO. Só o superusuário apaga, em `/admin/`.
+Uma opção criada não pode ser apagada pelas telas do ELO nem pelo `/admin/`. Só quem tem acesso ao servidor apaga.
+
+Quais vínculos contam como membro do HU não exige versão nova: o superusuário muda no `/admin/` (campo `conta_como_membro_hu` de cada vínculo).
 
 ## O que não se muda pelas telas
 
@@ -56,5 +58,4 @@ Ficam no código e precisam de uma versão nova do ELO para mudar:
 
 - o relatório final vencer 30 dias depois do fim da coleta (`DIAS_RELATORIO_FINAL` em `elo/projetos/alertas.py`);
 - as classificações institucionais e os detalhamentos fixos (`elo/projetos/classificacao.py`);
-- quais vínculos contam como membro do HU (campo `conta_como_membro_hu` de cada vínculo, só no `/admin/`);
 - as faixas e os limites dos gráficos do painel (`elo/dashboard/indicadores.py`).

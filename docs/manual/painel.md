@@ -9,7 +9,7 @@ A definição exata de cada número, com a fórmula e o campo de onde vem, está
 ## Como a tela é organizada
 
 - **Abas:** **Painel**, **Mais indicadores**, **Tempo por etapa**, **Financeiro** e **Relatórios**.
-- **Dados de:** a data dos dados que você está vendo. O padrão é o mais recente, marcado "(atual)". Escolha uma data anterior para ver o painel como estava naquele dia, por exemplo para repetir um número de um relatório antigo. A escolha vale para todas as abas, enquanto você navegar entre elas.
+- **Dados de:** a data dos dados que você está vendo. O padrão é o mais recente, marcado "(atual)". Escolha uma data anterior para ver o painel como estava naquele dia, por exemplo para repetir um número de um relatório antigo. A escolha vale para todas as abas, enquanto você navegar entre elas. A lista mostra só as 30 datas mais recentes, e os parâmetros de Ajustes aplicados são sempre os de hoje.
 - **Números em destaque**, no alto de cada aba, com uma frase curta explicando o que contam.
 - **Gráficos com escolhas no título.** Clique na palavra sublinhada do título (por exemplo "ano") para trocar o agrupamento, e nas bolhas abaixo do título para ligar ou desligar séries. Com mais de uma série ligada, as barras aparecem lado a lado.
 - **Ver os números**, abaixo de cada gráfico, abre a tabela com os valores exatos.

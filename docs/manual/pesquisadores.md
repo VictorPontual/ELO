@@ -19,7 +19,7 @@ Para encontrar alguém, digite parte do nome ou do e-mail na caixa de busca.
 
 ![Formulário de cadastro de pesquisador](img/cadastro-pesquisador.png)
 
-**Como conferir:** a mensagem "Pesquisador cadastrado com sucesso." aparece, e a pessoa está na lista de pesquisadores. O formulário volta vazio, pronto para o próximo cadastro.
+**Como conferir:** o formulário volta vazio, sem mensagem, e a pessoa está na lista de pesquisadores. A mensagem "Pesquisador cadastrado com sucesso." só aparece ao abrir a lista. Não envie de novo: o ELO recusa o e-mail repetido.
 
 Cuidados:
 
@@ -28,7 +28,7 @@ Cuidados:
 - O **ORCID** tem o formato `0000-0000-0000-000X`.
 - O **DDD** tem 2 dígitos, e só vale junto com o celular.
 
-A **formação** e a **chave do WhatsApp** só aparecem na edição: cadastre a pessoa e depois edite.
+A **formação** e a **chave do WhatsApp** só aparecem na edição: cadastre a pessoa e depois edite. Todo cadastro novo fica com a formação **Graduação**, e conta assim no indicador por formação até alguém mudar.
 
 ## Corrigir os dados de um pesquisador
 

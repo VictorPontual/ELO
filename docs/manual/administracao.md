@@ -6,9 +6,9 @@ Liberar o acesso de alguém, ver quem fez o quê e mudar os prazos e textos do E
 
 Só o superusuário.
 
-1. Peça à pessoa que entre no ELO uma vez com o login da rede. Ela vai ver "Sua conta não tem acesso a nenhuma página" e sair: é o esperado, a conta passa a existir.
+1. Peça à pessoa que entre no ELO uma vez com o login da rede. Ela vai voltar para a tela de entrada, sem aviso ([#26](https://github.com/VictorPontual/ELO/issues/26)): é o esperado, a conta passa a existir.
 2. No menu, **Acessos**.
-3. Na linha da pessoa, escolha o nível de cada área: **Sem acesso**, **Ver** ou **Ver e editar**. Na coluna **Registro de Ações**, deixe **Sem acesso**: com outro nível, o link aparece no menu, mas a tela só abre para o superusuário ([#25](https://github.com/VictorPontual/ELO/issues/25)).
+3. Na linha da pessoa, escolha o nível de cada área: **Sem acesso**, **Ver** ou **Ver e editar** (em **Dashboard** e **Registro de Ações**, só **Sem acesso** e **Ver**). Na coluna **Registro de Ações**, deixe **Sem acesso**: com **Ver**, o link aparece no menu, mas a tela só abre para o superusuário ([#25](https://github.com/VictorPontual/ELO/issues/25)).
 4. Clique em **Salvar acessos**.
 
 ![Tela Gerenciar Acessos](img/acessos.png)
