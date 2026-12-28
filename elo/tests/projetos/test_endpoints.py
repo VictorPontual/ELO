@@ -291,9 +291,11 @@ class CobrancaTests(ProjetosBase):
     def test_next_externo_nao_e_seguido(self):
         """Um `next` de outro domínio é ignorado, como nas entregas de relatório
         (projetos.views._voltar): o usuário volta para a lista de projetos."""
-        resposta = self.client.post(self.url_projeto('enviar_cobranca_alerta', 'cep'),
-                                    {'next': 'https://site-externo.exemplo/'})
-        self.assertRedirects(resposta, reverse('lista_projetos'), fetch_redirect_response=False)
+        for destino in ('https://site-externo.exemplo/', '//site-externo.exemplo/'):
+            with self.subTest(next=destino):
+                resposta = self.client.post(self.url_projeto('enviar_cobranca_alerta', 'cep'),
+                                            {'next': destino})
+                self.assertRedirects(resposta, reverse('lista_projetos'), fetch_redirect_response=False)
 
 
 class ReenviarNisTests(ProjetosBase):
