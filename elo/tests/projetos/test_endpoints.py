@@ -256,14 +256,9 @@ class AjustesTests(ProjetosBase):
     def test_produtos_esperados_de_detalhamento_inexistente(self):
         self.assertEqual(self.client.get(reverse('produtos_esperados'), {'detalhamento': 999}).status_code, 404)
 
-    @unittest.expectedFailure
     def test_produtos_esperados_com_detalhamento_nao_numerico(self):
-        """?detalhamento=abc derruba a página (ValueError, erro 500) em vez de dar 404."""
-        self.client.raise_request_exception = False
-        from ..apoio import sem_log_de_erro
-        with sem_log_de_erro():
-            resposta = self.client.get(reverse('produtos_esperados'), {'detalhamento': 'abc'})
-        self.assertEqual(resposta.status_code, 404)
+        """?detalhamento=abc dá 404, como um detalhamento que não existe (antes dava erro 500)."""
+        self.assertEqual(self.client.get(reverse('produtos_esperados'), {'detalhamento': 'abc'}).status_code, 404)
 
 
 # --- E-mails: cobrança de alerta e NIS -------------------------------------------------------
