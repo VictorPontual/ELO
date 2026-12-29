@@ -99,7 +99,7 @@ Quando um pesquisador pede para ver, corrigir ou apagar os próprios dados:
 | Ver o que o ELO tem | a UGPesq abre o cadastro da pessoa em **Pesquisadores** e os projetos dela |
 | Corrigir | a UGPesq edita em **Pesquisadores** |
 | Parar de receber avisos | a UGPesq desmarca as preferências de comunicação da pessoa. Isso para o aviso periódico, mas não as cobranças de CEP e de relatório por e-mail, que vão ao pesquisador principal mesmo sem preferência: para parar também essas, ele precisa deixar de ser o principal do projeto |
-| Apagar | só o superusuário, em `/admin/`, **Usuários**: apagar a conta da pessoa apaga junto o cadastro, as participações nos projetos e os avisos enviados a ela |
+| Apagar | só o superusuário (numa conta que também seja de equipe), em `/admin/`, **Usuários**: apagar a conta da pessoa apaga junto o cadastro, as participações nos projetos e os avisos enviados a ela |
 
 Antes de apagar, confira com a UGPesq e com o encarregado: a participação some dos projetos e dos indicadores, e o nome continua nos retratos antigos do painel (de quem coordenava) e no histórico dos projetos ("entrou na equipe", "saiu da equipe"), que precisam ser tratados à parte se o pedido incluir esses registros. Faça um backup antes.
 

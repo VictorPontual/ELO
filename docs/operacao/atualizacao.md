@@ -34,7 +34,9 @@ No Windows, na raiz do repositório:
 
 **Como conferir:** o script termina com `OK: ...\dist\elo-AAAAMMDD-<hash>.zip` e mostra a versão.
 
-O script só aceita a `main` sem alterações pendentes e igual à do GitHub, para que o pacote corresponda ao que está publicado. Ele usa `git archive`, então só leva arquivos versionados: o `.env`, os certificados e os dados locais nunca entram. Os itens marcados com `export-ignore` no `.gitattributes` também ficam de fora (importação da planilha, arquivos da demo, ferramentas de desenvolvimento e o site de documentação). Antes de terminar, o script confere que o zip não tem arquivos proibidos e tem os obrigatórios.
+O script só aceita a `main` sem alterações pendentes e igual à do GitHub, para que o pacote corresponda ao que está publicado. Ele usa `git archive`, então só leva arquivos versionados: o `.env`, os certificados e os dados locais nunca entram. Os itens marcados com `export-ignore` no `.gitattributes` também ficam de fora (importação da planilha, arquivos da demo, scripts de desenvolvimento e o site de documentação). Os testes (`elo/tests/`) e o `requirements-dev.txt` vão no pacote. Antes de terminar, o script confere que o zip não tem arquivos proibidos e tem os obrigatórios.
+
+Para ensaiar a atualização num ambiente de teste sem publicar nada, gere o pacote de outra branch com `-Branch <branch> -PermitirNaoPublicado`. Um pacote assim não vai para produção.
 
 ## 2. Combinar o backup do banco
 
@@ -54,7 +56,7 @@ Se houver migration, peça à infra um backup do banco feito logo antes da atual
 pg_dump -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -Fc -f elo_antes_atualizacao.dump
 ```
 
-**Como conferir:** `pg_restore --list elo_antes_atualizacao.dump | grep "TABLE DATA public auth_user"` mostra uma linha.
+**Como conferir:** `pg_restore --list elo_antes_atualizacao.dump | grep "TABLE DATA public auth_user "` mostra uma linha.
 
 Combine com a UGPesq a hora da atualização: o que for cadastrado entre o backup e um eventual rollback se perde.
 
