@@ -1107,7 +1107,7 @@ class RenderizarMensagemTests(NotificacoesBase):
 
 
 class ObterLiderTests(NotificacoesBase):
-    def test_lider_primeiro_participante_ou_ninguem(self):
+    def test_so_o_pesquisador_principal(self):
         from django.contrib.auth.models import User
 
         from contas.models import Pesquisador
@@ -1121,10 +1121,25 @@ class ObterLiderTests(NotificacoesBase):
 
         outro = Projeto.objects.create(sig_id_projeto='N-2', titulo='Sem líder')
         self.assertIsNone(obter_lider(outro))
+        # Outro membro da equipe não substitui o pesquisador principal.
         membro = Pesquisador.objects.create(user=User.objects.create_user('membro'))
         Participacao.objects.create(pesquisador=membro, projeto=outro)
-        self.assertEqual(obter_lider(outro), membro)
-        self.assertEqual(obter_lider(Projeto.objects.prefetch_related('participacao_set').get(pk='N-2')), membro)
+        self.assertIsNone(obter_lider(outro))
+        self.assertIsNone(obter_lider(Projeto.objects.prefetch_related('participacao_set').get(pk='N-2')))
+
+    def test_nome_na_lista_de_projetos(self):
+        from django.contrib.auth.models import User
+
+        from contas.models import Pesquisador
+        from projetos.models import Participacao
+        from projetos.views import _obter_nome_principal
+
+        usuario = self.lider.user
+        self.assertEqual(_obter_nome_principal(self.projeto), usuario.get_full_name() or usuario.username)
+        outro = Projeto.objects.create(sig_id_projeto='N-3', titulo='Sem líder')
+        membro = Pesquisador.objects.create(user=User.objects.create_user('outro-membro'))
+        Participacao.objects.create(pesquisador=membro, projeto=outro)
+        self.assertEqual(_obter_nome_principal(outro), '')
 
 
 class EnvioEmailTests(NotificacoesBase):

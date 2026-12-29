@@ -23,7 +23,8 @@ from projetos.alertas import (
 )
 
 FONTES_EXTERNAS = (
-    # Tipos de fonte do cadastro (tudo menos "PRÓPRIO PESQUISADOR").
+    # Tipos de fonte do cadastro que contam como recurso externo. Ficam de fora
+    # "PRÓPRIO PESQUISADOR", "OUTRA" e os fomentos sem tipo (NAO_INFORMADO).
     'EDITAL DE AGÊNCIAS DE FOMENTO', 'PÚBLICO NACIONAL', 'PÚBLICO INTERNACIONAL',
     'PRIVADO NACIONAL', 'PRIVADO INTERNACIONAL',
 )

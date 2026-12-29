@@ -422,9 +422,6 @@ def _obter_nome_principal(projeto):
             principal = participacao
             break
     if principal is None:
-        primeira = next(iter(projeto.participacao_set.all()), None)
-        principal = primeira
-    if principal is None:
         return ''
     user = principal.pesquisador.user
     return user.get_full_name() or user.username

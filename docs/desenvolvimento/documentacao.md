@@ -13,6 +13,7 @@ Este site é gerado pelo [Zensical](https://zensical.org/) a partir dos arquivos
 | `docs/referencia/` | Referência gerada do código: não edite à mão (ver [abaixo](#referencia-gerada-do-codigo)) |
 | `scripts/gerar_referencia_docs.py` | Gera a referência a partir dos models, das rotas e do `.env.example` |
 | `scripts/verificar_docs.py` | Procura informação que não pode ser publicada |
+| `docs/manual/img/` e `scripts/capturas_manual.py` | Capturas de tela do manual e o script que as refaz (ver [abaixo](#capturas-do-manual)) |
 | `.github/workflows/docs.yml` | Verifica o site nos PRs e publica a partir da `main` |
 
 Nenhum desses arquivos entra na imagem Docker de produção nem no pacote de atualização enviado ao hospital.
@@ -111,6 +112,39 @@ O site e o repositório são públicos. Não escreva senhas, endereços IP, nome
 | e-mail | `ugpesq@hospital.example` |
 
 Quando faltar uma informação interna, escreva a quem pedir: "pedir à infra do hospital" ou "pedir à UGPesq". O motivo está no [ADR 0001](../decisoes/0001-gerador-zensical.md#informacao-publica).
+
+### Capturas do manual
+
+As imagens de `docs/manual/img/` são capturas de um ELO local com os dados inventados da demo. **Nunca** capture telas da produção: as imagens vão para o site público, e um nome real numa lista é um vazamento.
+
+Quando uma tela mudar, refaça as capturas:
+
+1. Suba o ambiente local com Docker (ver [Ambiente local](../primeiros-passos/ambiente-local.md)).
+2. Grave os dados da demo no banco local. O gerador fica só na branch `demo`. Ele **apaga** as tabelas do ELO no banco indicado e pede confirmação e a senha do superusuário:
+
+    ```bash
+    git fetch origin demo
+    git show origin/demo:scripts/popular_demo.py > scripts/popular_demo_local.py
+    docker compose -f docker-compose.dev.yml exec -e DATABASE_URL=postgres://elo:elo_dev@db:5432/elo -e DATABASE_SSL_REQUIRE=False web python /app/scripts/popular_demo_local.py --permitir-host db
+    rm scripts/popular_demo_local.py
+    ```
+
+3. Rode o script de captura, com a senha escolhida no passo anterior. O script só aceita endereços locais (`localhost`, `127.0.0.1`), a menos que receba `--permitir-host`, e para sem salvar as telas com dados se a lista não tiver o projeto da demo:
+
+    ```bash
+    pip install playwright
+    export ELO_CAPTURA_SENHA='<senha do passo 2>'
+    python scripts/capturas_manual.py --url http://localhost:8000 --usuario demo
+    ```
+
+    O script usa o Microsoft Edge instalado. Com outro navegador, passe `--navegador chrome`, ou `--navegador chromium` depois de `playwright install chromium`.
+
+4. Confira as imagens antes do commit: abra cada uma e veja se só há dados da demo (nomes inventados, e-mails `@elo.example`, códigos `DEMO-...`).
+
+!!! warning "Passo 2 não executado com Docker"
+    As capturas de 23/12/2026 foram feitas com os mesmos dados da demo gravados numa cópia SQLite descartável, porque a máquina usada não tinha Docker. O passo 3 foi executado como está aqui. O `DATABASE_SSL_REQUIRE=False` do passo 2 é necessário porque, com `DATABASE_URL`, o ELO exige TLS por padrão, e o Postgres do `docker-compose.dev.yml` não tem TLS. Na primeira vez que alguém seguir o passo 2 com Docker, confira e corrija esta página.
+
+O script captura o projeto `DEMO-2024-056` da demo, que tem relatórios, equipe e histórico. Se o gerador da demo mudar e esse projeto deixar de existir, troque a constante `PROJETO` no script.
 
 ## Antes de abrir o PR
 

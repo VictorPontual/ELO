@@ -42,7 +42,7 @@ HU e HUB
 :   HU é hospital universitário. HUB é o Hospital Universitário de Brasília, para o qual o ELO foi feito. Vários nomes do código (`parceria_HUB_UNB`, `papel_HUB_multi`) vêm daí.
 
 Líder do projeto
-:   Pesquisador com a função "Pesquisador principal" na equipe. Recebe os avisos e as cobranças. Sem ele, o sistema usa o primeiro participante.
+:   Pesquisador com a função "Pesquisador principal" na equipe. Recebe os avisos e as cobranças. Sem ele, o projeto não recebe nenhum dos dois.
 
 Multicêntrico
 :   Estudo feito em mais de um centro. O ELO registra o papel do HUB (coordenador, coparticipante ou participante) e os hospitais parceiros.
