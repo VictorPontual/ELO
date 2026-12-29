@@ -2,15 +2,16 @@
 Gera o pacote .zip de atualização do ELO para o servidor do HUB.
 
 Uso (na raiz do repositório):
-    powershell -ExecutionPolicy Bypass -File scripts\gerar_pacote.ps1
+    Windows: powershell -ExecutionPolicy Bypass -File scripts\gerar_pacote.ps1
+    Linux:   pwsh -NoProfile -File scripts/gerar_pacote.ps1
 
 O pacote sai da branch main já publicada no GitHub, com `git archive`. Esse
 comando só leva arquivos versionados, então .env, certs e dados locais nunca
 entram. Os itens marcados com export-ignore no .gitattributes também ficam de
 fora (importação, demo/Vercel, scripts de dev).
 
-Saída: dist\elo-AAAAMMDD-<hash>.zip. Mande esse arquivo para a infra junto com
-as instruções de deploy\ATUALIZAR.txt, que também vão dentro do zip.
+Saída: dist/elo-AAAAMMDD-<hash>.zip. Mande esse arquivo para a infra junto com
+as instruções de deploy/ATUALIZAR.txt, que também vão dentro do zip.
 #>
 param(
     [string]$Branch = 'main',
@@ -50,7 +51,8 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 if (Test-Path $saida) { Remove-Item $saida -Force }
 
 $versao = "$data $hash ($Branch) $((git log -1 --format=%s $local).Trim())"
-$tmp = Join-Path $env:TEMP "elo-versao-$hash"
+# GetTempPath, e não $env:TEMP, que não existe no Linux.
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "elo-versao-$hash"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 [IO.File]::WriteAllText((Join-Path $tmp 'VERSAO'), "$versao`n", (New-Object Text.UTF8Encoding $false))
 
